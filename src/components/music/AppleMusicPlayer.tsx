@@ -91,6 +91,9 @@ const SCALE_SPRING = { mass: 1, damping: 14, stiffness: 110, soft: false };
 /* 已唱行两段式：先变暗滑到上方，停顿这么久之后再渐渐淡出 */
 const LYRIC_FADE_HOLD_MS = 600;
 
+/* 移动端歌词视图：无操作这么久后自动隐藏下方播放控制（参考 Apple Music 歌词页） */
+const CONTROLS_HIDE_MS = 4000;
+
 /* Apple 歌词按钮的字形（来自 music.apple.com 的 lyrics-button） */
 const LYRIC_GLYPH_PATH =
   "M17.347 62.821c1.254 0 2.21-.572 3.705-1.933L31.78 51.26h18.443C58.943 51.26 64 46.13 64 37.504V14.956C64 6.33 58.944 1.179 50.223 1.179H13.777C5.057 1.179 0 6.322 0 14.956v22.548C0 46.137 5.27 51.26 13.456 51.26h.994v8.327c0 1.97 1.095 3.235 2.897 3.235zm-.108-39.64c0-3.71 2.79-6.37 6.53-6.37 4.18 0 6.89 3.383 6.89 7.694 0 7.102-5.871 11.086-9.19 11.086-.917 0-1.596-.593-1.596-1.43 0-.742.387-1.242 1.403-1.474 2.4-.587 4.629-2.31 5.53-4.606h-.407c-.823.983-2.108 1.318-3.512 1.318-3.417 0-5.648-2.669-5.648-6.217zm16.387 0c0-3.71 2.77-6.37 6.508-6.37 4.18 0 6.912 3.383 6.912 7.694 0 7.102-5.871 11.086-9.179 11.086-.928 0-1.617-.593-1.617-1.43 0-.742.39-1.242 1.392-1.474 2.436-.587 4.654-2.31 5.551-4.606h-.407c-.823.983-2.108 1.318-3.523 1.318-3.405 0-5.637-2.669-5.637-6.217z";
@@ -158,6 +161,58 @@ export default function AppleMusicPlayer({
   const [queueOpen, setQueueOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [showLyrics, setShowLyrics] = useState(true);
+
+  /* 移动端歌词视图控制区自动隐藏：播放中无操作 CONTROLS_HIDE_MS 后淡出，
+   * 轻点屏幕唤回；播放/列表视图与桌面端不隐藏，暂停时保持可见 */
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(true);
+  const hideTimerRef = useRef<number | null>(null);
+  const tapRef = useRef<{ x: number; y: number; t: number; wasHidden: boolean } | null>(null);
+  const suppressClickRef = useRef(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobileViewport(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  const autoHideControls = isMobileViewport && showLyrics && !queueOpen;
+  const controlsHidden = autoHideControls && !controlsVisible;
+
+  const scheduleHideControls = useCallback(() => {
+    if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = window.setTimeout(() => {
+      hideTimerRef.current = null;
+      /* 正在拖进度条时不隐藏，延后重试 */
+      if (draggingRef.current) {
+        scheduleHideControls();
+        return;
+      }
+      setControlsVisible(false);
+    }, CONTROLS_HIDE_MS);
+  }, []);
+
+  /* 显示控制区并重新计时（任何操作都调用） */
+  const pokeControls = useCallback(() => {
+    setControlsVisible(true);
+    if (autoHideControls && playing) scheduleHideControls();
+  }, [autoHideControls, playing, scheduleHideControls]);
+
+  useEffect(() => {
+    if (!autoHideControls || !playing) {
+      if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+      setControlsVisible(true);
+      return;
+    }
+    scheduleHideControls();
+    return () => {
+      if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    };
+  }, [autoHideControls, playing, scheduleHideControls]);
 
   const loadLyricsFor = useCallback(async (current: AppleMusicSong) => {
     lyricReqRef.current?.abort();
@@ -441,10 +496,53 @@ export default function AppleMusicPlayer({
     setShowLyrics(lyricsBeforeQueueRef.current);
   }, []);
 
+  /* 控制区隐藏时轻点屏幕/歌词区唤回；滑动歌词不唤回，
+   * 唤回的那次点击不触发歌词行跳转。控制区可见时任何按下都重新计时 */
+  const handleRootPointerDown = useCallback(
+    (e: React.PointerEvent) => {
+      const onCloseBtn = (e.target as Element).closest?.(".am-close-btn");
+      tapRef.current = {
+        x: e.clientX,
+        y: e.clientY,
+        t: performance.now(),
+        wasHidden: controlsHidden && !onCloseBtn,
+      };
+      if (!controlsHidden) pokeControls();
+    },
+    [controlsHidden, pokeControls],
+  );
+
+  const handleRootPointerUp = useCallback(
+    (e: React.PointerEvent) => {
+      const tap = tapRef.current;
+      tapRef.current = null;
+      if (!tap?.wasHidden) return;
+      const moved = Math.hypot(e.clientX - tap.x, e.clientY - tap.y);
+      if (moved < 10 && performance.now() - tap.t < 400) {
+        suppressClickRef.current = true;
+        pokeControls();
+      }
+    },
+    [pokeControls],
+  );
+
+  const handleRootClickCapture = useCallback((e: React.MouseEvent) => {
+    if (!suppressClickRef.current) return;
+    suppressClickRef.current = false;
+    e.preventDefault();
+    e.stopPropagation();
+  }, []);
+
   return createPortal(
     <div
       ref={rootRef}
-      className="am-player-root fixed inset-0 z-[999] flex min-h-[100dvh] flex-col overflow-hidden bg-black"
+      onPointerDownCapture={handleRootPointerDown}
+      onPointerUpCapture={handleRootPointerUp}
+      onClickCapture={handleRootClickCapture}
+      className={cn(
+        "am-player-root fixed inset-0 z-[999] flex min-h-[100dvh] flex-col overflow-hidden bg-black",
+        controlsHidden && "am-controls-hidden",
+      )}
     >
       {/* ====== 背景层：Apple「转盘」流体画布 ====== */}
       <div className="dt-platter pointer-events-none absolute inset-0">
@@ -470,7 +568,7 @@ export default function AppleMusicPlayer({
       >
         <CloseIcon className="h-[18px] w-[18px]" />
       </button>
-      <div className="am-view-toggle absolute bottom-[calc(12px+env(safe-area-inset-bottom))] left-1/2 z-20 flex -translate-x-1/2 items-center gap-6 md:bottom-5 md:left-auto md:right-5 md:translate-x-0 md:gap-2 lg:bottom-5 lg:right-5">
+      <div inert={controlsHidden} className="am-view-toggle absolute bottom-[calc(12px+env(safe-area-inset-bottom))] left-1/2 z-20 flex -translate-x-1/2 items-center gap-6 md:bottom-5 md:left-auto md:right-5 md:translate-x-0 md:gap-2 lg:bottom-5 lg:right-5">
         <button
           type="button"
           data-testid="lyrics-button"
@@ -628,7 +726,7 @@ export default function AppleMusicPlayer({
           </div>
 
           {/* 进度条（独立一行） + 时长信息（进度条下方一行，两端对齐） */}
-          <div className="am-scrubber w-full">
+          <div inert={controlsHidden} className="am-scrubber w-full">
             <ProgressBar
               value={progress}
               onSeekStart={() => {
@@ -659,7 +757,7 @@ export default function AppleMusicPlayer({
           </div>
 
           {/* 控制按钮 */}
-          <div className="am-transport flex items-center gap-5 md:gap-6">
+          <div inert={controlsHidden} className="am-transport flex items-center gap-5 md:gap-6">
             <button
               type="button"
               onClick={toggleShuffle}
