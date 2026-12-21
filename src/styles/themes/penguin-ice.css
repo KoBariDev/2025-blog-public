@@ -58,3 +58,11 @@ html[data-theme='penguin-ice'] .prose code {
 	background: rgba(160, 210, 255, 0.24);
 	border-radius: 6px;
 }
+
+/* Music page radius follows theme card (28px) */
+html[data-theme='penguin-ice'] .music-panel {
+	border-radius: 28px !important;
+}
+html[data-theme='penguin-ice'] .music-panel-top {
+	border-radius: 28px 28px 0 0 !important;
+}

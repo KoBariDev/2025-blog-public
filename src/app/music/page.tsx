@@ -90,9 +90,9 @@ export default function MusicPage() {
 	const progress = duration > 0 ? (time / duration) * 100 : 0
 
 	return (
-		<div className='relative mx-auto w-full max-w-6xl px-4 pt-28 pb-16 sm:px-6'>
+		<div className='relative mx-auto w-full max-w-6xl px-4 pt-24 pb-16 sm:px-6'>
 			<div className='music-player-widget'>
-				<div className='bg-neu-base shadow-neu-out relative overflow-hidden rounded-[40px] p-6 backdrop-blur-xl md:p-8'>
+				<div className='music-panel bg-neu-base shadow-neu-out relative overflow-hidden rounded-[40px] p-6 backdrop-blur-xl md:p-8'>
 					<div className='flex min-h-[560px] flex-col gap-8 lg:flex-row lg:gap-10'>
 						{/* LEFT */}
 						<div className='flex flex-col gap-5 lg:w-1/2'>
@@ -150,7 +150,7 @@ export default function MusicPage() {
 							</div>
 
 							<div>
-								<div className='bg-neu-base shadow-neu-in border-neu-border flex flex-col overflow-hidden rounded-2xl border'>
+								<div className='music-subpanel bg-neu-base shadow-neu-in border-neu-border flex flex-col overflow-hidden rounded-2xl border'>
 									<div className='border-neu-border/50 flex items-center gap-2 border-b bg-black/5 px-3 py-2.5'>
 										<div className='h-4 w-1 shrink-0 rounded-full' style={{ backgroundColor: 'var(--color-brand)' }} />
 										<span className='text-sm font-extrabold tracking-wide' style={{ color: 'var(--color-brand)' }}>
@@ -165,7 +165,7 @@ export default function MusicPage() {
 													<li
 														key={pl.id}
 														onClick={() => void loadPlaylist(pl.id, true)}
-														className={`group flex cursor-pointer items-center gap-1.5 rounded-xl p-2 transition-all ${active ? 'border-0' : 'hover:border-neu-border/50 border border-transparent hover:bg-black/5'}`}
+														className={`group flex cursor-pointer items-center gap-1.5 music-item rounded-xl p-2 transition-all ${active ? 'border-0' : 'hover:border-neu-border/50 border border-transparent hover:bg-black/5'}`}
 														style={active ? { backgroundColor: 'color-mix(in srgb, var(--color-brand) 15%, transparent)' } : undefined}>
 														<svg
 															xmlns='http://www.w3.org/2000/svg'
@@ -207,7 +207,7 @@ export default function MusicPage() {
 
 						{/* RIGHT */}
 						<div className='flex flex-col lg:w-1/2'>
-							<div className='shadow-neu-in border-neu-border bg-neu-base relative flex min-h-[440px] flex-1 flex-col overflow-hidden rounded-[24px] border transition-colors duration-300'>
+							<div className='music-panel shadow-neu-in border-neu-border bg-neu-base relative flex min-h-[440px] flex-1 flex-col overflow-hidden rounded-[24px] border transition-colors duration-300'>
 								<div className='absolute inset-0 z-0 overflow-hidden opacity-20'>
 									{now?.cover && (
 										// eslint-disable-next-line @next/next/no-img-element
@@ -215,11 +215,11 @@ export default function MusicPage() {
 									)}
 								</div>
 								<div className='pointer-events-none absolute inset-0 z-[1] bg-white/40 mix-blend-overlay' />
-								<div className='border-neu-border relative z-10 flex items-center justify-between rounded-t-[24px] border-b p-4 backdrop-blur-md'>
-									<div className='flex gap-1 rounded-xl bg-black/5 p-1 backdrop-blur-sm'>
+								<div className='border-neu-border relative z-10 flex items-center justify-between music-panel-top rounded-t-[24px] border-b p-4 backdrop-blur-md'>
+									<div className='music-item flex gap-1 rounded-xl bg-black/5 p-1 backdrop-blur-sm'>
 										<button
 											onClick={() => setTab('playlist')}
-											className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${tab === 'playlist' ? 'bg-neu-btn-bg text-neu-btn-text shadow-sm' : 'text-neu-text-muted hover:text-neu-btn-text'}`}>
+											className={`flex items-center gap-1.5 music-item rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${tab === 'playlist' ? 'bg-neu-btn-bg text-neu-btn-text shadow-sm' : 'text-neu-text-muted hover:text-neu-btn-text'}`}>
 											<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
 												<path d='M21 15V6' />
 												<path d='M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z' />
@@ -231,7 +231,7 @@ export default function MusicPage() {
 										</button>
 										<button
 											onClick={() => setTab('lyrics')}
-											className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${tab === 'lyrics' ? 'bg-neu-btn-bg text-neu-btn-text shadow-sm' : 'text-neu-text-muted hover:text-neu-btn-text'}`}>
+											className={`flex items-center gap-1.5 music-item rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${tab === 'lyrics' ? 'bg-neu-btn-bg text-neu-btn-text shadow-sm' : 'text-neu-text-muted hover:text-neu-btn-text'}`}>
 											<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
 												<path d='m11 7.601-5.994 8.19a1 1 0 0 0 .1 1.298l.817.818a1 1 0 0 0 1.314.087L15.09 12' />
 												<path d='M16.5 21.174C15.5 20.5 14.372 20 13 20c-2.058 0-3.928 2.356-6 2-2.072-.356-2.775-3.369-1.5-4.5' />
@@ -243,7 +243,7 @@ export default function MusicPage() {
 											type='button'
 											title='全屏播放'
 											onClick={() => setFullscreen(true)}
-											className='text-neu-text-muted hover:text-neu-btn-text flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all'>
+											className='text-neu-text-muted hover:text-neu-btn-text flex items-center gap-1.5 music-item rounded-lg px-3 py-1.5 text-xs font-bold transition-all'>
 											<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
 												<path d='m21 21-6-6m6 6v-4.8m0 4.8h-4.8' />
 												<path d='M3 16.2V21m0 0h4.8M3 21l6-6' />
@@ -281,7 +281,7 @@ export default function MusicPage() {
 									) : (
 										<div className='absolute inset-0 flex flex-col'>
 											<div className='shrink-0 px-4 pt-4 pb-2'>
-												<div className='border-neu-border flex items-center gap-2 rounded-2xl border bg-black/5 px-3 py-2.5 shadow-inner'>
+												<div className='music-subpanel border-neu-border flex items-center gap-2 rounded-2xl border bg-black/5 px-3 py-2.5 shadow-inner'>
 													<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' className='text-neu-text-muted shrink-0'>
 														<circle cx='11' cy='11' r='8' />
 														<path d='m21 21-4.3-4.3' />
@@ -301,16 +301,16 @@ export default function MusicPage() {
 											</div>
 											<div className='custom-scrollbar flex-1 overflow-y-auto px-4 pb-4'>
 												{filtered.length === 0 ? (
-													<div className='border-neu-border/70 text-neu-text-muted rounded-2xl border border-dashed bg-black/[0.02] px-4 py-8 text-center text-sm'>没有找到匹配的歌曲</div>
+													<div className='border-neu-border/70 text-neu-text-muted music-subpanel rounded-2xl border border-dashed bg-black/[0.02] px-4 py-8 text-center text-sm'>没有找到匹配的歌曲</div>
 												) : (
 													<ul className='space-y-3'>
 														{filtered.map(({ song, i }) => (
 															<li
 																key={`${song.url}-${i}`}
 																onClick={() => eng()?.loadSong(i, true)}
-																className={`group flex cursor-pointer items-center gap-3 rounded-2xl border p-3 transition-all hover:bg-black/5 ${i === current ? 'border-neu-border bg-black/5' : 'border-transparent'}`}>
+																className={`group flex cursor-pointer items-center gap-3 music-item rounded-2xl border p-3 transition-all hover:bg-black/5 ${i === current ? 'border-neu-border bg-black/5' : 'border-transparent'}`}>
 																<span className='text-neu-text-muted w-6 text-center font-mono text-sm font-bold'>{String(i + 1).padStart(2, '0')}</span>
-																<div className='border-neu-border/50 relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border'>
+																<div className='border-neu-border/50 relative h-12 w-12 shrink-0 music-item overflow-hidden rounded-lg border'>
 																	{song.cover && (
 																		// eslint-disable-next-line @next/next/no-img-element
 																		<img src={song.cover} className='h-full w-full object-cover transition-transform duration-700 group-hover:scale-110' alt='cover' loading='lazy' />
@@ -339,7 +339,7 @@ export default function MusicPage() {
 								</div>
 							</div>
 
-							<div className='bg-neu-base shadow-neu-in border-neu-border mt-2 flex flex-col items-center gap-2.5 rounded-2xl border p-4'>
+							<div className='music-subpanel bg-neu-base shadow-neu-in border-neu-border mt-2 flex flex-col items-center gap-2.5 rounded-2xl border p-4'>
 								<div className='flex items-center justify-center gap-3'>
 									<button
 										onClick={() => eng()?.toggleShuffle()}

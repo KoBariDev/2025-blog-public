@@ -378,3 +378,14 @@ html[data-theme='lotus-moonlight'] .bg-white\/50 {
 .settings-dark button:hover.hover\:bg-slate-100 {
 	background-color: rgba(156, 228, 205, 0.12) !important;
 }
+
+/* Music page radius follows theme card (asymmetric) */
+html[data-theme='lotus-moonlight'] .music-panel {
+	border-radius: 22px 7px !important;
+}
+html[data-theme='lotus-moonlight'] .music-panel-top {
+	border-radius: 22px 7px 0 0 !important;
+}
+html[data-theme='lotus-moonlight'] :is(.music-subpanel, .music-item) {
+	border-radius: 15px 4px !important;
+}
