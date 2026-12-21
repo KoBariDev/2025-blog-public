@@ -2,6 +2,7 @@
 
 import { create } from 'zustand'
 import type { AppleMusicPlaylist, AppleMusicSong } from '@/components/music/lrc'
+import { useConfigStore } from '@/stores/config-store'
 
 /**
  * 全局音乐引擎（单例）。
@@ -10,11 +11,12 @@ import type { AppleMusicPlaylist, AppleMusicSong } from '@/components/music/lrc'
  * 状态持久化到 localStorage，刷新后恢复歌单/歌曲/进度（恢复为暂停待播，避开浏览器自动播放限制）。
  */
 
-const API = 'https://music.kobari.de5.net/api'
+const DEFAULT_API = 'https://music.kobari.de5.net/api'
+const apiBase = () => useConfigStore.getState().siteContent.music?.api?.trim() || DEFAULT_API
 export const DEFAULT_PLAYLIST_ID = 'all'
 const STORAGE_KEY = 'kobari-music-state-v1'
 
-export const PLAYLISTS: AppleMusicPlaylist[] = [
+const DEFAULT_PLAYLISTS: AppleMusicPlaylist[] = [
 	{ id: 'all', name: '全部音乐' },
 	{ id: '10116198879', name: '我的喜欢' },
 	{ id: '17966019560', name: '告五人' },
@@ -30,6 +32,14 @@ export const PLAYLISTS: AppleMusicPlaylist[] = [
 	{ id: '18057106567', name: '汪苏泷' },
 	{ id: '18056988299', name: '许嵩' }
 ]
+
+/** 歌单配置来自站点配置（config-dialog 音乐配置），无配置时用默认值；全部音乐为虚拟合并项 */
+export function getPlaylists(): AppleMusicPlaylist[] {
+	const configured = useConfigStore.getState().siteContent.music?.playlists?.filter(p => p.id && p.name)
+	if (!configured?.length) return DEFAULT_PLAYLISTS
+	return [{ id: 'all', name: '全部音乐' }, ...configured.map(p => ({ ...p, server: p.server === 'tencent' ? ('tencent' as const) : ('netease' as const) }))]
+}
+export const PLAYLISTS = DEFAULT_PLAYLISTS
 
 export type RepeatMode = 'all' | 'one' | 'off'
 
@@ -81,8 +91,8 @@ export const useMusicStore = create<MusicStore>(() => ({
 
 type ApiSong = { title: string; author: string; pic: string; url: string; lrc: string }
 
-async function fetchSongs(type: 'playlist' | 'search', id: string): Promise<AppleMusicSong[]> {
-	const res = await fetch(`${API}?server=netease&type=${type}&id=${encodeURIComponent(id)}`)
+async function fetchSongs(type: 'playlist' | 'search', id: string, server: 'netease' | 'tencent' = 'netease'): Promise<AppleMusicSong[]> {
+	const res = await fetch(`${apiBase()}?server=${server}&type=${type}&id=${encodeURIComponent(id)}`)
 	if (!res.ok) throw new Error(String(res.status))
 	const data = (await res.json()) as ApiSong[]
 	if (!Array.isArray(data)) return []
@@ -182,7 +192,7 @@ async function loadStaticSnapshot(): Promise<boolean> {
 		if (!res.ok) return false
 		const data = (await res.json()) as { playlists?: Record<string, AppleMusicSong[]> }
 		if (!data.playlists) return false
-		for (const pl of PLAYLISTS) {
+		for (const pl of getPlaylists()) {
 			if (pl.id === 'all') continue
 			const songs = data.playlists[pl.id]
 			if (songs?.length && !cache[pl.id]) {
@@ -204,7 +214,7 @@ async function loadStaticSnapshot(): Promise<boolean> {
 function mergeAll(): AppleMusicSong[] {
 	const seen = new Set<string>()
 	const merged: AppleMusicSong[] = []
-	for (const pl of PLAYLISTS) {
+	for (const pl of getPlaylists()) {
 		if (pl.id === 'all') continue
 		for (const song of cache[pl.id] ?? []) {
 			if (!seen.has(songKey(song))) {
@@ -223,7 +233,7 @@ function mergeAll(): AppleMusicSong[] {
 async function refreshPlaylist(id: string) {
 	if (!engine) return
 	try {
-		const fresh = id === 'all' ? await fetchPlaylistSongs('all') : await fetchSongs('playlist', id)
+		const fresh = id === 'all' ? await fetchPlaylistSongs('all') : await fetchSongs('playlist', id, getPlaylists().find(p => p.id === id)?.server)
 		const old = cache[id] ?? []
 		const changed = fresh.length !== old.length || fresh.some((s, i) => songKey(s) !== songKey(old[i]) || s.url !== old[i].url)
 		if (!changed) return
@@ -244,12 +254,12 @@ async function refreshPlaylist(id: string) {
 }
 
 async function fetchPlaylistSongs(id: string): Promise<AppleMusicSong[]> {
-	if (id !== 'all') return fetchSongs('playlist', id)
+	if (id !== 'all') return fetchSongs('playlist', id, getPlaylists().find(p => p.id === id)?.server)
 	const seen = new Set<string>()
 	const merged: AppleMusicSong[] = []
-	for (const pl of PLAYLISTS) {
+	for (const pl of getPlaylists()) {
 		if (pl.id === 'all') continue
-		const songs = cache[pl.id] ?? (await fetchSongs('playlist', pl.id))
+		const songs = cache[pl.id] ?? (await fetchSongs('playlist', pl.id, pl.server))
 		cache[pl.id] = songs
 		useMusicStore.setState(s => ({ counts: { ...s.counts, [pl.id]: songs.length } }))
 		for (const song of songs) {
@@ -440,7 +450,7 @@ export function initMusicEngine() {
 		if (saved?.playlistId === 'search' && saved.searchList?.length) {
 			setPlaylist(saved.searchList, 'search', saved.currentIndex || 0, false)
 		} else {
-			const id = saved?.playlistId && PLAYLISTS.some(p => p.id === saved.playlistId) ? saved.playlistId : DEFAULT_PLAYLIST_ID
+			const id = saved?.playlistId && getPlaylists().some(p => p.id === saved.playlistId) ? saved.playlistId : DEFAULT_PLAYLIST_ID
 			if (cache[id]?.length) {
 				setPlaylist(cache[id], id, saved?.currentIndex || 0, false)
 			} else {
@@ -456,7 +466,7 @@ export function initMusicEngine() {
 		}
 		useMusicStore.setState({ ready: true })
 		// 2) 后台逐个调 API 刷新，检测到变化（新歌增加等）增量更新，不打断播放
-		for (const pl of PLAYLISTS) {
+		for (const pl of getPlaylists()) {
 			if (pl.id === 'all') continue
 			await refreshPlaylist(pl.id)
 		}

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { matchesSongQuery } from '@/components/music/lrc'
-import { PLAYLISTS, apiSearch, getMusicEngine, initMusicEngine, loadPlaylist, useMusicStore } from '@/stores/music-store'
+import { getPlaylists, apiSearch, getMusicEngine, initMusicEngine, loadPlaylist, useMusicStore } from '@/stores/music-store'
 import '@/components/music/music.css'
 
 const AppleMusicPlayer = dynamic(() => import('@/components/music/AppleMusicPlayer'), { ssr: false })
@@ -170,7 +170,7 @@ export default function MusicPage() {
 									</div>
 									<div className='hide-scrollbar h-[8.25rem] overflow-y-auto [overscroll-behavior-y:contain]'>
 										<ul className='grid grid-cols-2 gap-1.5 p-2'>
-											{PLAYLISTS.map(pl => {
+											{getPlaylists().map(pl => {
 												const active = playlistId === pl.id
 												return (
 													<li
@@ -435,7 +435,7 @@ export default function MusicPage() {
 			{fullscreen && (
 				<AppleMusicPlayer
 					list={list}
-					playlists={PLAYLISTS}
+					playlists={getPlaylists()}
 					playlistCounts={counts}
 					playlistSongs={{}}
 					onClose={() => setFullscreen(false)}
