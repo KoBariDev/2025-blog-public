@@ -86,9 +86,12 @@ function PlaylistRow({ playlist, onUpdate, onRemove }: PlaylistRowProps) {
 
 export function MusicSection({ formData, setFormData }: MusicSectionProps) {
 	const music = formData.music ?? { api: '', playlists: [] }
-	const playlists: PlaylistConfig[] = (music.playlists ?? []).map(p => ({ ...p, server: p.server === 'tencent' ? 'tencent' : 'netease' }))
+	// 注意：不能 map 成新对象——Reorder 按 value 对象身份追踪、行 key 也按身份分配，
+	// 每次渲染换新对象会让拖拽中的行重挂载，拖一格就断（社交外链 key 用稳定 id 故无此问题）
+	const playlists = (music.playlists ?? []) as PlaylistConfig[]
 
-	const update = (patch: Partial<typeof music>) => setFormData({ ...formData, music: { ...music, ...patch } })
+	const update = (patch: Partial<typeof music>) =>
+		setFormData(prev => ({ ...prev, music: { ...(prev.music ?? { api: '', playlists: [] }), ...patch } }))
 	const updatePlaylist = (i: number, patch: Partial<PlaylistConfig>) =>
 		update({ playlists: playlists.map((p, j) => (j === i ? { ...p, ...patch } : p)) })
 
