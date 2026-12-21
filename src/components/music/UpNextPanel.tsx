@@ -229,7 +229,7 @@ export default function UpNextPanel({
         <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/10 px-3 py-2">
           <SearchIcon className="h-3.5 w-3.5 shrink-0 text-white/50" />
           <input
-            type="search"
+            type="text" inputMode="search"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             onKeyDown={(e) => {

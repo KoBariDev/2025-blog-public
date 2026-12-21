@@ -291,7 +291,7 @@ export default function MusicPage() {
 														<path d='m21 21-4.3-4.3' />
 													</svg>
 													<input
-														type='search'
+														type='text' inputMode='search'
 														value={search}
 														onChange={e => setSearch(e.target.value)}
 														onKeyDown={e => {
