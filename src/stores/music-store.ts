@@ -105,6 +105,49 @@ async function fetchSongs(type: 'playlist' | 'search', id: string, server: 'nete
 	}))
 }
 
+
+/**
+ * QQ 音乐歌曲 url 是 Meting 的占位格式：
+ * @qq_get_url_from_json@callback@callback@https://u.y.qq.com/cgi-bin/musicu.fcg?...
+ * 播放前需请求该地址（u.y.qq.com 无 CORS 头，只能走 JSONP script 标签，
+ * 第二段即 callback 参数名），取 req_0.data.sip[0] + midurlinfo[0].purl 拼真实音频地址。
+ * 网易云直链不以 @ 开头，原样返回。
+ */
+const resolvedUrlCache = new Map<string, string>()
+
+function resolveSongUrl(rawUrl: string): Promise<string> {
+	if (!rawUrl.startsWith('@')) return Promise.resolve(rawUrl)
+	const cached = resolvedUrlCache.get(rawUrl)
+	if (cached) return Promise.resolve(cached)
+	const match = rawUrl.match(/^@([^@]+)@([^@]+)@([^@]+)@([\s\S]+)$/)
+	if (!match) return Promise.reject(new Error('无法识别的歌曲地址'))
+	const [, , callbackParam, , jsonpUrl] = match
+	return new Promise((resolve, reject) => {
+		const cbName = `__qqMusicCb${Date.now()}_${Math.floor(Math.random() * 1e6)}`
+		const script = document.createElement('script')
+		const timer = setTimeout(() => cleanup(new Error('QQ 音乐地址解析超时')), 10000)
+		const cleanup = (err?: Error, url?: string) => {
+			clearTimeout(timer)
+			script.remove()
+			delete (window as unknown as Record<string, unknown>)[cbName]
+			if (err) reject(err)
+			else resolve(url!)
+		}
+		;(window as unknown as Record<string, unknown>)[cbName] = (data: unknown) => {
+			const req = (data as { req_0?: { data?: { sip?: string[]; midurlinfo?: { purl?: string }[] } } })?.req_0?.data
+			const sip = req?.sip?.find(Boolean)
+			const purl = req?.midurlinfo?.[0]?.purl
+			if (!sip || !purl) return cleanup(new Error('QQ 音乐无可用播放地址（可能无版权）'))
+			const url = sip.replace(/^http:\/\//, 'https://') + purl
+			resolvedUrlCache.set(rawUrl, url)
+			cleanup(undefined, url)
+		}
+		script.onerror = () => cleanup(new Error('QQ 音乐地址解析失败'))
+		script.src = `${jsonpUrl}${jsonpUrl.includes('?') ? '&' : '?'}${callbackParam}=${cbName}`
+		document.head.appendChild(script)
+	})
+}
+
 function emit(name: string) {
 	window.dispatchEvent(new Event(name))
 }
@@ -337,6 +380,9 @@ export function initMusicEngine() {
 
 	const audio = new Audio()
 	audio.preload = 'metadata'
+	let loadToken = 0
+	let currentRawUrl = ''
+	let consecutiveFailures = 0
 
 	const eng: MusicEngine = {
 		playlist: [],
@@ -349,18 +395,38 @@ export function initMusicEngine() {
 		loadSong(index, autoPlay = true) {
 			const song = eng.playlist[index]
 			if (!song) return
-			// 已在播同一首（src 相同且未暂停）：不重置进度
-			if (eng.currentIndex === index && audio.src === song.url && !audio.paused) {
+			// 已在播同一首：不重置进度（QQ 歌曲 audio.src 是解析后的真实地址，按原始 url 判断）
+			if (eng.currentIndex === index && currentRawUrl === song.url && audio.src && !audio.paused) {
 				syncStore()
 				return
 			}
 			eng.currentIndex = index
+			currentRawUrl = song.url
 			updateMediaSession(song)
-			if (audio.src !== song.url) audio.src = song.url
-			if (autoPlay) audio.play().catch(() => {})
 			syncStore()
 			emit('ryuchan:music:songchange')
 			persist(true)
+			const token = ++loadToken
+			resolveSongUrl(song.url)
+				.then(url => {
+					if (token !== loadToken) return // 解析期间已切歌，丢弃
+					consecutiveFailures = 0
+					if (audio.src !== url) audio.src = url
+					if (autoPlay) audio.play().catch(() => {})
+					syncStore()
+				})
+				.catch(err => {
+					if (token !== loadToken) return
+					console.warn(`「${song.title}」播放失败：${err instanceof Error ? err.message : err}，跳下一首`)
+					// 连续失败达到歌单长度则停，避免无限跳歌循环
+					if (++consecutiveFailures >= eng.playlist.length) {
+						consecutiveFailures = 0
+						audio.pause()
+						syncStore()
+						return
+					}
+					eng.nextSong(true)
+				})
 		},
 		togglePlay() {
 			if (!eng.playlist.length) return
