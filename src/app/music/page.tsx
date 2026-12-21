@@ -329,7 +329,6 @@ export default function MusicPage() {
 																	<h3 className='text-neu-text truncate text-sm leading-none font-bold'>{song.title || 'Unknown Title'}</h3>
 																	<p className='text-neu-text-muted truncate text-[11px] tracking-wider uppercase'>{song.artist || 'Unknown Artist'}</p>
 																</div>
-																<div className='text-neu-text-muted font-mono text-xs font-bold'>{song.duration || '--:--'}</div>
 															</li>
 														))}
 													</ul>

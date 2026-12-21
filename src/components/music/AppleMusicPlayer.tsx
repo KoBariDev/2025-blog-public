@@ -626,7 +626,7 @@ export default function AppleMusicPlayer({
               <span>
                 {displayDuration > 0 && time <= displayDuration
                   ? `-${formatTime(displayDuration - time)}`
-                  : (displayDuration > 0 ? formatTime(displayDuration) : song.duration || "--:--")}
+                  : (displayDuration > 0 ? formatTime(displayDuration) : "")}
               </span>
             </div>
           </div>
