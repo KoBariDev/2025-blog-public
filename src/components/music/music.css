@@ -778,3 +778,10 @@ input[type='search'] { -webkit-appearance: none; appearance: none; background: t
 input[type='search']::-webkit-search-decoration,
 input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; }
 input:-webkit-autofill { -webkit-text-fill-color: var(--color-primary); transition: background-color 9999s ease-in-out 0s; }
+
+/* 播放列表面板：固定主题色，与外层大卡拉开层级（内嵌阴影+边框+略深底） */
+.music-panel { background: color-mix(in srgb, var(--color-card) 82%, var(--color-bg)) !important; box-shadow: inset 0 2px 12px rgb(0 0 0 / 0.08) !important; }
+.music-subpanel { background: color-mix(in srgb, var(--color-card) 65%, var(--color-bg)) !important; }
+/* 搜索框强制透明底+主题文字色（Safari search 控件默认黑底） */
+.music-subpanel input[type='search'] { background: transparent !important; color: var(--color-primary) !important; -webkit-text-fill-color: var(--color-primary); }
+.music-subpanel input[type='search']::placeholder { color: var(--color-secondary); -webkit-text-fill-color: var(--color-secondary); opacity: 0.75; }

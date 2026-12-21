@@ -208,13 +208,6 @@ export default function MusicPage() {
 						{/* RIGHT */}
 						<div className='flex flex-col lg:w-1/2'>
 							<div className='music-panel shadow-neu-in border-neu-border bg-neu-base relative flex min-h-[440px] flex-1 flex-col overflow-hidden rounded-[24px] border transition-colors duration-300'>
-								<div className='absolute inset-0 z-0 overflow-hidden opacity-20'>
-									{now?.cover && (
-										// eslint-disable-next-line @next/next/no-img-element
-										<img className='h-full w-full scale-150 object-cover blur-[50px] transition-all duration-700' alt='' src={now.cover} />
-									)}
-								</div>
-								<div className='pointer-events-none absolute inset-0 z-[1] bg-white/40 mix-blend-overlay' />
 								<div className='border-neu-border relative z-10 flex items-center justify-between music-panel-top rounded-t-[24px] border-b p-4 backdrop-blur-md'>
 									<div className='music-item flex gap-1 rounded-xl bg-black/5 p-1 backdrop-blur-sm'>
 										<button
