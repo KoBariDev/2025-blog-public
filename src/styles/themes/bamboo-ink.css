@@ -243,3 +243,11 @@ html[data-theme='bamboo-ink'] .nav-hover-pill {
 	background: rgba(55, 107, 82, 0.1) !important;
 	border: 1px solid rgba(55, 107, 82, 0.28) !important;
 }
+
+/* Music page radius follows theme card (3px) */
+html[data-theme='bamboo-ink'] :is(.music-panel, .music-subpanel, .music-item) {
+	border-radius: 3px !important;
+}
+html[data-theme='bamboo-ink'] .music-panel-top {
+	border-radius: 3px 3px 0 0 !important;
+}

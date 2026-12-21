@@ -10,6 +10,7 @@ import { getActiveThemeId, useConfigStore } from '@/stores/config-store'
 import { applyThemeToDocument } from '@/config/themes'
 import { ScrollTopButton } from '@/components/scroll-top-button'
 import MusicCard from '@/components/music-card'
+import { initMusicEngine } from '@/stores/music-store'
 import { CommandPalette } from '@/components/command-palette'
 
 export default function Layout({ children }: PropsWithChildren) {
@@ -22,6 +23,11 @@ export default function Layout({ children }: PropsWithChildren) {
 	useEffect(() => {
 		applyThemeToDocument(activeThemeId)
 	}, [activeThemeId])
+
+	// 全局音乐引擎只初始化一次，页面切换不中断播放
+	useEffect(() => {
+		initMusicEngine()
+	}, [])
 
 	const backgroundImages = (siteContent.backgroundImages ?? []) as Array<{ id: string; url: string }>
 	const currentBackgroundImageId = siteContent.currentBackgroundImageId

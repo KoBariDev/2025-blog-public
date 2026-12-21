@@ -133,3 +133,11 @@ html[data-theme='monochrome-grid'] .nav-hover-pill {
 	background: rgba(20, 22, 26, 0.06) !important;
 	border: 1px solid rgba(20, 22, 26, 0.18) !important;
 }
+
+/* Music page radius follows theme card (6px) */
+html[data-theme='monochrome-grid'] :is(.music-panel, .music-subpanel, .music-item) {
+	border-radius: 6px !important;
+}
+html[data-theme='monochrome-grid'] .music-panel-top {
+	border-radius: 6px 6px 0 0 !important;
+}
