@@ -785,3 +785,8 @@ input:-webkit-autofill { -webkit-text-fill-color: var(--color-primary); transiti
 /* 搜索框强制透明底+主题文字色（Safari search 控件默认黑底） */
 .music-subpanel input[type='search'] { background: transparent !important; color: var(--color-primary) !important; -webkit-text-fill-color: var(--color-primary); }
 .music-subpanel input[type='search']::placeholder { color: var(--color-secondary); -webkit-text-fill-color: var(--color-secondary); opacity: 0.75; }
+
+/* 全屏播放器搜索框：不适应主题，强制透明底白字（Safari search 控件默认黑底） */
+.am-player-root input[type='search'] { background: transparent !important; color: #fff !important; -webkit-text-fill-color: #fff; caret-color: #fff; }
+.am-player-root input[type='search']::placeholder { color: rgb(255 255 255 / 0.4); -webkit-text-fill-color: rgb(255 255 255 / 0.4); }
+.am-player-root input:-webkit-autofill { -webkit-text-fill-color: #fff; }
