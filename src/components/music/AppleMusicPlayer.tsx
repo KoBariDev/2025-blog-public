@@ -52,7 +52,11 @@ interface MusicEngine {
 }
 
 interface AppleMusicPlayerProps {
+  /** 浏览中的歌单列表（切歌单只换它，不打断播放） */
   list: AppleMusicSong[];
+  browsePlaylistId?: string;
+  queuePlaylistId?: string;
+  onPlayBrowseSong?: (index: number) => void;
   playlists: AppleMusicPlaylist[];
   playlistCounts: Record<string, number>;
   playlistSongs: Record<string, AppleMusicSong[]>;
@@ -108,6 +112,9 @@ function formatTime(sec: number): string {
 
 export default function AppleMusicPlayer({
   list,
+  browsePlaylistId,
+  queuePlaylistId,
+  onPlayBrowseSong,
   playlists,
   onClose,
   onSelectPlaylist,
@@ -136,6 +143,8 @@ export default function AppleMusicPlayer({
   });
   const [songs, setSongs] = useState<AppleMusicSong[]>(list);
   const [playlistId, setPlaylistId] = useState("all");
+  // 浏览列表变化（切歌单/搜索/后台刷新）只换展示，不动播放
+  useEffect(() => { setSongs(list); }, [list]);
   const [playing, setPlaying] = useState(false);
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState<"all" | "one" | "off">("all");
@@ -201,7 +210,7 @@ export default function AppleMusicPlayer({
   useEffect(() => {
     const eng = getEngine();
     if (eng) {
-      setSongs(eng.playlist.length > 0 ? eng.playlist : list);
+      setSongs(list);
       setPlaylistId(eng.activePlaylistId ?? "all");
       setVolume(eng.audio.volume);
       syncSong(eng);
@@ -311,17 +320,11 @@ export default function AppleMusicPlayer({
     };
     const onPlaylistChange = () => {
       const eng = getEngine();
-      if (eng) {
-        setSongs([...eng.playlist]);
-        syncSong(eng);
-      }
+      if (eng) syncSong(eng);
     };
     const onControlChange = () => {
       const eng = getEngine();
-      if (eng) {
-        syncSong(eng);
-        setSongs([...eng.playlist]);
-      }
+      if (eng) syncSong(eng);
     };
     window.addEventListener("ryuchan:music:songchange", onSongChange);
     window.addEventListener("ryuchan:music:playchange", onPlayChange);
@@ -380,16 +383,18 @@ export default function AppleMusicPlayer({
   }, []);
 
   const selectSong = useCallback((idx: number) => {
-    getEngine()?.loadSong(idx, true);
-  }, []);
+    if (onPlayBrowseSong) onPlayBrowseSong(idx);
+    else getEngine()?.loadSong(idx, true);
+  }, [onPlayBrowseSong]);
 
   const reorderPlaylist = useCallback((fromIndex: number, toIndex: number) => {
     const eng = getEngine();
     if (!eng || fromIndex === toIndex) return;
+    if (browsePlaylistId !== queuePlaylistId) return;
     eng.reorderPlaylist(fromIndex, toIndex);
     setSongs([...eng.playlist]);
     setIndex(eng.currentIndex);
-  }, []);
+  }, [browsePlaylistId, queuePlaylistId]);
 
   const toggleShuffle = useCallback(() => {
     const eng = getEngine();
@@ -424,7 +429,7 @@ export default function AppleMusicPlayer({
   const progress = duration > 0 ? time / duration : 0;
   const fallbackDuration = duration > 0 ? duration : (durationMsOf(song) / 1000);
   const displayDuration = fallbackDuration > 0 ? fallbackDuration : 0;
-  const playlistName = playlists.find((playlist) => playlist.id === playlistId)?.name
+  const playlistName = playlists.find((playlist) => playlist.id === (browsePlaylistId ?? playlistId))?.name
     ?? playlists.find((playlist) => playlist.id === "all")?.name
     ?? "全部音乐";
 
@@ -744,7 +749,7 @@ export default function AppleMusicPlayer({
           <section className="am-queue-col">
             <UpNextPanel
               songs={songs}
-              currentIndex={index}
+              currentIndex={browsePlaylistId === queuePlaylistId ? index : -1}
               search={search}
               onSearchChange={setSearch}
               onSelectSong={selectSong}
@@ -752,7 +757,7 @@ export default function AppleMusicPlayer({
               onClose={restoreLyricsAfterQueue}
               playlistName={playlistName}
               playlists={playlists}
-              activePlaylistId={playlistId}
+              activePlaylistId={browsePlaylistId ?? playlistId}
               onSelectPlaylist={onSelectPlaylist}
               onApiSearch={onApiSearch}
               className="am-queue-panel h-full w-full"
