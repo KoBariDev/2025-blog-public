@@ -305,6 +305,32 @@ export function getMusicEngine(): MusicEngine | null {
 	return engine
 }
 
+
+/** 系统媒体通知（锁屏/通知栏）：歌名、歌手、封面 + 播放控制 */
+function updateMediaSession(song: AppleMusicSong | undefined) {
+	if (typeof navigator === 'undefined' || !('mediaSession' in navigator) || !song) return
+	try {
+		navigator.mediaSession.metadata = new MediaMetadata({
+			title: song.title || '未知歌曲',
+			artist: song.artist || '',
+			album: 'Xiaozhang · 音乐',
+			artwork: song.cover ? [{ src: song.cover, sizes: '512x512', type: 'image/jpeg' }] : []
+		})
+	} catch {}
+}
+
+function setupMediaSessionHandlers(eng: MusicEngine) {
+	if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return
+	const ms = navigator.mediaSession
+	ms.setActionHandler('play', () => eng.togglePlay())
+	ms.setActionHandler('pause', () => eng.togglePlay())
+	ms.setActionHandler('previoustrack', () => eng.prevSong())
+	ms.setActionHandler('nexttrack', () => eng.nextSong())
+	ms.setActionHandler('seekto', details => {
+		if (details.seekTime != null) eng.audio.currentTime = details.seekTime
+	})
+}
+
 /** 在 Layout 里调用一次；重复调用无副作用 */
 export function initMusicEngine() {
 	if (engine || typeof window === 'undefined') return
@@ -329,6 +355,7 @@ export function initMusicEngine() {
 				return
 			}
 			eng.currentIndex = index
+			updateMediaSession(song)
 			if (audio.src !== song.url) audio.src = song.url
 			if (autoPlay) audio.play().catch(() => {})
 			syncStore()
@@ -399,6 +426,7 @@ export function initMusicEngine() {
 		}
 	}
 	engine = eng
+	setupMediaSessionHandlers(eng)
 	;(window as unknown as { globalMusicPlayer?: MusicEngine }).globalMusicPlayer = eng
 
 	audio.addEventListener('play', () => {
