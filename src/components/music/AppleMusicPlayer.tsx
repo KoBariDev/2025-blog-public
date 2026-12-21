@@ -461,7 +461,7 @@ export default function AppleMusicPlayer({
         onClick={onClose}
         title="关闭全屏"
         aria-label="关闭全屏"
-        className="absolute left-5 top-5 z-20 grid h-9 w-9 place-items-center rounded-full text-[var(--am-fg)]/70 transition-colors hover:bg-white/10 hover:text-[var(--am-fg)] lg:h-8 lg:w-8"
+        className="am-close-btn absolute left-5 top-5 z-20 grid h-9 w-9 place-items-center rounded-full text-[var(--am-fg)]/70 transition-colors hover:bg-white/10 hover:text-[var(--am-fg)] lg:h-8 lg:w-8"
       >
         <CloseIcon className="h-[18px] w-[18px]" />
       </button>
@@ -470,18 +470,19 @@ export default function AppleMusicPlayer({
           type="button"
           data-testid="lyrics-button"
           aria-label="歌词"
-          aria-pressed={showLyrics}
+          aria-pressed={showLyrics && !queueOpen}
           title={showLyrics ? "隐藏歌词" : "显示歌词"}
           onClick={() => {
             if (queueOpen) {
-              restoreLyricsAfterQueue();
+              setQueueOpen(false);
+              setShowLyrics(true);
             } else {
               setShowLyrics((v) => !v);
             }
           }}
           className={cn(
             "grid h-11 w-11 place-items-center rounded-full transition-colors md:h-10 md:w-10 lg:h-10 lg:w-10",
-            showLyrics
+            showLyrics && !queueOpen
               ? "bg-white/15 text-[var(--am-fg)]"
               : "text-[var(--am-fg)]/70 hover:bg-white/10 hover:text-[var(--am-fg)]",
           )}
@@ -528,6 +529,27 @@ export default function AppleMusicPlayer({
               <path fill="currentColor" d={LYRIC_CLOSED_GLYPH_PATH} />
             </svg>
           )}
+        </button>
+        <button
+          type="button"
+          aria-label="播放"
+          aria-pressed={!showLyrics && !queueOpen}
+          title="播放"
+          onClick={() => {
+            setQueueOpen(false);
+            setShowLyrics(false);
+          }}
+          className={cn(
+            "am-view-playback grid h-11 w-11 place-items-center rounded-full transition-colors md:h-10 md:w-10 lg:h-10 lg:w-10",
+            !showLyrics && !queueOpen
+              ? "bg-white/15 text-[var(--am-fg)]"
+              : "text-[var(--am-fg)]/70 hover:bg-white/10 hover:text-[var(--am-fg)]",
+          )}
+        >
+          <svg className="pointer-events-none h-[26px] w-[26px]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" role="presentation">
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none" />
+          </svg>
         </button>
         <button
           type="button"
