@@ -44,6 +44,17 @@ export default function MusicPage() {
 	const [lyrics, setLyrics] = useState<LyricLine[]>([])
 	const [fullscreen, setFullscreen] = useState(false)
 	const lyricBoxRef = useRef<HTMLDivElement | null>(null)
+	const listBoxRef = useRef<HTMLDivElement | null>(null)
+	const locateCurrent = (smooth = true) => {
+		const box = listBoxRef.current
+		const el = box?.querySelector<HTMLElement>('[data-current="true"]')
+		if (box && el) box.scrollTo({ top: el.offsetTop - box.clientHeight / 2 + el.clientHeight / 2, behavior: smooth ? 'smooth' : 'auto' })
+	}
+	// 切到播放列表时直接定位当前歌曲；之后手动滑动不再自动滚（靠右下角定位按钮）
+	useEffect(() => {
+		if (tab === 'playlist') requestAnimationFrame(() => locateCurrent(false))
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [tab])
 
 	useEffect(() => {
 		initMusicEngine()
@@ -292,7 +303,7 @@ export default function MusicPage() {
 													/>
 												</div>
 											</div>
-											<div className='custom-scrollbar flex-1 overflow-y-auto px-4 pb-4'>
+											<div ref={listBoxRef} className='custom-scrollbar relative flex-1 overflow-y-auto px-4 pb-4'>
 												{filtered.length === 0 ? (
 													<div className='border-neu-border/70 text-neu-text-muted music-subpanel rounded-2xl border border-dashed bg-black/[0.02] px-4 py-8 text-center text-sm'>没有找到匹配的歌曲</div>
 												) : (
@@ -300,6 +311,7 @@ export default function MusicPage() {
 														{filtered.map(({ song, i }) => (
 															<li
 																key={`${song.url}-${i}`}
+																data-current={i === current || undefined}
 																onClick={() => eng()?.loadSong(i, true)}
 																className={`group flex cursor-pointer items-center gap-3 music-item rounded-2xl border p-3 transition-all hover:bg-black/5 ${i === current ? 'border-neu-border bg-black/5' : 'border-transparent'}`}>
 																<span className='text-neu-text-muted w-6 text-center font-mono text-sm font-bold'>{String(i + 1).padStart(2, '0')}</span>
@@ -327,6 +339,14 @@ export default function MusicPage() {
 													</ul>
 												)}
 											</div>
+											<button
+												onClick={() => locateCurrent()}
+												className='music-item border-neu-border absolute right-4 bottom-4 z-10 grid h-9 w-9 place-items-center rounded-full border shadow-md backdrop-blur transition active:scale-95'
+												style={{ backgroundColor: 'var(--color-card)', color: 'var(--color-brand)' }}
+												aria-label='定位当前歌曲'
+												title='定位当前歌曲'>
+												<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'><circle cx='12' cy='12' r='3' /><path d='M12 2v3M12 19v3M2 12h3M19 12h3' /></svg>
+											</button>
 										</div>
 									)}
 								</div>
