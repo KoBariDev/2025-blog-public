@@ -16,7 +16,6 @@ import ShareFilledSVG from '@/svgs/share-filled.svg'
 import ShareOutlineSVG from '@/svgs/share-outline.svg'
 import WebsiteFilledSVG from '@/svgs/website-filled.svg'
 import WebsiteOutlineSVG from '@/svgs/website-outline.svg'
-import MusicSVG from '@/svgs/music.svg'
 import { usePathname } from 'next/navigation'
 import clsx from 'clsx'
 import { cn } from '@/lib/utils'
@@ -48,12 +47,6 @@ const list = [
 		iconActive: ShareFilledSVG,
 		label: '推荐分享',
 		href: '/share'
-	},
-	{
-		icon: MusicSVG,
-		iconActive: MusicSVG,
-		label: '音乐',
-		href: '/music'
 	},
 	{
 		icon: WebsiteOutlineSVG,

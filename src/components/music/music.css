@@ -718,15 +718,19 @@ body.am-fullscreen-open footer {
   scrollbar-width: none;
 }
 
-/* ===== RyuChan 音乐页 neu 配色映射（目标站无 neu 主题变量） ===== */
+/* ===== 音乐页配色：全部跟随博客当前主题变量（--color-*，由 applyThemeToDocument 注入） =====
+ * 企鹅冰蓝/晴空/春暖/素墨/墨竹/荷塘月色（深色）切换时自动适配，不写死白蓝。 */
 .music-player-widget {
-  --p: 0.62 0.14 230;
-  --neu-base: rgba(255, 255, 255, 0.72);
-  --neu-text: #1e293b;
-  --neu-text-muted: #64748b;
-  --neu-border: rgba(148, 197, 255, 0.45);
-  --neu-btn-bg: #ffffff;
-  --neu-btn-text: #1e293b;
+  --neu-base: var(--color-card);
+  --neu-text: var(--color-primary);
+  --neu-text-muted: var(--color-secondary);
+  --neu-border: var(--color-border);
+  --neu-btn-bg: var(--color-article);
+  --neu-btn-text: var(--color-primary);
+  --neu-accent: var(--color-brand);
+  --neu-shadow: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  --neu-inset: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  --neu-hover: color-mix(in srgb, var(--color-primary) 6%, transparent);
   color: var(--neu-text);
 }
 .music-player-widget .bg-neu-base { background-color: var(--neu-base); }
@@ -735,13 +739,13 @@ body.am-fullscreen-open footer {
 .music-player-widget .border-neu-border { border-color: var(--neu-border); }
 .music-player-widget .bg-neu-btn-bg { background-color: var(--neu-btn-bg); }
 .music-player-widget .text-neu-btn-text { color: var(--neu-btn-text); }
-.music-player-widget .shadow-neu-out { box-shadow: 0 18px 40px -18px rgba(56, 130, 200, 0.35), inset 0 1px 0 rgba(255,255,255,0.9); }
-.music-player-widget .shadow-neu-in { box-shadow: inset 0 2px 10px rgba(56, 130, 200, 0.14), inset 0 -1px 0 rgba(255,255,255,0.8); }
-.music-player-widget .border-6 { border-width: 6px; }
+.music-player-widget .shadow-neu-out { box-shadow: 0 18px 40px -18px var(--neu-shadow), inset 0 1px 0 color-mix(in srgb, var(--color-border) 70%, transparent); }
+.music-player-widget .shadow-neu-in { box-shadow: inset 0 2px 10px var(--neu-inset), inset 0 -1px 0 color-mix(in srgb, var(--color-border) 60%, transparent); }
+.music-player-widget .border-6 { border-width: 6px; border-color: var(--neu-border); }
 @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 .music-player-widget .animate-spin-slow { animation: spin-slow 8s linear infinite; }
 .music-player-widget .custom-scrollbar::-webkit-scrollbar { width: 3px; }
-.music-player-widget .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(156, 163, 175, 0.5); border-radius: 4px; }
+.music-player-widget .custom-scrollbar::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--color-secondary) 50%, transparent); border-radius: 4px; }
 .music-player-widget .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
 .music-player-widget .mask-image-lyrics {
   mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
@@ -754,7 +758,17 @@ body.am-fullscreen-open footer {
 }
 .music-player-widget .lyric-active .lyric-line-inner { transform: scale(1.12); }
 .music-player-widget .lyric-active {
-  color: oklch(var(--p)) !important;
+  color: var(--neu-accent) !important;
   opacity: 1 !important;
-  text-shadow: 0 0 20px oklch(var(--p) / 0.6);
+  text-shadow: 0 0 20px color-mix(in srgb, var(--neu-accent) 60%, transparent);
 }
+/* 页面里残留的写死灰/白/黑工具类，统一改走主题变量（深色主题下不再灰白突兀） */
+.music-player-widget .text-gray-400,
+.music-player-widget .text-gray-500,
+.music-player-widget .text-gray-600 { color: var(--neu-text-muted); }
+.music-player-widget .bg-gray-300 { background-color: color-mix(in srgb, var(--color-primary) 18%, transparent); }
+.music-player-widget .bg-black\/5 { background-color: var(--neu-hover); }
+.music-player-widget .hover\:bg-black\/5:hover { background-color: var(--neu-hover); }
+.music-player-widget .bg-black\/\[0\.02\] { background-color: color-mix(in srgb, var(--color-primary) 3%, transparent); }
+.music-player-widget .border-black\/5 { border-color: color-mix(in srgb, var(--color-primary) 8%, transparent); }
+.music-player-widget .bg-white\/40 { background-color: color-mix(in srgb, var(--color-card) 45%, transparent); }

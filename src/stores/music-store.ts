@@ -1,0 +1,365 @@
+'use client'
+
+import { create } from 'zustand'
+import type { AppleMusicPlaylist, AppleMusicSong } from '@/components/music/lrc'
+
+/**
+ * 全局音乐引擎（单例）。
+ * 引擎与 audio 挂在模块级 + window.globalMusicPlayer 上，由 Layout 初始化一次，
+ * 因此在站内任意页面间切换都不会中断播放；/music 页面和右下角音乐卡只是它的视图。
+ * 状态持久化到 localStorage，刷新后恢复歌单/歌曲/进度（恢复为暂停待播，避开浏览器自动播放限制）。
+ */
+
+const API = 'https://music.kobari.de5.net/api'
+export const DEFAULT_PLAYLIST_ID = '3197517896'
+const STORAGE_KEY = 'kobari-music-state-v1'
+
+export const PLAYLISTS: AppleMusicPlaylist[] = [
+	{ id: '10116198879', name: '我的喜欢' },
+	{ id: '3197517896', name: '网易云精选' },
+	{ id: '17966019560', name: '告五人' },
+	{ id: '18378675150', name: '邓紫棋' },
+	{ id: '17957136689', name: '林俊杰' },
+	{ id: '17959800111', name: '宇多田光' },
+	{ id: '17957661244', name: '孙燕姿' },
+	{ id: '17957179525', name: 'LiSA' },
+	{ id: '17965996101', name: '陈奕迅' },
+	{ id: '17965997027', name: '薛之谦' },
+	{ id: '17966068374', name: '李荣浩' },
+	{ id: '17966003938', name: '毛不易' },
+	{ id: '18057106567', name: '汪苏泷' },
+	{ id: '18056988299', name: '许嵩' }
+]
+
+export type RepeatMode = 'all' | 'one' | 'off'
+
+/** 与全屏播放器 AppleMusicPlayer 约定的引擎接口（照搬自 RyuChan） */
+export interface MusicEngine {
+	playlist: AppleMusicSong[]
+	currentIndex: number
+	isPlaying: boolean
+	isShuffle: boolean
+	repeatMode: RepeatMode
+	activePlaylistId?: string
+	audio: HTMLAudioElement
+	loadSong: (index: number, autoPlay?: boolean) => void
+	togglePlay: () => void
+	prevSong: () => void
+	nextSong: (auto?: boolean) => void
+	toggleShuffle: () => void
+	toggleRepeat: () => void
+	reorderPlaylist: (fromIndex: number, toIndex: number) => void
+}
+
+interface MusicStore {
+	list: AppleMusicSong[]
+	counts: Record<string, number>
+	playlistId: string
+	current: number
+	playing: boolean
+	shuffle: boolean
+	repeat: RepeatMode
+	time: number
+	duration: number
+	volume: number
+	ready: boolean
+}
+
+export const useMusicStore = create<MusicStore>(() => ({
+	list: [],
+	counts: {},
+	playlistId: DEFAULT_PLAYLIST_ID,
+	current: 0,
+	playing: false,
+	shuffle: false,
+	repeat: 'all',
+	time: 0,
+	duration: 0,
+	volume: 1,
+	ready: false
+}))
+
+type ApiSong = { title: string; author: string; pic: string; url: string; lrc: string }
+
+async function fetchSongs(type: 'playlist' | 'search', id: string): Promise<AppleMusicSong[]> {
+	const res = await fetch(`${API}?server=netease&type=${type}&id=${encodeURIComponent(id)}`)
+	if (!res.ok) throw new Error(String(res.status))
+	const data = (await res.json()) as ApiSong[]
+	if (!Array.isArray(data)) return []
+	return data.map(s => ({
+		title: s.title,
+		artist: s.author,
+		cover: s.pic?.replace(/^http:\/\//, 'https://') ?? '',
+		url: s.url,
+		lrc: s.lrc
+	}))
+}
+
+function emit(name: string) {
+	window.dispatchEvent(new Event(name))
+}
+
+interface PersistedState {
+	playlistId: string
+	currentIndex: number
+	time: number
+	volume: number
+	shuffle: boolean
+	repeat: RepeatMode
+	/** 搜索结果歌单无法按 id 重拉，存一份快照 */
+	searchList?: AppleMusicSong[]
+}
+
+let engine: MusicEngine | null = null
+const cache: Record<string, AppleMusicSong[]> = {}
+let pendingSeek: number | null = null
+let lastPersistAt = 0
+
+function persist(force = false) {
+	if (!engine) return
+	const now = Date.now()
+	if (!force && now - lastPersistAt < 5000) return
+	lastPersistAt = now
+	try {
+		const state: PersistedState = {
+			playlistId: engine.activePlaylistId ?? DEFAULT_PLAYLIST_ID,
+			currentIndex: engine.currentIndex,
+			time: engine.audio.currentTime || 0,
+			volume: engine.audio.volume,
+			shuffle: engine.isShuffle,
+			repeat: engine.repeatMode,
+			...(engine.activePlaylistId === 'search' ? { searchList: engine.playlist } : {})
+		}
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+	} catch {
+		/* localStorage 不可用时忽略 */
+	}
+}
+
+function readPersisted(): PersistedState | null {
+	try {
+		const raw = localStorage.getItem(STORAGE_KEY)
+		return raw ? (JSON.parse(raw) as PersistedState) : null
+	} catch {
+		return null
+	}
+}
+
+function syncStore() {
+	if (!engine) return
+	useMusicStore.setState({
+		list: engine.playlist,
+		playlistId: engine.activePlaylistId ?? DEFAULT_PLAYLIST_ID,
+		current: engine.currentIndex,
+		playing: !engine.audio.paused,
+		shuffle: engine.isShuffle,
+		repeat: engine.repeatMode,
+		volume: engine.audio.volume
+	})
+}
+
+function setPlaylist(songs: AppleMusicSong[], id: string, startIndex = 0, autoPlay = false) {
+	if (!engine) return
+	engine.playlist = songs
+	engine.activePlaylistId = id
+	engine.currentIndex = Math.min(Math.max(startIndex, 0), Math.max(songs.length - 1, 0))
+	if (songs.length > 0) engine.loadSong(engine.currentIndex, autoPlay)
+	syncStore()
+	emit('ryuchan:music:playlistchange')
+	emit('ryuchan:music:songchange')
+	persist(true)
+}
+
+export async function loadPlaylist(id: string, autoPlayFirst = false) {
+	initMusicEngine()
+	const cached = cache[id]
+	if (cached) {
+		setPlaylist(cached, id, 0, autoPlayFirst)
+		return
+	}
+	try {
+		const songs = await fetchSongs('playlist', id)
+		cache[id] = songs
+		useMusicStore.setState(s => ({ counts: { ...s.counts, [id]: songs.length } }))
+		setPlaylist(songs, id, 0, autoPlayFirst)
+	} catch {
+		/* API 不可用时保持当前列表 */
+	}
+}
+
+export async function apiSearch(query: string) {
+	initMusicEngine()
+	try {
+		const songs = await fetchSongs('search', query)
+		if (songs.length > 0) setPlaylist(songs, 'search', 0, true)
+	} catch {
+		/* ignore */
+	}
+}
+
+export function getMusicEngine(): MusicEngine | null {
+	return engine
+}
+
+/** 在 Layout 里调用一次；重复调用无副作用 */
+export function initMusicEngine() {
+	if (engine || typeof window === 'undefined') return
+
+	const audio = new Audio()
+	audio.preload = 'metadata'
+
+	const eng: MusicEngine = {
+		playlist: [],
+		currentIndex: 0,
+		isPlaying: false,
+		isShuffle: false,
+		repeatMode: 'all',
+		activePlaylistId: DEFAULT_PLAYLIST_ID,
+		audio,
+		loadSong(index, autoPlay = true) {
+			const song = eng.playlist[index]
+			if (!song) return
+			eng.currentIndex = index
+			if (audio.src !== song.url) audio.src = song.url
+			if (autoPlay) audio.play().catch(() => {})
+			syncStore()
+			emit('ryuchan:music:songchange')
+			persist(true)
+		},
+		togglePlay() {
+			if (!eng.playlist.length) return
+			if (audio.paused) {
+				if (!audio.src) eng.loadSong(eng.currentIndex, true)
+				else audio.play().catch(() => {})
+			} else audio.pause()
+		},
+		prevSong() {
+			if (!eng.playlist.length) return
+			if (audio.currentTime > 3) {
+				audio.currentTime = 0
+				return
+			}
+			eng.loadSong((eng.currentIndex - 1 + eng.playlist.length) % eng.playlist.length, true)
+		},
+		nextSong(auto = false) {
+			if (!eng.playlist.length) return
+			if (auto && eng.repeatMode === 'one') {
+				audio.currentTime = 0
+				audio.play().catch(() => {})
+				return
+			}
+			if (eng.isShuffle) {
+				let next = Math.floor(Math.random() * eng.playlist.length)
+				if (eng.playlist.length > 1 && next === eng.currentIndex) next = (next + 1) % eng.playlist.length
+				eng.loadSong(next, true)
+				return
+			}
+			const next = eng.currentIndex + 1
+			if (next >= eng.playlist.length) {
+				if (auto && eng.repeatMode === 'off') {
+					eng.isPlaying = false
+					syncStore()
+					emit('ryuchan:music:playchange')
+					return
+				}
+				eng.loadSong(0, true)
+			} else eng.loadSong(next, true)
+		},
+		toggleShuffle() {
+			eng.isShuffle = !eng.isShuffle
+			syncStore()
+			emit('ryuchan:music:controlchange')
+			persist(true)
+		},
+		toggleRepeat() {
+			eng.repeatMode = eng.repeatMode === 'all' ? 'one' : eng.repeatMode === 'one' ? 'off' : 'all'
+			syncStore()
+			emit('ryuchan:music:controlchange')
+			persist(true)
+		},
+		reorderPlaylist(fromIndex, toIndex) {
+			const [moved] = eng.playlist.splice(fromIndex, 1)
+			if (!moved) return
+			eng.playlist.splice(toIndex, 0, moved)
+			if (eng.currentIndex === fromIndex) eng.currentIndex = toIndex
+			else if (fromIndex < eng.currentIndex && toIndex >= eng.currentIndex) eng.currentIndex -= 1
+			else if (fromIndex > eng.currentIndex && toIndex <= eng.currentIndex) eng.currentIndex += 1
+			syncStore()
+			emit('ryuchan:music:controlchange')
+			persist(true)
+		}
+	}
+	engine = eng
+	;(window as unknown as { globalMusicPlayer?: MusicEngine }).globalMusicPlayer = eng
+
+	audio.addEventListener('play', () => {
+		eng.isPlaying = true
+		syncStore()
+		emit('ryuchan:music:playchange')
+	})
+	audio.addEventListener('pause', () => {
+		eng.isPlaying = false
+		syncStore()
+		emit('ryuchan:music:playchange')
+		persist(true)
+	})
+	audio.addEventListener('ended', () => eng.nextSong(true))
+	audio.addEventListener('timeupdate', () => {
+		useMusicStore.setState({ time: audio.currentTime })
+		persist()
+	})
+	audio.addEventListener('loadedmetadata', () => {
+		if (Number.isFinite(audio.duration)) useMusicStore.setState({ duration: audio.duration })
+		if (pendingSeek !== null && Number.isFinite(audio.duration)) {
+			audio.currentTime = Math.min(pendingSeek, Math.max(audio.duration - 1, 0))
+			useMusicStore.setState({ time: audio.currentTime })
+			pendingSeek = null
+		}
+	})
+	audio.addEventListener('volumechange', () => {
+		syncStore()
+		persist(true)
+	})
+	window.addEventListener('beforeunload', () => persist(true))
+	document.addEventListener('visibilitychange', () => {
+		if (document.visibilityState === 'hidden') persist(true)
+	})
+
+	// 恢复上次状态：歌单/歌曲/进度/音量/随机/循环，恢复为暂停待播
+	const saved = readPersisted()
+	if (saved) {
+		eng.isShuffle = !!saved.shuffle
+		eng.repeatMode = saved.repeat ?? 'all'
+		if (typeof saved.volume === 'number') audio.volume = Math.min(1, Math.max(0, saved.volume))
+		if (saved.time > 0) pendingSeek = saved.time
+		useMusicStore.setState({ time: saved.time || 0 })
+	}
+
+	void (async () => {
+		if (saved?.playlistId === 'search' && saved.searchList?.length) {
+			setPlaylist(saved.searchList, 'search', saved.currentIndex || 0, false)
+		} else {
+			const id = saved?.playlistId && PLAYLISTS.some(p => p.id === saved.playlistId) ? saved.playlistId : DEFAULT_PLAYLIST_ID
+			try {
+				const songs = await fetchSongs('playlist', id)
+				cache[id] = songs
+				useMusicStore.setState(s => ({ counts: { ...s.counts, [id]: songs.length } }))
+				setPlaylist(songs, id, saved?.currentIndex || 0, false)
+			} catch {
+				/* API 不可用时保持空列表 */
+			}
+		}
+		useMusicStore.setState({ ready: true })
+		// 后台逐个拉歌单首数（同时缓存歌曲，切换秒开）
+		for (const pl of PLAYLISTS) {
+			if (cache[pl.id]) continue
+			try {
+				const songs = await fetchSongs('playlist', pl.id)
+				cache[pl.id] = songs
+				useMusicStore.setState(s => ({ counts: { ...s.counts, [pl.id]: songs.length } }))
+			} catch {
+				/* ignore */
+			}
+		}
+	})()
+}

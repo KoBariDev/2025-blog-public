@@ -1,70 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import Link from 'next/link'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
-import type { AppleMusicPlaylist, AppleMusicSong } from '@/components/music/lrc'
 import { matchesSongQuery } from '@/components/music/lrc'
+import { PLAYLISTS, apiSearch, getMusicEngine, initMusicEngine, loadPlaylist, useMusicStore } from '@/stores/music-store'
 import '@/components/music/music.css'
 
 const AppleMusicPlayer = dynamic(() => import('@/components/music/AppleMusicPlayer'), { ssr: false })
-
-const API = 'https://music.kobari.de5.net/api'
-const DEFAULT_PLAYLIST_ID = '3197517896'
-
-const PLAYLISTS: AppleMusicPlaylist[] = [
-	{ id: '10116198879', name: '我的喜欢' },
-	{ id: '3197517896', name: '网易云精选' },
-	{ id: '17966019560', name: '告五人' },
-	{ id: '18378675150', name: '邓紫棋' },
-	{ id: '17957136689', name: '林俊杰' },
-	{ id: '17959800111', name: '宇多田光' },
-	{ id: '17957661244', name: '孙燕姿' },
-	{ id: '17957179525', name: 'LiSA' },
-	{ id: '17965996101', name: '陈奕迅' },
-	{ id: '17965997027', name: '薛之谦' },
-	{ id: '17966068374', name: '李荣浩' },
-	{ id: '17966003938', name: '毛不易' },
-	{ id: '18057106567', name: '汪苏泷' },
-	{ id: '18056988299', name: '许嵩' }
-]
-
-type ApiSong = { title: string; author: string; pic: string; url: string; lrc: string }
-
-interface MusicEngine {
-	playlist: AppleMusicSong[]
-	currentIndex: number
-	isPlaying: boolean
-	isShuffle: boolean
-	repeatMode: 'all' | 'one' | 'off'
-	activePlaylistId?: string
-	audio: HTMLAudioElement
-	loadSong: (index: number, autoPlay?: boolean) => void
-	togglePlay: () => void
-	prevSong: () => void
-	nextSong: (auto?: boolean) => void
-	toggleShuffle: () => void
-	toggleRepeat: () => void
-	reorderPlaylist: (fromIndex: number, toIndex: number) => void
-}
-
-async function fetchSongs(type: 'playlist' | 'search', id: string): Promise<AppleMusicSong[]> {
-	const res = await fetch(`${API}?server=netease&type=${type}&id=${encodeURIComponent(id)}`)
-	if (!res.ok) throw new Error(String(res.status))
-	const data = (await res.json()) as ApiSong[]
-	if (!Array.isArray(data)) return []
-	return data.map(s => ({
-		title: s.title,
-		artist: s.author,
-		cover: s.pic?.replace(/^http:\/\//, 'https://') ?? '',
-		url: s.url,
-		lrc: s.lrc
-	}))
-}
-
-function emit(name: string) {
-	window.dispatchEvent(new Event(name))
-}
 
 function fmt(sec: number) {
 	if (!Number.isFinite(sec) || sec < 0) return '0:00'
@@ -81,188 +23,30 @@ function parseLrc(raw: string): LyricLine[] {
 	return lines.sort((a, b) => a.time - b.time)
 }
 
+/**
+ * 音乐页只是全局引擎（src/stores/music-store.ts）的视图：
+ * 引擎在 Layout 层单例运行，离开本页去其他页面播放不中断，回来状态还在。
+ * 左上角就是博客本身的导航胶囊，不额外加按钮。
+ */
 export default function MusicPage() {
-	const [list, setList] = useState<AppleMusicSong[]>([])
-	const [counts, setCounts] = useState<Record<string, number>>({})
-	const [playlistId, setPlaylistId] = useState(DEFAULT_PLAYLIST_ID)
-	const [current, setCurrent] = useState(0)
-	const [playing, setPlaying] = useState(false)
-	const [shuffle, setShuffle] = useState(false)
-	const [repeat, setRepeat] = useState<'all' | 'one' | 'off'>('all')
-	const [time, setTime] = useState(0)
-	const [duration, setDuration] = useState(0)
-	const [volume, setVolume] = useState(1)
+	const list = useMusicStore(s => s.list)
+	const counts = useMusicStore(s => s.counts)
+	const playlistId = useMusicStore(s => s.playlistId)
+	const current = useMusicStore(s => s.current)
+	const playing = useMusicStore(s => s.playing)
+	const shuffle = useMusicStore(s => s.shuffle)
+	const repeat = useMusicStore(s => s.repeat)
+	const time = useMusicStore(s => s.time)
+	const duration = useMusicStore(s => s.duration)
+	const volume = useMusicStore(s => s.volume)
 	const [tab, setTab] = useState<'lyrics' | 'playlist'>('lyrics')
 	const [search, setSearch] = useState('')
 	const [lyrics, setLyrics] = useState<LyricLine[]>([])
 	const [fullscreen, setFullscreen] = useState(false)
-	const engineRef = useRef<MusicEngine | null>(null)
-	const cacheRef = useRef<Record<string, AppleMusicSong[]>>({})
 	const lyricBoxRef = useRef<HTMLDivElement | null>(null)
 
-	const setPlaylist = useCallback((songs: AppleMusicSong[], id: string, autoPlayFirst = false) => {
-		const eng = engineRef.current
-		if (!eng) return
-		eng.playlist = songs
-		eng.activePlaylistId = id
-		eng.currentIndex = 0
-		setList(songs)
-		setPlaylistId(id)
-		setCurrent(0)
-		if (songs.length > 0) eng.loadSong(0, autoPlayFirst)
-		emit('ryuchan:music:playlistchange')
-		emit('ryuchan:music:songchange')
-	}, [])
-
-	const loadPlaylist = useCallback(
-		async (id: string, autoPlayFirst = false) => {
-			const cached = cacheRef.current[id]
-			if (cached) {
-				setPlaylist(cached, id, autoPlayFirst)
-				return
-			}
-			try {
-				const songs = await fetchSongs('playlist', id)
-				cacheRef.current[id] = songs
-				setCounts(prev => ({ ...prev, [id]: songs.length }))
-				setPlaylist(songs, id, autoPlayFirst)
-			} catch {
-				/* API 不可用时保持当前列表 */
-			}
-		},
-		[setPlaylist]
-	)
-
-	const apiSearch = useCallback(
-		async (query: string) => {
-			try {
-				const songs = await fetchSongs('search', query)
-				if (songs.length > 0) setPlaylist(songs, 'search', true)
-			} catch {
-				/* ignore */
-			}
-		},
-		[setPlaylist]
-	)
-
 	useEffect(() => {
-		const audio = new Audio()
-		audio.preload = 'metadata'
-		const eng: MusicEngine = {
-			playlist: [],
-			currentIndex: 0,
-			isPlaying: false,
-			isShuffle: false,
-			repeatMode: 'all',
-			activePlaylistId: DEFAULT_PLAYLIST_ID,
-			audio,
-			loadSong(index, autoPlay = true) {
-				const song = eng.playlist[index]
-				if (!song) return
-				eng.currentIndex = index
-				if (audio.src !== song.url) audio.src = song.url
-				if (autoPlay) audio.play().catch(() => {})
-				emit('ryuchan:music:songchange')
-			},
-			togglePlay() {
-				if (!eng.playlist.length) return
-				if (audio.paused) {
-					if (!audio.src) eng.loadSong(eng.currentIndex, true)
-					else audio.play().catch(() => {})
-				} else audio.pause()
-			},
-			prevSong() {
-				if (!eng.playlist.length) return
-				if (audio.currentTime > 3) {
-					audio.currentTime = 0
-					return
-				}
-				eng.loadSong((eng.currentIndex - 1 + eng.playlist.length) % eng.playlist.length, true)
-			},
-			nextSong(auto = false) {
-				if (!eng.playlist.length) return
-				if (auto && eng.repeatMode === 'one') {
-					audio.currentTime = 0
-					audio.play().catch(() => {})
-					return
-				}
-				if (eng.isShuffle) {
-					let next = Math.floor(Math.random() * eng.playlist.length)
-					if (eng.playlist.length > 1 && next === eng.currentIndex) next = (next + 1) % eng.playlist.length
-					eng.loadSong(next, true)
-					return
-				}
-				const next = eng.currentIndex + 1
-				if (next >= eng.playlist.length) {
-					if (auto && eng.repeatMode === 'off') {
-						eng.isPlaying = false
-						emit('ryuchan:music:playchange')
-						return
-					}
-					eng.loadSong(0, true)
-				} else eng.loadSong(next, true)
-			},
-			toggleShuffle() {
-				eng.isShuffle = !eng.isShuffle
-				emit('ryuchan:music:controlchange')
-			},
-			toggleRepeat() {
-				eng.repeatMode = eng.repeatMode === 'all' ? 'one' : eng.repeatMode === 'one' ? 'off' : 'all'
-				emit('ryuchan:music:controlchange')
-			},
-			reorderPlaylist(fromIndex, toIndex) {
-				const [moved] = eng.playlist.splice(fromIndex, 1)
-				if (!moved) return
-				eng.playlist.splice(toIndex, 0, moved)
-				if (eng.currentIndex === fromIndex) eng.currentIndex = toIndex
-				else if (fromIndex < eng.currentIndex && toIndex >= eng.currentIndex) eng.currentIndex -= 1
-				else if (fromIndex > eng.currentIndex && toIndex <= eng.currentIndex) eng.currentIndex += 1
-				setList([...eng.playlist])
-				emit('ryuchan:music:controlchange')
-			}
-		}
-		const sync = () => {
-			setCurrent(eng.currentIndex)
-			setPlaying(!audio.paused)
-			setShuffle(eng.isShuffle)
-			setRepeat(eng.repeatMode)
-			if (eng.activePlaylistId) setPlaylistId(eng.activePlaylistId)
-		}
-		const onTime = () => {
-			setTime(audio.currentTime)
-			if (Number.isFinite(audio.duration)) setDuration(audio.duration)
-		}
-		const onEnded = () => eng.nextSong(true)
-		audio.addEventListener('play', sync)
-		audio.addEventListener('pause', sync)
-		audio.addEventListener('ended', onEnded)
-		audio.addEventListener('timeupdate', onTime)
-		audio.addEventListener('loadedmetadata', onTime)
-		window.addEventListener('ryuchan:music:songchange', sync)
-		window.addEventListener('ryuchan:music:controlchange', sync)
-		engineRef.current = eng
-		;(window as unknown as { globalMusicPlayer?: MusicEngine }).globalMusicPlayer = eng
-		void loadPlaylist(DEFAULT_PLAYLIST_ID)
-		// 后台逐个拉歌单首数（同时缓存歌曲，切换秒开）
-		;(async () => {
-			for (const pl of PLAYLISTS) {
-				if (cacheRef.current[pl.id]) continue
-				try {
-					const songs = await fetchSongs('playlist', pl.id)
-					cacheRef.current[pl.id] = songs
-					setCounts(prev => ({ ...prev, [pl.id]: songs.length }))
-				} catch {
-					/* ignore */
-				}
-			}
-		})()
-		return () => {
-			audio.pause()
-			audio.removeAttribute('src')
-			delete (window as unknown as { globalMusicPlayer?: MusicEngine }).globalMusicPlayer
-			engineRef.current = null
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		initMusicEngine()
 	}, [])
 
 	const now = list[current]
@@ -302,27 +86,18 @@ export default function MusicPage() {
 		() => list.map((song, i) => ({ song, i })).filter(({ song }) => matchesSongQuery(song, search)),
 		[list, search]
 	)
-	const eng = () => engineRef.current
+	const eng = () => getMusicEngine()
 	const progress = duration > 0 ? (time / duration) * 100 : 0
 
 	return (
 		<div className='relative mx-auto w-full max-w-6xl px-4 pt-20 pb-16 sm:px-6'>
-			<Link
-				href='/'
-				className='absolute top-5 left-4 z-20 flex items-center gap-1.5 rounded-full bg-white/70 px-4 py-2 text-sm font-medium text-slate-700 shadow-lg shadow-sky-200/40 backdrop-blur-xl transition hover:bg-white active:scale-95 sm:left-6'>
-				<svg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5' strokeLinecap='round' strokeLinejoin='round'>
-					<path d='m15 18-6-6 6-6' />
-				</svg>
-				回到首页
-			</Link>
-
 			<div className='music-player-widget'>
 				<div className='bg-neu-base shadow-neu-out relative overflow-hidden rounded-[40px] p-6 backdrop-blur-xl md:p-8'>
 					<div className='flex min-h-[560px] flex-col gap-8 lg:flex-row lg:gap-10'>
 						{/* LEFT */}
 						<div className='flex flex-col gap-5 lg:w-1/2'>
 							<div className='flex flex-col items-center gap-4'>
-								<div className='bg-neu-base shadow-neu-in border-6 relative flex aspect-square w-full max-w-[260px] items-center justify-center rounded-full border-white/60 bg-[#18181b] shadow-2xl'>
+								<div className='bg-neu-base shadow-neu-in border-6 relative flex aspect-square w-full max-w-[260px] items-center justify-center rounded-full  bg-[#18181b] shadow-2xl'>
 									<div
 										className='pointer-events-none absolute top-0 right-4 z-20 h-36 w-8 transition-transform duration-1000 ease-in-out'
 										style={{ transform: playing ? 'rotate(24deg)' : 'rotate(0deg)', transformOrigin: '16px 16px' }}>
@@ -353,7 +128,7 @@ export default function MusicPage() {
 								</div>
 								<div className='w-full max-w-[260px] space-y-1.5 text-center'>
 									<h2 className='text-neu-text truncate text-lg font-bold tracking-tight'>{now?.title || 'Loading...'}</h2>
-									<p className='truncate font-mono text-sm font-bold tracking-widest uppercase' style={{ color: 'oklch(var(--p))', textShadow: '0 0 15px oklch(var(--p) / 0.5)' }}>
+									<p className='truncate font-mono text-sm font-bold tracking-widest uppercase' style={{ color: 'var(--color-brand)', textShadow: '0 0 15px color-mix(in srgb, var(--color-brand) 50%, transparent)' }}>
 										{now?.artist || 'Loading...'}
 									</p>
 								</div>
@@ -369,7 +144,7 @@ export default function MusicPage() {
 										const audio = eng()?.audio
 										if (audio && duration > 0) audio.currentTime = ratio * duration
 									}}>
-									<div className='absolute top-0 left-0 h-full transition-all duration-100 ease-linear' style={{ width: `${progress}%`, backgroundColor: 'oklch(var(--p))' }} />
+									<div className='absolute top-0 left-0 h-full transition-all duration-100 ease-linear' style={{ width: `${progress}%`, backgroundColor: 'var(--color-brand)' }} />
 								</div>
 								<span className='w-10 font-mono text-xs font-bold text-gray-500'>{fmt(duration)}</span>
 							</div>
@@ -377,8 +152,8 @@ export default function MusicPage() {
 							<div>
 								<div className='bg-neu-base shadow-neu-in border-neu-border flex flex-col overflow-hidden rounded-2xl border'>
 									<div className='border-neu-border/50 flex items-center gap-2 border-b bg-black/5 px-3 py-2.5'>
-										<div className='h-4 w-1 shrink-0 rounded-full' style={{ backgroundColor: 'oklch(var(--p))' }} />
-										<span className='text-sm font-extrabold tracking-wide' style={{ color: 'oklch(var(--p))' }}>
+										<div className='h-4 w-1 shrink-0 rounded-full' style={{ backgroundColor: 'var(--color-brand)' }} />
+										<span className='text-sm font-extrabold tracking-wide' style={{ color: 'var(--color-brand)' }}>
 											歌单列表
 										</span>
 									</div>
@@ -391,7 +166,7 @@ export default function MusicPage() {
 														key={pl.id}
 														onClick={() => void loadPlaylist(pl.id, true)}
 														className={`group flex cursor-pointer items-center gap-1.5 rounded-xl p-2 transition-all ${active ? 'border-0' : 'hover:border-neu-border/50 border border-transparent hover:bg-black/5'}`}
-														style={active ? { backgroundColor: 'oklch(var(--p) / 0.15)' } : undefined}>
+														style={active ? { backgroundColor: 'color-mix(in srgb, var(--color-brand) 15%, transparent)' } : undefined}>
 														<svg
 															xmlns='http://www.w3.org/2000/svg'
 															width='14'
@@ -403,17 +178,17 @@ export default function MusicPage() {
 															strokeLinecap='round'
 															strokeLinejoin='round'
 															className={`shrink-0 ${active ? '' : 'text-neu-text-muted'}`}
-															style={active ? { color: 'oklch(var(--p))' } : undefined}>
+															style={active ? { color: 'var(--color-brand)' } : undefined}>
 															<path d='M9 18V5l12-2v13' />
 															<circle cx='6' cy='18' r='3' />
 															<circle cx='18' cy='16' r='3' />
 														</svg>
 														<div className='min-w-0 flex-1'>
-															<h3 className={`truncate text-sm leading-tight font-extrabold ${active ? '' : 'text-neu-text'}`} style={active ? { color: 'oklch(var(--p))' } : undefined}>
+															<h3 className={`truncate text-sm leading-tight font-extrabold ${active ? '' : 'text-neu-text'}`} style={active ? { color: 'var(--color-brand)' } : undefined}>
 																{pl.name}
 															</h3>
 														</div>
-														<span className={`shrink-0 text-xs font-bold ${active ? '' : 'text-neu-text-muted'}`} style={active ? { color: 'oklch(var(--p))' } : undefined}>
+														<span className={`shrink-0 text-xs font-bold ${active ? '' : 'text-neu-text-muted'}`} style={active ? { color: 'var(--color-brand)' } : undefined}>
 															{counts[pl.id] ?? '…'}首
 														</span>
 													</li>
@@ -570,7 +345,7 @@ export default function MusicPage() {
 									<button
 										onClick={() => eng()?.toggleShuffle()}
 										className={`flex h-8 w-8 items-center justify-center rounded-full transition-all ${shuffle ? '' : 'text-neu-text-muted hover:text-neu-text'}`}
-										style={shuffle ? { color: 'oklch(var(--p))' } : undefined}
+										style={shuffle ? { color: 'var(--color-brand)' } : undefined}
 										aria-label='随机播放'>
 										<svg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
 											<path d='M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22' />
@@ -589,7 +364,7 @@ export default function MusicPage() {
 									<button
 										onClick={() => eng()?.togglePlay()}
 										className='flex h-14 w-14 cursor-pointer items-center justify-center rounded-full transition-all hover:scale-105 active:scale-95'
-										style={{ backgroundColor: 'oklch(var(--p))', color: 'white' }}
+										style={{ backgroundColor: 'var(--color-brand)', color: 'var(--color-bg)' }}
 										aria-label={playing ? '暂停' : '播放'}>
 										{playing ? (
 											<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' className='fill-current'>
@@ -611,7 +386,7 @@ export default function MusicPage() {
 									<button
 										onClick={() => eng()?.toggleRepeat()}
 										className={`relative flex h-8 w-8 items-center justify-center rounded-full transition-all ${repeat !== 'off' ? '' : 'text-neu-text-muted hover:text-neu-text'}`}
-										style={repeat !== 'off' ? { color: 'oklch(var(--p))' } : undefined}
+										style={repeat !== 'off' ? { color: 'var(--color-brand)' } : undefined}
 										aria-label='循环模式'>
 										<svg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
 											<path d='m17 2 4 4-4 4' />
@@ -635,9 +410,8 @@ export default function MusicPage() {
 											const v = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width))
 											const audio = eng()?.audio
 											if (audio) audio.volume = v
-											setVolume(v)
 										}}>
-										<div className='absolute top-0 left-0 h-full' style={{ width: `${volume * 100}%`, backgroundColor: 'oklch(var(--p))' }} />
+										<div className='absolute top-0 left-0 h-full' style={{ width: `${volume * 100}%`, backgroundColor: 'var(--color-brand)' }} />
 									</div>
 								</div>
 							</div>

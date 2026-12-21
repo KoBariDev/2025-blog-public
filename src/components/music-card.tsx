@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useRef, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
+import { useRouter, usePathname } from 'next/navigation'
 import Card from '@/components/card'
 import { useCenterStore } from '@/hooks/use-center'
 import { useConfigStore } from '@/stores/config-store'
@@ -10,16 +11,20 @@ import MusicSVG from '@/svgs/music.svg'
 import PlaySVG from '@/svgs/play.svg'
 import { HomeDraggableLayer } from '../app/(home)/home-draggable-layer'
 import { Pause } from 'lucide-react'
-import { usePathname } from 'next/navigation'
 import clsx from 'clsx'
-
 import { useSize } from '@/hooks/use-size'
+import { getMusicEngine, initMusicEngine, useMusicStore } from '@/stores/music-store'
 
-const MUSIC_FILES = ['/music/JaneDoe.flac']
-
+/**
+ * 右下角音乐组件：全局引擎（music-store）的迷你视图。
+ * 点击卡片打开 /music 页面；播放/暂停按钮直接控制全局引擎。
+ * 原 JaneDoe.flac 的独立播放逻辑已退役，避免与全局播放器双路冲突——
+ * 现在全站只有一个 audio，页面切换不中断。
+ */
 export default function MusicCard() {
 	const { maxSM } = useSize()
 	const pathname = usePathname()
+	const router = useRouter()
 	const center = useCenterStore()
 	const { cardStyles } = useConfigStore()
 	const styles = cardStyles.musicCard
@@ -27,20 +32,23 @@ export default function MusicCard() {
 	const clockCardStyles = cardStyles.clockCard
 	const calendarCardStyles = cardStyles.calendarCard
 
-	const [isPlaying, setIsPlaying] = useState(false)
-	const [currentIndex, setCurrentIndex] = useState(0)
-	const [progress, setProgress] = useState(0)
-	const audioRef = useRef<HTMLAudioElement | null>(null)
-	const currentIndexRef = useRef(0)
+	const list = useMusicStore(s => s.list)
+	const current = useMusicStore(s => s.current)
+	const isPlaying = useMusicStore(s => s.playing)
+	const time = useMusicStore(s => s.time)
+	const duration = useMusicStore(s => s.duration)
 	const [portalNode, setPortalNode] = useState<HTMLElement | null>(null)
 
 	const isHomePage = pathname === '/'
+	const isMusicPage = pathname.startsWith('/music')
+	const now = list[current]
+	const progress = duration > 0 ? (time / duration) * 100 : 0
 
 	useEffect(() => {
 		if (maxSM && isHomePage) {
 			const node = document.getElementById('mobile-music-portal')
 			if (node) setPortalNode(node)
-			
+
 			const interval = setInterval(() => {
 				const n = document.getElementById('mobile-music-portal')
 				if (n && n !== portalNode) {
@@ -55,7 +63,7 @@ export default function MusicCard() {
 	}, [maxSM, isHomePage, portalNode])
 
 	const position = useMemo(() => {
-		// If not on home page, always position at bottom-right corner when playing
+		// 非首页：固定右下角，作为打开音乐页的入口 + 迷你播放控制
 		if (!isHomePage) {
 			return {
 				x: center.width - (maxSM ? hiCardStyles.width : styles.width) - 16,
@@ -63,101 +71,22 @@ export default function MusicCard() {
 			}
 		}
 
-		// Default position on home page
+		// 首页默认位置（可拖拽布局）
 		return {
 			x: styles.offsetX !== null ? center.x + styles.offsetX : center.x + CARD_SPACING + hiCardStyles.width / 2 - styles.offset,
 			y: styles.offsetY !== null ? center.y + styles.offsetY : center.y - clockCardStyles.offset + CARD_SPACING + calendarCardStyles.height + CARD_SPACING
 		}
-	}, [isPlaying, isHomePage, center, styles, hiCardStyles, clockCardStyles, calendarCardStyles])
+	}, [isHomePage, center, styles, hiCardStyles, clockCardStyles, calendarCardStyles])
 
 	const { x, y } = position
 
-	// Initialize audio element
-	useEffect(() => {
-		if (!audioRef.current) {
-			audioRef.current = new Audio()
-		}
+	// 音乐页本身已有完整播放器，不再叠加迷你卡
+	if (isMusicPage) return null
 
-		const audio = audioRef.current
-
-		const updateProgress = () => {
-			if (audio.duration) {
-				setProgress((audio.currentTime / audio.duration) * 100)
-			}
-		}
-
-		const handleEnded = () => {
-			const nextIndex = (currentIndexRef.current + 1) % MUSIC_FILES.length
-			currentIndexRef.current = nextIndex
-			setCurrentIndex(nextIndex)
-			setProgress(0)
-		}
-
-		const handleTimeUpdate = () => {
-			updateProgress()
-		}
-
-		const handleLoadedMetadata = () => {
-			updateProgress()
-		}
-
-		audio.addEventListener('timeupdate', handleTimeUpdate)
-		audio.addEventListener('ended', handleEnded)
-		audio.addEventListener('loadedmetadata', handleLoadedMetadata)
-
-		return () => {
-			audio.removeEventListener('timeupdate', handleTimeUpdate)
-			audio.removeEventListener('ended', handleEnded)
-			audio.removeEventListener('loadedmetadata', handleLoadedMetadata)
-		}
-	}, [])
-
-	// Handle currentIndex change - load new audio
-	useEffect(() => {
-		currentIndexRef.current = currentIndex
-		if (audioRef.current) {
-			const wasPlaying = !audioRef.current.paused
-			audioRef.current.pause()
-			audioRef.current.src = MUSIC_FILES[currentIndex]
-			audioRef.current.loop = false
-			setProgress(0)
-
-			if (wasPlaying) {
-				audioRef.current.play().catch(console.error)
-			}
-		}
-	}, [currentIndex])
-
-	// Handle play/pause state change
-	useEffect(() => {
-		if (!audioRef.current) return
-
-		if (isPlaying) {
-			audioRef.current.play().catch(console.error)
-		} else {
-			audioRef.current.pause()
-		}
-	}, [isPlaying])
-
-	// Cleanup on unmount
-	useEffect(() => {
-		return () => {
-			if (audioRef.current) {
-				audioRef.current.pause()
-				audioRef.current.src = ''
-			}
-		}
-	}, [])
-
-	const togglePlayPause = () => {
-		setIsPlaying(!isPlaying)
-	}
-
-	// Global control (upstream behavior): while playing, the card stays
-	// visible fixed at the bottom-right on other pages so it can be paused;
-	// hide it off the home page only when not playing.
-	if (!isHomePage && !isPlaying) {
-		return null
+	const togglePlayPause = (e: React.MouseEvent) => {
+		e.stopPropagation()
+		initMusicEngine()
+		getMusicEngine()?.togglePlay()
 	}
 
 	const content = (
@@ -168,21 +97,27 @@ export default function MusicCard() {
 				height={styles.height}
 				x={x}
 				y={y}
-				className={clsx('flex items-center gap-3', !isHomePage || (maxSM && !portalNode) ? 'fixed z-50' : 'max-sm:static')}>
+				className={clsx('flex cursor-pointer items-center gap-3', !isHomePage || (maxSM && !portalNode) ? 'fixed z-50' : 'max-sm:static')}>
+				<div className='flex w-full items-center gap-3' onClick={() => router.push('/music')} title='打开音乐页'>
+					{now?.cover ? (
+						// eslint-disable-next-line @next/next/no-img-element
+						<img src={now.cover} alt='' className={clsx('h-10 w-10 shrink-0 rounded-full object-cover', isPlaying && 'animate-[spin_8s_linear_infinite]')} />
+					) : (
+						<MusicSVG className='h-8 w-8 shrink-0' />
+					)}
 
-				<MusicSVG className='h-8 w-8' />
+					<div className='min-w-0 flex-1'>
+						<div className='text-secondary truncate text-sm'>{now ? `${now.title} · ${now.artist}` : '音乐'}</div>
 
-				<div className='flex-1'>
-					<div className='text-secondary text-sm'>Jane Doe</div>
-
-					<div className='music-progress-track mt-1 h-2 rounded-full bg-white/60'>
-						<div className='bg-linear h-full rounded-full transition-all duration-300' style={{ width: `${progress}%` }} />
+						<div className='music-progress-track mt-1 h-2 rounded-full bg-white/60'>
+							<div className='bg-linear h-full rounded-full transition-all duration-300' style={{ width: `${progress}%` }} />
+						</div>
 					</div>
-				</div>
 
-				<button onClick={togglePlayPause} className='music-play-btn flex h-10 w-10 items-center justify-center rounded-full bg-white transition-all hover:opacity-85'>
-					{isPlaying ? <Pause className='text-brand h-4 w-4' /> : <PlaySVG className='text-brand ml-1 h-4 w-4' />}
-				</button>
+					<button onClick={togglePlayPause} className='music-play-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white transition-all hover:opacity-85' aria-label={isPlaying ? '暂停' : '播放'}>
+						{isPlaying ? <Pause className='text-brand h-4 w-4' /> : <PlaySVG className='text-brand ml-1 h-4 w-4' />}
+					</button>
+				</div>
 			</Card>
 		</HomeDraggableLayer>
 	)
