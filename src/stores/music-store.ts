@@ -160,14 +160,87 @@ function syncStore() {
 
 function setPlaylist(songs: AppleMusicSong[], id: string, startIndex = 0, autoPlay = false) {
 	if (!engine) return
+	// 同一歌单且正在播放同一首：只更新列表引用，不重新 loadSong，避免进 /music 时重播
+	const cur = engine.playlist[engine.currentIndex]
+	const samePlaying = engine.activePlaylistId === id && cur && !engine.audio.paused && songs[startIndex] && songKey(songs[startIndex]) === songKey(cur)
 	engine.playlist = songs
 	engine.activePlaylistId = id
 	engine.currentIndex = Math.min(Math.max(startIndex, 0), Math.max(songs.length - 1, 0))
-	if (songs.length > 0) engine.loadSong(engine.currentIndex, autoPlay)
+	if (songs.length > 0 && !samePlaying) engine.loadSong(engine.currentIndex, autoPlay)
 	syncStore()
 	emit('ryuchan:music:playlistchange')
 	emit('ryuchan:music:songchange')
 	persist(true)
+}
+
+const songKey = (s: AppleMusicSong) => `${s.title}|${s.artist}`
+
+/** 从静态快照 public/music.json 预填缓存，页面秒开；失败不影响 API 路径 */
+async function loadStaticSnapshot(): Promise<boolean> {
+	try {
+		const res = await fetch('/music.json')
+		if (!res.ok) return false
+		const data = (await res.json()) as { playlists?: Record<string, AppleMusicSong[]> }
+		if (!data.playlists) return false
+		for (const pl of PLAYLISTS) {
+			if (pl.id === 'all') continue
+			const songs = data.playlists[pl.id]
+			if (songs?.length && !cache[pl.id]) {
+				cache[pl.id] = songs
+				useMusicStore.setState(s => ({ counts: { ...s.counts, [pl.id]: songs.length } }))
+			}
+		}
+		const all = mergeAll()
+		if (all.length && !cache['all']) {
+			cache['all'] = all
+			useMusicStore.setState(s => ({ counts: { ...s.counts, all: all.length } }))
+		}
+		return true
+	} catch {
+		return false
+	}
+}
+
+function mergeAll(): AppleMusicSong[] {
+	const seen = new Set<string>()
+	const merged: AppleMusicSong[] = []
+	for (const pl of PLAYLISTS) {
+		if (pl.id === 'all') continue
+		for (const song of cache[pl.id] ?? []) {
+			if (!seen.has(songKey(song))) {
+				seen.add(songKey(song))
+				merged.push(song)
+			}
+		}
+	}
+	return merged
+}
+
+/**
+ * 后台刷新一个歌单：检测到变化（新增/删除/字段变化）才更新缓存；
+ * 若正是当前播放列表，增量合并并按 title|artist 保持当前歌曲位置，不打断播放。
+ */
+async function refreshPlaylist(id: string) {
+	if (!engine) return
+	try {
+		const fresh = id === 'all' ? await fetchPlaylistSongs('all') : await fetchSongs('playlist', id)
+		const old = cache[id] ?? []
+		const changed = fresh.length !== old.length || fresh.some((s, i) => songKey(s) !== songKey(old[i]) || s.url !== old[i].url)
+		if (!changed) return
+		cache[id] = fresh
+		useMusicStore.setState(s => ({ counts: { ...s.counts, [id]: fresh.length } }))
+		if (engine.activePlaylistId === id) {
+			const cur = engine.playlist[engine.currentIndex]
+			const idx = cur ? fresh.findIndex(s => songKey(s) === songKey(cur)) : -1
+			engine.playlist = fresh
+			engine.currentIndex = idx >= 0 ? idx : Math.min(engine.currentIndex, Math.max(fresh.length - 1, 0))
+			syncStore()
+			emit('ryuchan:music:playlistchange')
+			persist(true)
+		}
+	} catch {
+		/* API 不可用时保留静态快照 */
+	}
 }
 
 async function fetchPlaylistSongs(id: string): Promise<AppleMusicSong[]> {
@@ -195,6 +268,7 @@ export async function loadPlaylist(id: string, autoPlayFirst = false) {
 	const cached = cache[id]
 	if (cached) {
 		setPlaylist(cached, id, 0, autoPlayFirst)
+		void refreshPlaylist(id)
 		return
 	}
 	try {
@@ -239,6 +313,11 @@ export function initMusicEngine() {
 		loadSong(index, autoPlay = true) {
 			const song = eng.playlist[index]
 			if (!song) return
+			// 已在播同一首（src 相同且未暂停）：不重置进度
+			if (eng.currentIndex === index && audio.src === song.url && !audio.paused) {
+				syncStore()
+				return
+			}
 			eng.currentIndex = index
 			if (audio.src !== song.url) audio.src = song.url
 			if (autoPlay) audio.play().catch(() => {})
@@ -356,30 +435,31 @@ export function initMusicEngine() {
 	}
 
 	void (async () => {
+		// 1) 静态快照秒开
+		await loadStaticSnapshot()
 		if (saved?.playlistId === 'search' && saved.searchList?.length) {
 			setPlaylist(saved.searchList, 'search', saved.currentIndex || 0, false)
 		} else {
 			const id = saved?.playlistId && PLAYLISTS.some(p => p.id === saved.playlistId) ? saved.playlistId : DEFAULT_PLAYLIST_ID
-			try {
-				const songs = await fetchPlaylistSongs(id)
-				cache[id] = songs
-				useMusicStore.setState(s => ({ counts: { ...s.counts, [id]: songs.length } }))
-				setPlaylist(songs, id, saved?.currentIndex || 0, false)
-			} catch {
-				/* API 不可用时保持空列表 */
+			if (cache[id]?.length) {
+				setPlaylist(cache[id], id, saved?.currentIndex || 0, false)
+			} else {
+				try {
+					const songs = await fetchPlaylistSongs(id)
+					cache[id] = songs
+					useMusicStore.setState(s => ({ counts: { ...s.counts, [id]: songs.length } }))
+					setPlaylist(songs, id, saved?.currentIndex || 0, false)
+				} catch {
+					/* API 不可用时保持空列表 */
+				}
 			}
 		}
 		useMusicStore.setState({ ready: true })
-		// 后台逐个拉歌单首数（同时缓存歌曲，切换秒开）
+		// 2) 后台逐个调 API 刷新，检测到变化（新歌增加等）增量更新，不打断播放
 		for (const pl of PLAYLISTS) {
-			if (pl.id === 'all' || cache[pl.id]) continue
-			try {
-				const songs = await fetchSongs('playlist', pl.id)
-				cache[pl.id] = songs
-				useMusicStore.setState(s => ({ counts: { ...s.counts, [pl.id]: songs.length } }))
-			} catch {
-				/* ignore */
-			}
+			if (pl.id === 'all') continue
+			await refreshPlaylist(pl.id)
 		}
+		await refreshPlaylist('all')
 	})()
 }
