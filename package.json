@@ -13,6 +13,8 @@
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {
+    "@applemusic-like-lyrics/core": "^0.5.2",
+    "@applemusic-like-lyrics/react": "^0.5.2",
     "@hugeicons/core-free-icons": "^4.4.0",
     "@hugeicons/react": "^1.1.10",
     "@opennextjs/cloudflare": "^1.14.4",
@@ -58,5 +60,10 @@
     "tailwindcss": "^4",
     "typescript": "^5",
     "wrangler": "^4.53.0"
+  },
+  "pnpm": {
+    "patchedDependencies": {
+      "@applemusic-like-lyrics/core@0.5.2": "patches/@applemusic-like-lyrics__core.patch"
+    }
   }
 }
