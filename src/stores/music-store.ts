@@ -11,12 +11,12 @@ import type { AppleMusicPlaylist, AppleMusicSong } from '@/components/music/lrc'
  */
 
 const API = 'https://music.kobari.de5.net/api'
-export const DEFAULT_PLAYLIST_ID = '3197517896'
+export const DEFAULT_PLAYLIST_ID = 'all'
 const STORAGE_KEY = 'kobari-music-state-v1'
 
 export const PLAYLISTS: AppleMusicPlaylist[] = [
+	{ id: 'all', name: '全部音乐' },
 	{ id: '10116198879', name: '我的喜欢' },
-	{ id: '3197517896', name: '网易云精选' },
 	{ id: '17966019560', name: '告五人' },
 	{ id: '18378675150', name: '邓紫棋' },
 	{ id: '17957136689', name: '林俊杰' },
@@ -170,6 +170,26 @@ function setPlaylist(songs: AppleMusicSong[], id: string, startIndex = 0, autoPl
 	persist(true)
 }
 
+async function fetchPlaylistSongs(id: string): Promise<AppleMusicSong[]> {
+	if (id !== 'all') return fetchSongs('playlist', id)
+	const seen = new Set<string>()
+	const merged: AppleMusicSong[] = []
+	for (const pl of PLAYLISTS) {
+		if (pl.id === 'all') continue
+		const songs = cache[pl.id] ?? (await fetchSongs('playlist', pl.id))
+		cache[pl.id] = songs
+		useMusicStore.setState(s => ({ counts: { ...s.counts, [pl.id]: songs.length } }))
+		for (const song of songs) {
+			const key = `${song.title}|${song.artist}`
+			if (!seen.has(key)) {
+				seen.add(key)
+				merged.push(song)
+			}
+		}
+	}
+	return merged
+}
+
 export async function loadPlaylist(id: string, autoPlayFirst = false) {
 	initMusicEngine()
 	const cached = cache[id]
@@ -178,7 +198,7 @@ export async function loadPlaylist(id: string, autoPlayFirst = false) {
 		return
 	}
 	try {
-		const songs = await fetchSongs('playlist', id)
+		const songs = await fetchPlaylistSongs(id)
 		cache[id] = songs
 		useMusicStore.setState(s => ({ counts: { ...s.counts, [id]: songs.length } }))
 		setPlaylist(songs, id, 0, autoPlayFirst)
@@ -341,7 +361,7 @@ export function initMusicEngine() {
 		} else {
 			const id = saved?.playlistId && PLAYLISTS.some(p => p.id === saved.playlistId) ? saved.playlistId : DEFAULT_PLAYLIST_ID
 			try {
-				const songs = await fetchSongs('playlist', id)
+				const songs = await fetchPlaylistSongs(id)
 				cache[id] = songs
 				useMusicStore.setState(s => ({ counts: { ...s.counts, [id]: songs.length } }))
 				setPlaylist(songs, id, saved?.currentIndex || 0, false)
@@ -352,7 +372,7 @@ export function initMusicEngine() {
 		useMusicStore.setState({ ready: true })
 		// 后台逐个拉歌单首数（同时缓存歌曲，切换秒开）
 		for (const pl of PLAYLISTS) {
-			if (cache[pl.id]) continue
+			if (pl.id === 'all' || cache[pl.id]) continue
 			try {
 				const songs = await fetchSongs('playlist', pl.id)
 				cache[pl.id] = songs
