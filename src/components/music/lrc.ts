@@ -13,6 +13,7 @@ export interface AppleMusicSong {
 export interface AppleMusicPlaylist {
   id: string;
   name: string;
+  server?: 'netease' | 'tencent';
 }
 
 function normalizeSearchText(value: string): string {
