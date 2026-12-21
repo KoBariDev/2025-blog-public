@@ -459,8 +459,8 @@ export default function AppleMusicPlayer({
       <button
         type="button"
         onClick={onClose}
-        title="回到首页"
-        aria-label="回到首页"
+        title="关闭全屏"
+        aria-label="关闭全屏"
         className="absolute left-5 top-5 z-20 grid h-9 w-9 place-items-center rounded-full text-[var(--am-fg)]/70 transition-colors hover:bg-white/10 hover:text-[var(--am-fg)] lg:h-8 lg:w-8"
       >
         <CloseIcon className="h-[18px] w-[18px]" />
