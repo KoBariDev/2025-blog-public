@@ -5,19 +5,19 @@
 		"username": "KoBari"
 	},
 	"theme": {
-		"colorBrand": "#3d9be9",
-		"colorBrandSecondary": "#ffb7d5",
-		"colorPrimary": "#2c4257",
-		"colorSecondary": "#6d87a0",
-		"colorBg": "#eaf4fd",
-		"colorBorder": "rgba(255, 255, 255, 0.9)",
-		"colorCard": "rgba(255, 255, 255, 0.6)",
-		"colorArticle": "rgba(252, 254, 255, 0.92)"
+		"colorBrand": "#9ce4cd",
+		"colorBrandSecondary": "#ffb9b6",
+		"colorPrimary": "#f5f4e7",
+		"colorSecondary": "#b1ccca",
+		"colorBg": "#0b2030",
+		"colorBorder": "rgba(165, 222, 207, 0.26)",
+		"colorCard": "rgba(12, 41, 51, 0.84)",
+		"colorArticle": "rgba(12, 33, 44, 0.97)"
 	},
 	"backgroundColors": [
-		"#bfe3ff",
-		"#7ec8ff",
-		"#eaf6ff"
+		"#0b2030",
+		"#23565c",
+		"#091923"
 	],
 	"artImages": [
 		{
@@ -120,5 +120,5 @@
 		"text": "",
 		"link": ""
 	},
-	"themeId": "penguin-ice"
+	"themeId": "lotus-moonlight"
 }
