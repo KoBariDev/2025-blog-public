@@ -19,6 +19,8 @@ const STORAGE_KEY = 'kobari-music-state-v1'
 const DEFAULT_PLAYLISTS: AppleMusicPlaylist[] = [
 	{ id: 'all', name: '全部音乐' },
 	{ id: '10116198879', name: '我的喜欢' },
+	{ id: '7039749142', name: '周杰伦', server: 'tencent' },
+	{ id: '7559655733', name: '王力宏', server: 'tencent' },
 	{ id: '17966019560', name: '告五人' },
 	{ id: '18378675150', name: '邓紫棋' },
 	{ id: '17957136689', name: '林俊杰' },
@@ -89,7 +91,7 @@ export const useMusicStore = create<MusicStore>(() => ({
 	ready: false
 }))
 
-type ApiSong = { title: string; author: string; pic: string; url: string; lrc: string }
+type ApiSong = { title: string; author: string; pic: string; url: string; lrc: string; songmid?: string }
 
 async function fetchSongs(type: 'playlist' | 'search', id: string, server: 'netease' | 'tencent' = 'netease'): Promise<AppleMusicSong[]> {
 	const res = await fetch(`${apiBase()}?server=${server}&type=${type}&id=${encodeURIComponent(id)}`)
@@ -100,8 +102,10 @@ async function fetchSongs(type: 'playlist' | 'search', id: string, server: 'nete
 		title: s.title,
 		artist: s.author,
 		cover: s.pic?.replace(/^http:\/\//, 'https://') ?? '',
-		url: s.url,
-		lrc: s.lrc
+		// QQ 占位 url 内嵌 authst，不保留；有 songmid 时播放前现取
+		url: s.songmid ? '' : s.url,
+		lrc: s.lrc,
+		...(s.songmid ? { songmid: s.songmid } : {})
 	}))
 }
 
@@ -115,8 +119,15 @@ async function fetchSongs(type: 'playlist' | 'search', id: string, server: 'nete
  */
 const resolvedUrlCache = new Map<string, string>()
 
-function resolveSongUrl(rawUrl: string): Promise<string> {
-	if (!rawUrl.startsWith('@')) return Promise.resolve(rawUrl)
+async function resolveSongUrl(song: AppleMusicSong): Promise<string> {
+	let rawUrl = song.url
+	if (!rawUrl && song.songmid) {
+		const res = await fetch(`${apiBase()}?server=tencent&type=url&id=${encodeURIComponent(song.songmid)}`)
+		if (!res.ok) throw new Error(String(res.status))
+		rawUrl = (await res.text()).trim()
+	}
+	if (!rawUrl) throw new Error('无可用播放地址')
+	if (!rawUrl.startsWith('@')) return rawUrl
 	const cached = resolvedUrlCache.get(rawUrl)
 	if (cached) return Promise.resolve(cached)
 	const match = rawUrl.match(/^@([^@]+)@([^@]+)@([^@]+)@([\s\S]+)$/)
@@ -396,18 +407,18 @@ export function initMusicEngine() {
 			const song = eng.playlist[index]
 			if (!song) return
 			// 已在播同一首：不重置进度（QQ 歌曲 audio.src 是解析后的真实地址，按原始 url 判断）
-			if (eng.currentIndex === index && currentRawUrl === song.url && audio.src && !audio.paused) {
+			if (eng.currentIndex === index && currentRawUrl === (song.url || song.songmid || '') && audio.src && !audio.paused) {
 				syncStore()
 				return
 			}
 			eng.currentIndex = index
-			currentRawUrl = song.url
+			currentRawUrl = song.url || song.songmid || ''
 			updateMediaSession(song)
 			syncStore()
 			emit('ryuchan:music:songchange')
 			persist(true)
 			const token = ++loadToken
-			resolveSongUrl(song.url)
+			resolveSongUrl(song)
 				.then(url => {
 					if (token !== loadToken) return // 解析期间已切歌，丢弃
 					consecutiveFailures = 0

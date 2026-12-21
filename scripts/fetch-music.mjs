@@ -12,6 +12,8 @@ const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'music
 
 const PLAYLISTS = [
 	{ id: '10116198879', name: '我的喜欢' },
+	{ id: '7039749142', name: '周杰伦', server: 'tencent' },
+	{ id: '7559655733', name: '王力宏', server: 'tencent' },
 	{ id: '17966019560', name: '告五人' },
 	{ id: '18378675150', name: '邓紫棋' },
 	{ id: '17957136689', name: '林俊杰' },
@@ -36,15 +38,17 @@ try {
 const playlists = {}
 for (const pl of PLAYLISTS) {
 	try {
-		const res = await fetch(`${API}?server=netease&type=playlist&id=${pl.id}`)
+		const res = await fetch(`${API}?server=${pl.server ?? 'netease'}&type=playlist&id=${pl.id}`)
 		if (!res.ok) throw new Error(String(res.status))
 		const data = await res.json()
 		const songs = (Array.isArray(data) ? data : []).map(s => ({
 			title: s.title,
 			artist: s.author,
 			cover: s.pic?.replace(/^http:\/\//, 'https://') ?? '',
-			url: s.url,
-			lrc: s.lrc
+			// QQ 占位 url 内嵌 authst，不能存入公开快照；只存 songmid，播放前现取
+			url: s.songmid ? '' : s.url,
+			lrc: s.lrc,
+			...(s.songmid ? { songmid: s.songmid } : {})
 		}))
 		playlists[pl.id] = songs
 		console.log(`${pl.name}: ${songs.length} 首`)
