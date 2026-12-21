@@ -90,7 +90,7 @@ export default function MusicPage() {
 	const progress = duration > 0 ? (time / duration) * 100 : 0
 
 	return (
-		<div className='relative mx-auto w-full max-w-6xl px-4 pt-20 pb-16 sm:px-6'>
+		<div className='relative mx-auto w-full max-w-6xl px-4 pt-28 pb-16 sm:px-6'>
 			<div className='music-player-widget'>
 				<div className='bg-neu-base shadow-neu-out relative overflow-hidden rounded-[40px] p-6 backdrop-blur-xl md:p-8'>
 					<div className='flex min-h-[560px] flex-col gap-8 lg:flex-row lg:gap-10'>
@@ -295,7 +295,7 @@ export default function MusicPage() {
 														}}
 														placeholder='搜索歌曲、歌手（回车全网搜索）'
 														autoComplete='off'
-														className='text-neu-text placeholder:text-neu-text-muted w-full bg-transparent text-sm outline-none'
+														className='text-neu-text placeholder:text-neu-text-muted w-full bg-transparent text-sm outline-none [color-scheme:inherit] [&::-webkit-search-cancel-button]:hidden'
 													/>
 												</div>
 											</div>
