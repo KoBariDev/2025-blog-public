@@ -8,6 +8,8 @@ export interface AppleMusicSong {
   lrc?: string;
   album?: string;
   duration?: string;
+  /** QQ 音乐 songmid：url 为空时播放前向 API 现取（避免把含 authst 的地址存进静态快照） */
+  songmid?: string;
 }
 
 export interface AppleMusicPlaylist {
