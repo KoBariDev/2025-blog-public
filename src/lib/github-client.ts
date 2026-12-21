@@ -24,6 +24,7 @@ export function toBase64Utf8(input: string): string {
 }
 
 export function signAppJwt(appId: string, privateKeyPem: string): string {
+	privateKeyPem = privateKeyPem.replace(/\r\n/g, '\n').trim()
 	const now = Math.floor(Date.now() / 1000)
 	const header = { alg: 'RS256', typ: 'JWT' }
 	const payload = { iat: now - 60, exp: now + 8 * 60, iss: appId }
@@ -41,7 +42,7 @@ export async function getInstallationId(jwt: string, owner: string, repo: string
 	})
 	if (res.status === 401) handle401Error()
 	if (res.status === 422) handle422Error()
-	if (!res.ok) throw new Error(`installation lookup failed: ${res.status}`)
+	if (!res.ok) throw new Error(`installation lookup failed: ${res.status} ${(await res.text()).slice(0, 200)}`)
 	const data = await res.json()
 	return data.id
 }
@@ -57,7 +58,7 @@ export async function createInstallationToken(jwt: string, installationId: numbe
 	})
 	if (res.status === 401) handle401Error()
 	if (res.status === 422) handle422Error()
-	if (!res.ok) throw new Error(`create token failed: ${res.status}`)
+	if (!res.ok) throw new Error(`create token failed: ${res.status} ${(await res.text()).slice(0, 200)}`)
 	const data = await res.json()
 	return data.token as string
 }
