@@ -1,5 +1,6 @@
 import type { SiteContent } from '@/stores/config-store'
 import { Plus, Trash2 } from 'lucide-react'
+import { Select } from '@/components/select'
 
 interface MusicSectionProps {
 	formData: SiteContent
@@ -33,7 +34,7 @@ export function MusicSection({ formData, setFormData }: MusicSectionProps) {
 					</div>
 					<button
 						onClick={() => update({ playlists: [...playlists, { id: '', name: '', server: 'netease' }] })}
-						className='flex items-center gap-1 rounded-full bg-sky-500 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-sky-600 active:scale-95'>
+						className='brand-btn inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium transition active:scale-95'>
 						<Plus className='h-3.5 w-3.5' /> 添加歌单
 					</button>
 				</div>
@@ -42,14 +43,15 @@ export function MusicSection({ formData, setFormData }: MusicSectionProps) {
 						<div key={i} className='flex items-center gap-2'>
 							<input className={inputCls} value={pl.name} onChange={e => updatePlaylist(i, { name: e.target.value })} placeholder='歌单名称' />
 							<input className={inputCls} value={pl.id} onChange={e => updatePlaylist(i, { id: e.target.value.trim() })} placeholder='歌单 ID' />
-							<select
-								className='shrink-0 rounded-xl border border-slate-200 bg-white px-2 py-2 text-sm text-primary outline-none'
+							<Select
 								value={pl.server ?? 'netease'}
-								onChange={e => updatePlaylist(i, { server: e.target.value as 'netease' | 'tencent' })}
-								aria-label='音乐来源'>
-								<option value='netease'>网易云</option>
-								<option value='tencent'>QQ音乐</option>
-							</select>
+								onChange={value => updatePlaylist(i, { server: value as 'netease' | 'tencent' })}
+								className='w-[96px] shrink-0'
+								options={[
+									{ value: 'netease', label: '网易云' },
+									{ value: 'tencent', label: 'QQ音乐' }
+								]}
+							/>
 							<button
 								onClick={() => update({ playlists: playlists.filter((_, j) => j !== i) })}
 								className='shrink-0 rounded-full p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-500 active:scale-95'
