@@ -22,8 +22,10 @@ type CardLayout = {
 
 const OFFSET_STORAGE_PREFIX = 'picture-desk-offset-'
 
-/** 散落视图同时渲染上限：再多就分批轮换，避免上百张可拖卡片一起挂载卡死 */
-const SCATTER_PAGE_SIZE = 15
+/** 散落视图每批张数：全平台默认 15 张，用户可在底部控制条选档位，选择记 localStorage */
+const SCATTER_PAGE_SIZE_OPTIONS = [10, 15, 20] as const
+const SCATTER_PAGE_SIZE_DEFAULT = 15
+const SCATTER_PAGE_SIZE_STORAGE_KEY = 'picture-scatter-page-size'
 /** 入场分批挂载：每批张数与间隔 */
 const SCATTER_MOUNT_BATCH = 5
 const SCATTER_MOUNT_INTERVAL_MS = 110
@@ -303,9 +305,11 @@ function PolaroidCard({
 				)}>
 				{/* Photo frame */}
 				<div className='relative aspect-4/3 w-full overflow-hidden rounded-xl bg-black/5'>
+					{/* 散落卡片绝对定位+互相重叠，Safari 的 lazy 触发不可靠，窗口内直接 eager */}
 					<SafeImage
 						src={item.url}
 						alt={item.description || 'picture'}
+						eager
 						className='pointer-events-none h-full w-full object-cover'
 					/>
 
@@ -357,21 +361,41 @@ export const RandomLayout = ({ items, isEditMode = false, onOpenIndex, onDeleteS
 	const [resetToken, setResetToken] = useState(0)
 	const [pageOffset, setPageOffset] = useState(0)
 	const [mountedCount, setMountedCount] = useState(SCATTER_MOUNT_BATCH)
+	const [pageSize, setPageSize] = useState<number>(SCATTER_PAGE_SIZE_DEFAULT)
 	const topZRef = useRef(20)
+
+	// 恢复上次选的档位（非法值回默认）
+	useEffect(() => {
+		try {
+			const saved = Number(localStorage.getItem(SCATTER_PAGE_SIZE_STORAGE_KEY))
+			if ((SCATTER_PAGE_SIZE_OPTIONS as readonly number[]).includes(saved)) setPageSize(saved)
+		} catch {
+			// ignore storage errors
+		}
+	}, [])
+
+	const handlePageSizeChange = (size: number) => {
+		setPageSize(size)
+		try {
+			localStorage.setItem(SCATTER_PAGE_SIZE_STORAGE_KEY, String(size))
+		} catch {
+			// ignore storage errors
+		}
+	}
 
 	// 当前批次（轮换窗口）：items 变化时回到第一批
 	const pageItems = useMemo(() => {
-		if (items.length <= SCATTER_PAGE_SIZE) return items.map((item, index) => ({ item, index }))
+		if (items.length <= pageSize) return items.map((item, index) => ({ item, index }))
 		const start = pageOffset % items.length
-		return Array.from({ length: SCATTER_PAGE_SIZE }, (_, i) => {
+		return Array.from({ length: pageSize }, (_, i) => {
 			const index = (start + i) % items.length
 			return { item: items[index], index }
 		})
-	}, [items, pageOffset])
+	}, [items, pageOffset, pageSize])
 
 	useEffect(() => {
 		setPageOffset(0)
-	}, [items])
+	}, [items, pageSize])
 
 	// 分批入场：先挂一批，间隔追加，直到本批全挂完
 	useEffect(() => {
@@ -462,11 +486,12 @@ export const RandomLayout = ({ items, isEditMode = false, onOpenIndex, onDeleteS
 				initial={{ opacity: 0, y: 16 }}
 				animate={{ opacity: 1, y: 0 }}
 				transition={{ duration: 0.3 }}
-				className='border-border bg-card fixed bottom-6 left-1/2 z-40 flex w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-full border px-2 py-1.5 shadow-lg backdrop-blur-md [scrollbar-width:none] sm:gap-1.5 [&::-webkit-scrollbar]:hidden'>
+				// 工具栏底部全屏居中；档位按钮间距收紧，避免右端压到右下角音乐卡
+				className='border-border bg-card fixed bottom-6 left-1/2 z-40 flex w-max max-w-[calc(100vw-8rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border px-1.5 py-1.5 shadow-lg backdrop-blur-md [scrollbar-width:none] sm:max-w-[calc(100vw-1rem)] [&::-webkit-scrollbar]:hidden'>
 				<button
 					type='button'
 					onClick={handleShuffle}
-					className='text-primary hover:bg-brand/15 flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors sm:px-3.5'>
+					className='text-primary hover:bg-brand/15 flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1.5 text-[11px] font-medium whitespace-nowrap transition-colors sm:px-2.5 sm:text-xs'>
 					<Shuffle className='h-3.5 w-3.5 shrink-0' />
 					<span>重新散落</span>
 				</button>
@@ -474,26 +499,41 @@ export const RandomLayout = ({ items, isEditMode = false, onOpenIndex, onDeleteS
 				<button
 					type='button'
 					onClick={handleReset}
-					className='text-secondary hover:text-primary flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs whitespace-nowrap transition-colors hover:bg-black/5'>
+					className='text-secondary hover:text-primary flex shrink-0 items-center gap-1 rounded-full px-2 py-1.5 text-[11px] whitespace-nowrap sm:px-2.5 sm:text-xs transition-colors hover:bg-black/5'>
 					<RotateCcw className='h-3.5 w-3.5 shrink-0' />
 					<span>复位</span>
 				</button>
-				{items.length > SCATTER_PAGE_SIZE && (
-					<>
-						<span className='bg-border h-3.5 w-px shrink-0' />
+				<span className='bg-border h-3.5 w-px shrink-0' />
+				{/* 档位紧挨「换一批」左侧：每批张数决定换一批的步长 */}
+				<div className='flex shrink-0 items-center gap-0' role='group' aria-label='每批张数'>
+					<span className='text-secondary pr-1 pl-1 text-[11px] whitespace-nowrap'>每批</span>
+					{SCATTER_PAGE_SIZE_OPTIONS.map(size => (
 						<button
+							key={size}
 							type='button'
-							onClick={() => setPageOffset(prev => prev + SCATTER_PAGE_SIZE)}
-							className='text-primary hover:bg-brand/15 flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors sm:px-3.5'>
-							<Layers className='h-3.5 w-3.5 shrink-0' />
-							<span className='tabular-nums'>
-								换一批 {Math.min(pageOffset + SCATTER_PAGE_SIZE, items.length)}/{items.length}
-							</span>
+							onClick={() => handlePageSizeChange(size)}
+							aria-pressed={pageSize === size}
+							className={cn(
+								'shrink-0 rounded-full px-1.5 py-1 text-xs whitespace-nowrap tabular-nums transition-colors',
+								pageSize === size ? 'bg-brand font-medium text-white' : 'text-secondary hover:text-primary hover:bg-brand/15'
+							)}>
+							{size}
 						</button>
-					</>
+					))}
+				</div>
+				{items.length > pageSize && (
+					<button
+						type='button'
+						onClick={() => setPageOffset(prev => prev + pageSize)}
+						className='text-primary hover:bg-brand/15 flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1.5 text-[11px] font-medium whitespace-nowrap transition-colors sm:px-2.5 sm:text-xs'>
+						<Layers className='h-3.5 w-3.5 shrink-0' />
+						<span className='tabular-nums'>
+							换一批 {Math.min(pageOffset + pageSize, items.length)}/{items.length}
+						</span>
+					</button>
 				)}
-				<span className='bg-border hidden h-3.5 w-px sm:inline-block' />
-				<span className='text-secondary hidden pr-2.5 pl-1 text-[11px] sm:inline-block'>拖动摆拍 · 点击查看大图</span>
+				<span className='bg-border hidden h-3.5 w-px shrink-0 sm:inline-block' />
+				<span className='text-secondary hidden pr-2 pl-0.5 text-[10px] whitespace-nowrap sm:inline-block xl:text-[11px]'>拖动摆拍 · 点击查看大图</span>
 			</motion.div>
 		</>
 	)
