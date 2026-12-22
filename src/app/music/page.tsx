@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { matchesSongQuery } from '@/components/music/lrc'
+import { fetchLyricLines, matchesSongQuery } from '@/components/music/lrc'
+import type { LyricLine } from '@applemusic-like-lyrics/core'
 import { getPlaylists, apiSearch, browsePlaylist, playBrowseSong, getMusicEngine, initMusicEngine, useMusicStore } from '@/stores/music-store'
 import '@/components/music/music.css'
 
@@ -13,15 +14,6 @@ function fmt(sec: number) {
 	return `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`
 }
 
-type LyricLine = { time: number; text: string }
-function parseLrc(raw: string): LyricLine[] {
-	const lines: LyricLine[] = []
-	for (const line of raw.split('\n')) {
-		const m = line.match(/\[(\d+):(\d+(?:\.\d+)?)\](.*)/)
-		if (m && m[3].trim()) lines.push({ time: Number(m[1]) * 60 + Number(m[2]), text: m[3].trim() })
-	}
-	return lines.sort((a, b) => a.time - b.time)
-}
 
 /**
  * 音乐页只是全局引擎（src/stores/music-store.ts）的视图：
@@ -64,28 +56,27 @@ export default function MusicPage() {
 
 	const now = list[current]
 
+	// 与全屏共用同一套歌词逻辑：优先逐字（yrc/qrc），译文小字单独一行
 	useEffect(() => {
-		if (!now?.lrc) {
+		if (!now?.lrc && !now?.url) {
 			setLyrics([])
 			return
 		}
-		let cancelled = false
-		fetch(now.lrc)
-			.then(r => (r.ok ? r.text() : ''))
-			.then(text => {
-				if (!cancelled) setLyrics(parseLrc(text))
+		const controller = new AbortController()
+		fetchLyricLines(now, controller.signal)
+			.then(lines => {
+				if (!controller.signal.aborted) setLyrics(lines ?? [])
 			})
 			.catch(() => {
-				if (!cancelled) setLyrics([])
+				if (!controller.signal.aborted) setLyrics([])
 			})
-		return () => {
-			cancelled = true
-		}
-	}, [now?.lrc])
+		return () => controller.abort()
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [now?.lrc, now?.url, now?.songmid])
 
 	const activeLyric = useMemo(() => {
 		let idx = -1
-		for (let i = 0; i < lyrics.length; i++) if (lyrics[i].time <= time) idx = i
+		for (let i = 0; i < lyrics.length; i++) if (lyrics[i].startTime <= time * 1000) idx = i
 		return idx
 	}, [lyrics, time])
 
@@ -279,10 +270,22 @@ export default function MusicPage() {
 														key={i}
 														onClick={() => {
 															const audio = eng()?.audio
-															if (audio) audio.currentTime = line.time
+															if (audio) audio.currentTime = line.startTime / 1000
 														}}
 														className={`lyric-line cursor-pointer text-base font-bold transition-opacity ${i === activeLyric ? 'lyric-active' : 'text-neu-text-muted opacity-60'}`}>
-														<span className='lyric-line-inner inline-block'>{line.text}</span>
+														<span className='lyric-line-inner inline-block'>
+															{line.words.length > 1
+																? line.words.map((w, wi) => (
+																		<span
+																			key={wi}
+																			className='transition-opacity duration-150'
+																			style={{ opacity: i !== activeLyric || time * 1000 >= w.startTime ? 1 : 0.35 }}>
+																			{w.word}
+																		</span>
+																	))
+																: line.words.map(w => w.word).join('')}
+														</span>
+														{line.translatedLyric ? <span className='mt-1 block text-xs font-medium opacity-70'>{line.translatedLyric}</span> : null}
 													</p>
 												))
 											)}

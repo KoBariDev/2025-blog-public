@@ -159,11 +159,28 @@ export function parseLrcToLines(
 
   entries.sort((a, b) => a.time - b.time);
 
+  // API 普通 lrc 把译文合并成行尾「原文 (译文)」。整首多数行都带行尾括号
+  // 才认定是译文合并格式并拆到 translatedLyric（原文大字、译文小字单独一行）；
+  // 偶发括号多为原文和声/注释，保持原样。整行括号（如 (Can you...)）不拆。
+  const trailingParenRe = /^(.*\S)\s+\(([^()]*)\)$/;
+  const parenCount = entries.filter((e) => trailingParenRe.test(e.text)).length;
+  const mergedTranslation =
+    parenCount >= 3 && parenCount >= entries.length * 0.3;
+
   const hasDuration = Number.isFinite(songDurationMs) && songDurationMs > 0;
   const result: LyricLine[] = [];
 
   for (let i = 0; i < entries.length; i++) {
-    const { time, text } = entries[i];
+    const { time } = entries[i];
+    let text = entries[i].text;
+    let translatedLyric = "";
+    if (mergedTranslation) {
+      const m = trailingParenRe.exec(text);
+      if (m && m[2].trim()) {
+        text = m[1].trim();
+        translatedLyric = m[2].trim();
+      }
+    }
     const startTime = Math.max(0, time + offsetMs);
     const nextTime = i < entries.length - 1 ? entries[i + 1].time : startTime + 5000;
     let endTime = hasDuration ? Math.min(nextTime, songDurationMs) : nextTime;
@@ -172,10 +189,9 @@ export function parseLrcToLines(
     const words = lineWords(text, startTime, endTime);
     if (words.length === 0) continue;
 
-    // 整行歌词：保持原文，附加译文/拼音字段留空
     result.push({
       words,
-      translatedLyric: "",
+      translatedLyric,
       romanLyric: "",
       startTime,
       endTime,
