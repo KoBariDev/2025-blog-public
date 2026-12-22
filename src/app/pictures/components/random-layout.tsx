@@ -486,12 +486,12 @@ export const RandomLayout = ({ items, isEditMode = false, onOpenIndex, onDeleteS
 				initial={{ opacity: 0, y: 16 }}
 				animate={{ opacity: 1, y: 0 }}
 				transition={{ duration: 0.3 }}
-				// sm–xl 右下角有 293px 宽音乐卡（距右 16px）：工具栏居中于其左侧剩余空间并限宽，避免右边被遮挡；xl 以上空间足够恢复全屏居中
-				className='border-border bg-card fixed bottom-6 left-1/2 z-40 flex w-max max-w-[calc(100vw-8rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-full border px-2 py-1.5 shadow-lg backdrop-blur-md [scrollbar-width:none] sm:left-[calc((100vw-19.3125rem)/2)] sm:max-w-[calc(100vw-20.3125rem)] sm:gap-1 xl:left-1/2 xl:max-w-[calc(100vw-1rem)] [&::-webkit-scrollbar]:hidden'>
+				// 工具栏全屏居中；sm–xl 右下角有音乐卡，抬到其上方一层避免遮挡，xl 以上空间足够落回底部
+				className='border-border bg-card fixed bottom-6 left-1/2 z-40 flex w-max max-w-[calc(100vw-8rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border px-1.5 py-1.5 shadow-lg backdrop-blur-md [scrollbar-width:none] sm:bottom-24 sm:max-w-[calc(100vw-1rem)] xl:bottom-6 [&::-webkit-scrollbar]:hidden'>
 				<button
 					type='button'
 					onClick={handleShuffle}
-					className='text-primary hover:bg-brand/15 flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors sm:px-3.5'>
+					className='text-primary hover:bg-brand/15 flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1.5 text-[11px] font-medium whitespace-nowrap transition-colors sm:px-2.5 sm:text-xs'>
 					<Shuffle className='h-3.5 w-3.5 shrink-0' />
 					<span>重新散落</span>
 				</button>
@@ -499,7 +499,7 @@ export const RandomLayout = ({ items, isEditMode = false, onOpenIndex, onDeleteS
 				<button
 					type='button'
 					onClick={handleReset}
-					className='text-secondary hover:text-primary flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs whitespace-nowrap transition-colors hover:bg-black/5'>
+					className='text-secondary hover:text-primary flex shrink-0 items-center gap-1 rounded-full px-2 py-1.5 text-[11px] whitespace-nowrap sm:px-2.5 sm:text-xs transition-colors hover:bg-black/5'>
 					<RotateCcw className='h-3.5 w-3.5 shrink-0' />
 					<span>复位</span>
 				</button>
@@ -525,15 +525,15 @@ export const RandomLayout = ({ items, isEditMode = false, onOpenIndex, onDeleteS
 					<button
 						type='button'
 						onClick={() => setPageOffset(prev => prev + pageSize)}
-						className='text-primary hover:bg-brand/15 flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors sm:px-3.5'>
+						className='text-primary hover:bg-brand/15 flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1.5 text-[11px] font-medium whitespace-nowrap transition-colors sm:px-2.5 sm:text-xs'>
 						<Layers className='h-3.5 w-3.5 shrink-0' />
 						<span className='tabular-nums'>
 							换一批 {Math.min(pageOffset + pageSize, items.length)}/{items.length}
 						</span>
 					</button>
 				)}
-				<span className='bg-border hidden h-3.5 w-px xl:inline-block' />
-				<span className='text-secondary hidden pr-2.5 pl-1 text-[11px] whitespace-nowrap xl:inline-block'>拖动摆拍 · 点击查看大图</span>
+				<span className='bg-border hidden h-3.5 w-px shrink-0 sm:inline-block' />
+				<span className='text-secondary hidden pr-2 pl-0.5 text-[10px] whitespace-nowrap sm:inline-block xl:text-[11px]'>拖动摆拍 · 点击查看大图</span>
 			</motion.div>
 		</>
 	)
