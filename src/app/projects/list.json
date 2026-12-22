@@ -11,27 +11,6 @@
 		"github": "https://github.com/kobaridev/RyuChan"
 	},
 	{
-		"name": "Blog",
-		"year": 2025,
-		"description": "个人Blog，发布文章~ (ﾉ>ω<)ﾉ",
-		"image": "https://blog.131714.xyz/images/avatar.png",
-		"url": "https://hub.131714.xyz",
-		"tags": [
-			"自用",
-			"Blog"
-		]
-	},
-	{
-		"name": "HomePage",
-		"year": 2025,
-		"description": "🏠 小张的个人主页！",
-		"image": "https://img.131714.xyz/file/Avatar/1753366550828_avatar1.jpg",
-		"url": "https://131714.xyz",
-		"tags": [
-			"Profile"
-		]
-	},
-	{
 		"name": "ImgBed",
 		"year": 2025,
 		"description": "🌄 Cloudflare-ImgBed + Telegram实现的无限存储图床~",
@@ -39,16 +18,6 @@
 		"url": "https://img.131714.xyz",
 		"tags": [
 			"ImgBed"
-		]
-	},
-	{
-		"name": "OpenList",
-		"year": 2025,
-		"description": "✨ 网盘挂载器~当然也可以添加本机的存储哇 (≧∇≦)ﾉ",
-		"image": "https://img.131714.xyz/file/Avatar/1753366556506_avatar4.jpg",
-		"url": "https://openlist.131714.xyz",
-		"tags": [
-			"Storage"
 		]
 	},
 	{
