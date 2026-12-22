@@ -5,10 +5,10 @@ import { useConfigStore } from '@/stores/config-store'
 import { getThemePreset } from '@/config/themes'
 
 const GISCUS_ORIGIN = 'https://giscus.app'
-const SITE_ORIGIN = 'https://blog.131714.xyz'
 
 function themeUrl(themeId?: string | null) {
-	return `${SITE_ORIGIN}/giscus/${getThemePreset(themeId).id}.css`
+	// 用当前站点 origin：预览/正式站都加载各自部署的主题 CSS
+	return `${window.location.origin}/giscus/${getThemePreset(themeId).id}.css`
 }
 
 function currentThemeId() {
