@@ -187,7 +187,121 @@ export function parseLrcToLines(
   return result;
 }
 
-/** 拉取并解析一首歌的 LRC 歌词；无歌词返回 null */
+
+const wordLineRe = /^\[(\d+),(\d+)\](.*)$/;
+// 网易云 yrc: (start,dur,0)词；QQ qrc: 词(start,dur)
+const yrcWordRe = /\((\d+),(\d+),\d+\)([^()]*)/g;
+const qrcWordRe = /([^()]*?)\((\d+),(\d+)\)/g;
+
+/** 是否逐字歌词文本（yrc/qrc） */
+export function isWordLyric(text: string): boolean {
+  return /^\[\d+,\d+\]/m.test(text) && /\(\d+,\d+(?:,\d+)?\)/.test(text);
+}
+
+/**
+ * 解析逐字歌词（网易云 yrc / QQ qrc）为 AMLL LyricLine[]，每词带起止时间，
+ * 触发 AMLL 逐字高亮。文本中附带的普通 lrc 行视为译文，按时间对齐到行。
+ */
+export function parseWordLyricToLines(text: string): LyricLine[] {
+  const lines: LyricLine[] = [];
+  const translations: { time: number; text: string }[] = [];
+
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    // 网易云 yrc 的 JSON 制作人员行：{"t":0,"c":[{"tx":"作词: "},...]}
+    if (line.startsWith("{")) {
+      try {
+        const credit = JSON.parse(line) as { t?: number; c?: { tx?: string }[] };
+        const creditText = (credit.c ?? []).map((c) => c.tx ?? "").join("").trim();
+        if (creditText && typeof credit.t === "number") {
+          lines.push({
+            words: [{ startTime: credit.t, endTime: credit.t + 1000, word: creditText }],
+            translatedLyric: "",
+            romanLyric: "",
+            startTime: credit.t,
+            endTime: credit.t + 1000,
+            isBG: false,
+            isDuet: false,
+          });
+        }
+      } catch { /* 忽略无法解析的行 */ }
+      continue;
+    }
+
+    const wordLine = wordLineRe.exec(line);
+    if (wordLine) {
+      const startTime = Number(wordLine[1]);
+      const endTime = startTime + Number(wordLine[2]);
+      const body = wordLine[3];
+      const words: LyricWord[] = [];
+      if (/^\(\d+,\d+,\d+\)/.test(body)) {
+        yrcWordRe.lastIndex = 0;
+        let m: RegExpExecArray | null;
+        while ((m = yrcWordRe.exec(body)) !== null) {
+          if (!m[3]) continue;
+          const ws = Number(m[1]);
+          words.push({ startTime: ws, endTime: ws + Number(m[2]), word: m[3] });
+        }
+      } else {
+        qrcWordRe.lastIndex = 0;
+        let m: RegExpExecArray | null;
+        while ((m = qrcWordRe.exec(body)) !== null) {
+          if (!m[1]) continue;
+          const ws = Number(m[2]);
+          words.push({ startTime: ws, endTime: ws + Number(m[3]), word: m[1] });
+        }
+      }
+      if (words.length > 0) {
+        lines.push({
+          words,
+          translatedLyric: "",
+          romanLyric: "",
+          startTime,
+          endTime: Math.max(endTime, words[words.length - 1].endTime),
+          isBG: false,
+          isDuet: false,
+        });
+      }
+      continue;
+    }
+
+    // 附带的译文 lrc 行
+    const timeMatch = /^\[(\d{1,2}):(\d{1,2})(?:[.:](\d{1,3}))?\](.*)$/.exec(line);
+    if (timeMatch && timeMatch[4].trim()) {
+      const ms = timeMatch[3]
+        ? Number(timeMatch[3].padEnd(3, "0"))
+        : 0;
+      translations.push({
+        time: Number(timeMatch[1]) * 60_000 + Number(timeMatch[2]) * 1000 + ms,
+        text: timeMatch[4].trim(),
+      });
+    }
+  }
+
+  lines.sort((a, b) => a.startTime - b.startTime);
+  // 制作人员行结束时间对齐下一行开始，避免与正文重叠
+  for (let i = 0; i < lines.length - 1; i++) {
+    if (lines[i].endTime > lines[i + 1].startTime) lines[i].endTime = lines[i + 1].startTime;
+    if (lines[i].words.length === 1) lines[i].words[0].endTime = lines[i].endTime;
+  }
+  for (const trans of translations) {
+    let best: LyricLine | null = null;
+    let bestDiff = 1000;
+    for (const line of lines) {
+      const diff = Math.abs(line.startTime - trans.time);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        best = line;
+      }
+    }
+    if (best && !best.translatedLyric) best.translatedLyric = trans.text;
+  }
+  return lines;
+}
+
+/** 拉取并解析一首歌的歌词：优先逐字（type=yrc），无逐字回退整行 lrc；无歌词返回 null */
 export async function fetchLyricLines(
   song: AppleMusicSong,
   signal?: AbortSignal,
@@ -195,16 +309,33 @@ export async function fetchLyricLines(
   const url = lyricsUrlOf(song);
   if (!url) return null;
 
-  try {
-    const res = await fetch(url, { signal });
-    if (!res.ok) return null;
-    const text = await res.text();
-    const lines = parseLrcToLines(text, durationMsOf(song));
-    return lines.length > 0 ? lines : null;
-  } catch (err) {
-    if ((err as Error).name === "AbortError") return null;
-    return null;
+  const tryFetch = async (target: string): Promise<string | null> => {
+    try {
+      const res = await fetch(target, { signal });
+      return res.ok ? await res.text() : null;
+    } catch {
+      return null;
+    }
+  };
+
+  // Meting 歌词地址把 type=lrc 换成 type=yrc 即逐字歌词（无逐字时 API 回退 lrc）
+  const wordUrl = url.replace("type=lrc", "type=yrc");
+  if (wordUrl !== url) {
+    const wordText = await tryFetch(wordUrl);
+    if (wordText && isWordLyric(wordText)) {
+      const lines = parseWordLyricToLines(wordText);
+      if (lines.length > 0) return lines;
+    }
+    if (wordText) {
+      const lines = parseLrcToLines(wordText, durationMsOf(song));
+      if (lines.length > 0) return lines;
+    }
   }
+
+  const text = await tryFetch(url);
+  if (!text) return null;
+  const lines = parseLrcToLines(text, durationMsOf(song));
+  return lines.length > 0 ? lines : null;
 }
 
 export { padTime };
