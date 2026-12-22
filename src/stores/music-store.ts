@@ -173,7 +173,10 @@ function emit(name: string) {
 interface PersistedState {
 	playlistId: string
 	currentIndex: number
+	/** 当前歌曲标识：歌单顺序变化（新增歌曲等）后按它定位，不只靠 index */
+	songKey?: string
 	time: number
+	duration?: number
 	volume: number
 	shuffle: boolean
 	repeat: RepeatMode
@@ -184,18 +187,30 @@ interface PersistedState {
 let engine: MusicEngine | null = null
 const cache: Record<string, AppleMusicSong[]> = {}
 let pendingSeek: number | null = null
+let pendingSeekIndex = -1
+/**
+ * audio.src / currentTime 实际属于哪一首（队列 index）。
+ * 切歌后新歌地址解析完成前 currentTime 还是旧歌的，persist 不能把旧进度记到新歌头上；
+ * 恢复时 loadSong 也不能把存好的进度覆写成 0。
+ */
+let audioSongIndex = -1
 let lastPersistAt = 0
 
 function persist(force = false) {
 	if (!engine) return
 	const now = Date.now()
-	if (!force && now - lastPersistAt < 5000) return
+	if (!force && now - lastPersistAt < 2000) return
 	lastPersistAt = now
 	try {
+		const cur = engine.playlist[engine.currentIndex]
+		const audioIsCurrent = audioSongIndex === engine.currentIndex
 		const state: PersistedState = {
 			playlistId: engine.activePlaylistId ?? DEFAULT_PLAYLIST_ID,
 			currentIndex: engine.currentIndex,
-			time: engine.audio.currentTime || 0,
+			...(cur ? { songKey: songKey(cur) } : {}),
+			// 恢复 seek 还没落到 audio 上时保留待恢复进度，不覆写成 0
+			time: pendingSeek !== null && pendingSeekIndex === engine.currentIndex ? pendingSeek : audioIsCurrent ? engine.audio.currentTime || 0 : 0,
+			...(audioIsCurrent && Number.isFinite(engine.audio.duration) && engine.audio.duration > 0 ? { duration: engine.audio.duration } : {}),
 			volume: engine.audio.volume,
 			shuffle: engine.isShuffle,
 			repeat: engine.repeatMode,
@@ -309,6 +324,10 @@ async function refreshPlaylist(id: string) {
 			const idx = cur ? fresh.findIndex(s => songKey(s) === songKey(cur)) : -1
 			engine.playlist = fresh
 			engine.currentIndex = idx >= 0 ? idx : Math.min(engine.currentIndex, Math.max(fresh.length - 1, 0))
+			if (idx >= 0) {
+				if (audioSongIndex >= 0) audioSongIndex = idx
+				if (pendingSeek !== null) pendingSeekIndex = idx
+			}
 			syncStore()
 			emit('ryuchan:music:playlistchange')
 			persist(true)
@@ -390,6 +409,8 @@ export async function playAllShuffle() {
 			engine.playlist = songs
 			engine.activePlaylistId = 'all'
 			engine.currentIndex = curIdx
+			audioSongIndex = curIdx
+			if (pendingSeek !== null) pendingSeekIndex = curIdx
 			useMusicStore.setState({ browseList: songs, browsePlaylistId: 'all' })
 			emit('ryuchan:music:playlistchange')
 			engine.audio.play().catch(() => {})
@@ -503,6 +524,11 @@ export function initMusicEngine() {
 				syncStore()
 				return
 			}
+			// 恢复 seek 还没落下就切到别的歌：放弃待恢复进度，别 seek 进新歌
+			if (pendingSeek !== null && index !== pendingSeekIndex) {
+				pendingSeek = null
+				pendingSeekIndex = -1
+			}
 			eng.currentIndex = index
 			currentRawUrl = song.url || song.songmid || ''
 			updateMediaSession(song)
@@ -515,11 +541,17 @@ export function initMusicEngine() {
 					if (token !== loadToken) return // 解析期间已切歌，丢弃
 					consecutiveFailures = 0
 					if (audio.src !== url) audio.src = url
+					audioSongIndex = index
 					if (autoPlay) audio.play().catch(() => {})
 					syncStore()
 				})
 				.catch(err => {
 					if (token !== loadToken) return
+					// 恢复加载（不自动播放）失败时停在原歌原进度，不跳歌重置；点播放会重试
+					if (!autoPlay) {
+						syncStore()
+						return
+					}
 					console.warn(`「${song.title}」播放失败：${err instanceof Error ? err.message : err}，跳下一首`)
 					// 连续失败达到歌单长度则停，避免无限跳歌循环
 					if (++consecutiveFailures >= eng.playlist.length) {
@@ -589,6 +621,8 @@ export function initMusicEngine() {
 			if (eng.currentIndex === fromIndex) eng.currentIndex = toIndex
 			else if (fromIndex < eng.currentIndex && toIndex >= eng.currentIndex) eng.currentIndex -= 1
 			else if (fromIndex > eng.currentIndex && toIndex <= eng.currentIndex) eng.currentIndex += 1
+			if (audioSongIndex >= 0) audioSongIndex = eng.currentIndex
+			if (pendingSeek !== null) pendingSeekIndex = eng.currentIndex
 			syncStore()
 			emit('ryuchan:music:controlchange')
 			persist(true)
@@ -616,10 +650,13 @@ export function initMusicEngine() {
 	})
 	audio.addEventListener('loadedmetadata', () => {
 		if (Number.isFinite(audio.duration)) useMusicStore.setState({ duration: audio.duration })
-		if (pendingSeek !== null && Number.isFinite(audio.duration)) {
+		if (pendingSeek !== null && pendingSeekIndex === eng.currentIndex && Number.isFinite(audio.duration)) {
 			audio.currentTime = Math.min(pendingSeek, Math.max(audio.duration - 1, 0))
 			useMusicStore.setState({ time: audio.currentTime })
 			pendingSeek = null
+			pendingSeekIndex = -1
+			// seek 落地立刻存回，紧接着再刷新/登录回跳也不会丢进度
+			persist(true)
 		}
 	})
 	audio.addEventListener('volumechange', () => {
@@ -627,6 +664,8 @@ export function initMusicEngine() {
 		persist(true)
 	})
 	window.addEventListener('beforeunload', () => persist(true))
+	// iOS Safari 跳转外部登录时 beforeunload 不可靠，pagehide 才是必达的离页事件
+	window.addEventListener('pagehide', () => persist(true))
 	document.addEventListener('visibilitychange', () => {
 		if (document.visibilityState === 'hidden') persist(true)
 	})
@@ -637,25 +676,42 @@ export function initMusicEngine() {
 		eng.isShuffle = !!saved.shuffle
 		eng.repeatMode = saved.repeat ?? 'all'
 		if (typeof saved.volume === 'number') audio.volume = Math.min(1, Math.max(0, saved.volume))
-		if (saved.time > 0) pendingSeek = saved.time
-		useMusicStore.setState({ time: saved.time || 0 })
+		if (saved.time > 0) {
+			pendingSeek = saved.time
+			pendingSeekIndex = saved.currentIndex || 0
+		}
+		useMusicStore.setState({ time: saved.time || 0, ...(saved.duration ? { duration: saved.duration } : {}) })
+	}
+
+	/** 恢复定位：优先按歌曲标识找（歌单增删后 index 会漂移），找不到再用存的 index */
+	const restoreIndex = (songs: AppleMusicSong[]) => {
+		if (saved?.songKey) {
+			const idx = songs.findIndex(s => songKey(s) === saved.songKey)
+			if (idx >= 0) return idx
+		}
+		return saved?.currentIndex || 0
+	}
+	const restorePlaylist = (songs: AppleMusicSong[], id: string) => {
+		const idx = restoreIndex(songs)
+		if (pendingSeek !== null) pendingSeekIndex = idx
+		setPlaylist(songs, id, idx, false)
 	}
 
 	void (async () => {
 		// 1) 静态快照秒开
 		await loadStaticSnapshot()
 		if (saved?.playlistId === 'search' && saved.searchList?.length) {
-			setPlaylist(saved.searchList, 'search', saved.currentIndex || 0, false)
+			restorePlaylist(saved.searchList, 'search')
 		} else {
 			const id = saved?.playlistId && getPlaylists().some(p => p.id === saved.playlistId) ? saved.playlistId : DEFAULT_PLAYLIST_ID
 			if (cache[id]?.length) {
-				setPlaylist(cache[id], id, saved?.currentIndex || 0, false)
+				restorePlaylist(cache[id], id)
 			} else {
 				try {
 					const songs = await fetchPlaylistSongs(id)
 					cache[id] = songs
 					useMusicStore.setState(s => ({ counts: { ...s.counts, [id]: songs.length } }))
-					setPlaylist(songs, id, saved?.currentIndex || 0, false)
+					restorePlaylist(songs, id)
 				} catch {
 					/* API 不可用时保持空列表 */
 				}
