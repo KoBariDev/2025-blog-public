@@ -1,8 +1,8 @@
 import type React from 'react'
-import { Image as ImageIcon, LayoutGrid, Link2, Music, Palette, Sliders, User } from 'lucide-react'
+import { Image as ImageIcon, LayoutGrid, Link2, MessageSquare, Music, Palette, Sliders, User } from 'lucide-react'
 import type { ArtImageUploads, BackgroundImageUploads, FileItem, SocialButtonImageUploads } from './site-settings'
 
-export type SectionId = 'profile' | 'media' | 'social' | 'color' | 'layout' | 'preferences' | 'music'
+export type SectionId = 'profile' | 'media' | 'social' | 'color' | 'layout' | 'preferences' | 'music' | 'comments'
 
 export const NAV_SECTIONS: Array<{
 	id: SectionId
@@ -17,6 +17,7 @@ export const NAV_SECTIONS: Array<{
 	{ id: 'color', label: '主题风格', title: '主题风格', desc: '一键切换全局材质、线条、背景肌理与色彩氛围', icon: Palette },
 	{ id: 'layout', label: '首页布局', title: '首页布局', desc: '开关首页卡片、进入拖拽排版或微调尺寸位置', icon: LayoutGrid },
 	{ id: 'music', label: '音乐配置', title: '音乐配置', desc: '增删改歌单与音乐 API 地址', icon: Music },
+	{ id: 'comments', label: '评论配置', title: '评论配置', desc: 'Giscus 评论开关与仓库配置', icon: MessageSquare },
 	{ id: 'preferences', label: '功能偏好', title: '功能偏好', desc: '控制时钟、摘要展示与编辑交互', icon: Sliders }
 ]
 
@@ -41,12 +42,11 @@ export const DARK_SETTINGS_VARS = {
 } as React.CSSProperties
 
 export const FEATURE_SWITCHES: Array<{
-	key: 'clockShowSeconds' | 'summaryInContent' | 'hideEditButton' | 'isCachePem' | 'commentsEnabled'
+	key: 'clockShowSeconds' | 'summaryInContent' | 'hideEditButton' | 'isCachePem'
 	label: string
 	desc: string
 	defaultValue?: boolean
 }> = [
-	{ key: 'commentsEnabled', label: '文章评论', desc: '文章页底部显示 Giscus 评论区（GitHub 登录）', defaultValue: true },
 	{ key: 'clockShowSeconds', label: '时钟显示秒数', desc: '在首页时钟卡片中显示实时秒针数字' },
 	{ key: 'summaryInContent', label: '正文顶部显示摘要', desc: '开启后在文章正文标题下方展示摘要，而非侧边栏' },
 	{ key: 'hideEditButton', label: '隐藏页面编辑按钮', desc: '保持界面纯净，可通过 Ctrl/⌘ + , 快捷键进入编辑' },

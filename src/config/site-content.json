@@ -200,5 +200,11 @@
 			}
 		]
 	},
-	"commentsEnabled": true
+	"comments": {
+		"enabled": true,
+		"repo": "kobaridev/2025-blog-public",
+		"repoId": "R_kgDOQifGsA",
+		"category": "General",
+		"categoryId": "DIC_kwDOQifGsM4DOE9V"
+	}
 }

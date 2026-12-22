@@ -21,10 +21,16 @@ function currentThemeId() {
 	return document.documentElement.dataset.theme
 }
 
-/** Giscus 评论区：主题 CSS 随博客主题切换，开关在站点配置「功能偏好」 */
+/** Giscus 评论区：主题 CSS 随博客主题切换，开关与仓库在站点配置「评论配置」 */
 export function GiscusComments({ slug }: { slug: string }) {
 	const containerRef = useRef<HTMLDivElement>(null)
-	const commentsEnabled = useConfigStore(state => state.siteContent.commentsEnabled ?? true)
+	const comments = useConfigStore(state => state.siteContent.comments)
+	const repo = comments?.repo?.trim() ?? ''
+	const repoId = comments?.repoId?.trim() ?? ''
+	const category = comments?.category?.trim() ?? ''
+	const categoryId = comments?.categoryId?.trim() ?? ''
+	// 开关开且四项填完整才渲染，未配置的模板使用者不会连到别人的仓库
+	const commentsEnabled = Boolean(comments?.enabled && repo && repoId && category && categoryId)
 
 	// 加载 / 文章切换时重建（mapping=pathname，靠当前路径定位讨论）
 	useEffect(() => {
@@ -67,10 +73,10 @@ export function GiscusComments({ slug }: { slug: string }) {
 		script.async = true
 		script.crossOrigin = 'anonymous'
 		const attrs: Record<string, string> = {
-			'data-repo': 'kobaridev/2025-blog-public',
-			'data-repo-id': 'R_kgDOQifGsA',
-			'data-category': 'General',
-			'data-category-id': 'DIC_kwDOQifGsM4DOE9V',
+			'data-repo': repo,
+			'data-repo-id': repoId,
+			'data-category': category,
+			'data-category-id': categoryId,
 			'data-mapping': 'pathname',
 			'data-strict': '0',
 			'data-reactions-enabled': '1',
@@ -91,7 +97,7 @@ export function GiscusComments({ slug }: { slug: string }) {
 			window.removeEventListener('touchmove', markUserScroll)
 			container.innerHTML = ''
 		}
-	}, [slug, commentsEnabled])
+	}, [slug, commentsEnabled, repo, repoId, category, categoryId])
 
 	// 主题切换（html[data-theme] 变化）时同步 giscus 主题
 	useEffect(() => {
