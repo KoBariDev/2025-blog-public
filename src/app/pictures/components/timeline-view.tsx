@@ -6,8 +6,11 @@ import { Calendar, Check, Pencil, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { Picture } from '../page'
 import type { FlatPictureItem } from './picture-lightbox'
+import { SafeImage } from './safe-image'
+import { IncrementalSentinel, useIncremental } from './use-incremental'
 
 interface TimelineViewProps {
+	resetKey: string
 	pictures: Picture[]
 	flatItems: FlatPictureItem[]
 	isEditMode?: boolean
@@ -101,11 +104,9 @@ function TimelineEntryCard({
 									'group relative cursor-pointer overflow-hidden rounded-2xl bg-black/5',
 									!isSingle && 'aspect-4/3'
 								)}>
-								<img
+								<SafeImage
 									src={img.url}
 									alt={picture.description || 'picture'}
-									loading='lazy'
-									draggable={false}
 									className={cn(
 										'block w-full transition-transform duration-500 ease-out select-none group-hover:scale-[1.03]',
 										isSingle ? 'max-h-72 object-cover' : 'h-full object-cover'
@@ -187,7 +188,7 @@ function TimelineEntryCard({
 	)
 }
 
-export function TimelineView({ pictures, flatItems, isEditMode = false, onOpenIndex, onDeleteSingle, onUpdateDescription }: TimelineViewProps) {
+export function TimelineView({ resetKey, pictures, flatItems, isEditMode = false, onOpenIndex, onDeleteSingle, onUpdateDescription }: TimelineViewProps) {
 	// Map (pictureId::imageIndex) -> flatIndex for Lightbox sync
 	const flatIndexMap = useMemo(() => {
 		const map = new Map<string, number>()
@@ -197,11 +198,14 @@ export function TimelineView({ pictures, flatItems, isEditMode = false, onOpenIn
 		return map
 	}, [flatItems])
 
+	// 分批渲染条目，滚动追加
+	const { count: visibleCount, hasMore, sentinelRef } = useIncremental(pictures.length, resetKey, 20)
+
 	const groups = useMemo(() => {
 		const list: Array<{ monthLabel: string; entries: Picture[] }> = []
 		const groupMap = new Map<string, Picture[]>()
 
-		for (const pic of pictures) {
+		for (const pic of pictures.slice(0, visibleCount)) {
 			const key = formatMonthKey(pic.uploadedAt)
 			let arr = groupMap.get(key)
 			if (!arr) {
@@ -213,7 +217,7 @@ export function TimelineView({ pictures, flatItems, isEditMode = false, onOpenIn
 		}
 
 		return list
-	}, [pictures])
+	}, [pictures, visibleCount])
 
 	let runningIndex = 0
 
@@ -260,6 +264,7 @@ export function TimelineView({ pictures, flatItems, isEditMode = false, onOpenIn
 					</div>
 				</section>
 			))}
+			<IncrementalSentinel sentinelRef={sentinelRef} hasMore={hasMore} shown={visibleCount} total={pictures.length} />
 		</div>
 	)
 }

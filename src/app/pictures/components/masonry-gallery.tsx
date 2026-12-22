@@ -9,6 +9,8 @@ import { PictureLightbox, type FlatPictureItem } from './picture-lightbox'
 import { TimelineView } from './timeline-view'
 import { JustifiedView } from './justified-view'
 import { RandomLayout } from './random-layout'
+import { SafeImage } from './safe-image'
+import { IncrementalSentinel, useIncremental } from './use-incremental'
 
 export type GalleryViewMode = 'masonry' | 'timeline' | 'justified' | 'scatter'
 
@@ -107,11 +109,9 @@ function GalleryCard({ item, index, isEditMode, onOpen, onDeleteSingle, onUpdate
 			)}>
 			{/* Image Area */}
 			<div onClick={onOpen} className='relative cursor-pointer overflow-hidden bg-black/5'>
-				<img
+				<SafeImage
 					src={item.url}
 					alt={item.description || 'picture'}
-					loading='lazy'
-					draggable={false}
 					className='block h-auto w-full object-cover transition-transform duration-500 ease-out select-none group-hover:scale-[1.03]'
 				/>
 
@@ -280,14 +280,18 @@ export function MasonryGallery({ header, pictures, isEditMode = false, onDeleteS
 		return result
 	}, [filteredPictures])
 
+	// 分批渲染：照片多时先渲染一批，滚动到哨兵再追加，避免一次性全量 DOM 卡死
+	const resetKey = `${viewMode}|${selectedYear}|${sortDesc}|${pictures.length}|${flatItems[0]?.url ?? ''}`
+	const { count: visibleCount, hasMore, sentinelRef } = useIncremental(flatItems.length, resetKey)
+
 	// Distribute items round-robin across columns to preserve left-to-right chronological order
 	const columns = useMemo(() => {
 		const cols: Array<Array<{ item: FlatPictureItem; flatIndex: number }>> = Array.from({ length: columnCount }, () => [])
-		flatItems.forEach((item, flatIndex) => {
+		flatItems.slice(0, visibleCount).forEach((item, flatIndex) => {
 			cols[flatIndex % columnCount].push({ item, flatIndex })
 		})
 		return cols
-	}, [flatItems, columnCount])
+	}, [flatItems, columnCount, visibleCount])
 
 	if (pictures.length === 0) {
 		return header ? <div className='mx-auto w-full max-w-7xl px-6 pt-24 pb-8'>{header}</div> : null
@@ -379,6 +383,7 @@ export function MasonryGallery({ header, pictures, isEditMode = false, onDeleteS
 
 				{/* Structured Views */}
 				{viewMode === 'masonry' && (
+					<>
 					<div className='flex items-start gap-5'>
 						{columns.map((col, colIdx) => (
 							<div key={colIdx} className='flex min-w-0 flex-1 flex-col gap-5'>
@@ -396,10 +401,13 @@ export function MasonryGallery({ header, pictures, isEditMode = false, onDeleteS
 							</div>
 						))}
 					</div>
+					<IncrementalSentinel sentinelRef={sentinelRef} hasMore={hasMore} shown={visibleCount} total={flatItems.length} />
+					</>
 				)}
 
 				{viewMode === 'timeline' && (
 					<TimelineView
+						resetKey={resetKey}
 						pictures={filteredPictures}
 						flatItems={flatItems}
 						isEditMode={isEditMode}
@@ -411,6 +419,7 @@ export function MasonryGallery({ header, pictures, isEditMode = false, onDeleteS
 
 				{viewMode === 'justified' && (
 					<JustifiedView
+						resetKey={resetKey}
 						items={flatItems}
 						isEditMode={isEditMode}
 						onOpenIndex={setActiveIndex}

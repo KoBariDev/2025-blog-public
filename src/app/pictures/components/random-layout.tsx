@@ -5,6 +5,7 @@ import { motion } from 'motion/react'
 import { Layers, RotateCcw, Shuffle, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { FlatPictureItem } from './picture-lightbox'
+import { SafeImage } from './safe-image'
 
 interface RandomLayoutProps {
 	items: FlatPictureItem[]
@@ -20,6 +21,12 @@ type CardLayout = {
 }
 
 const OFFSET_STORAGE_PREFIX = 'picture-desk-offset-'
+
+/** 散落视图同时渲染上限：再多就分批轮换，避免上百张可拖卡片一起挂载卡死 */
+const SCATTER_PAGE_SIZE = 30
+/** 入场分批挂载：每批张数与间隔 */
+const SCATTER_MOUNT_BATCH = 10
+const SCATTER_MOUNT_INTERVAL_MS = 110
 
 const formatShortDate = (uploadedAt?: string) => {
 	if (!uploadedAt) return ''
@@ -137,7 +144,7 @@ interface PolaroidCardProps {
 	constraintsRef: React.RefObject<HTMLDivElement | null>
 	isEditMode: boolean
 	isCompact: boolean
-	onBringToFront: () => void
+	onBringToFront: () => number
 	onOpen: () => void
 	onDeleteSingle?: (pictureId: string, imageIndex: number | 'single') => void
 }
@@ -155,137 +162,186 @@ function PolaroidCard({
 	onOpen,
 	onDeleteSingle
 }: PolaroidCardProps) {
-	const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>(() => loadSavedOffset(item.url))
-	const [isHovered, setIsHovered] = useState(false)
-	const [isDragging, setIsDragging] = useState(false)
-	const pointerStartRef = useRef<{ x: number; y: number } | null>(null)
-	const dragStartOffsetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 })
+	// 拖拽全程只写 DOM transform，不走 React state，iPad 上零重渲染跟手
+	const cardRef = useRef<HTMLDivElement>(null)
+	const innerRef = useRef<HTMLDivElement>(null)
+	const offsetRef = useRef<{ x: number; y: number }>(loadSavedOffset(item.url))
+	const dragRef = useRef<{ pointerId: number; startX: number; startY: number; startOffset: { x: number; y: number }; moved: boolean } | null>(null)
+	const layoutRef = useRef(layout)
+	layoutRef.current = layout
+
+	const applyTransform = () => {
+		const el = cardRef.current
+		if (!el) return
+		const { x, y } = offsetRef.current
+		el.style.transform = `translate(-50%, -50%) translate3d(${x}px, ${y}px, 0)`
+	}
+
+	const applyInner = (scale: number, rotation: number) => {
+		const el = innerRef.current
+		if (el) el.style.transform = `rotate(${rotation}deg) scale(${scale})`
+	}
+
+	useEffect(() => {
+		applyTransform()
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [])
 
 	useEffect(() => {
 		if (resetToken > 0) {
-			setDragOffset({ x: 0, y: 0 })
+			offsetRef.current = { x: 0, y: 0 }
+			applyTransform()
 		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [resetToken])
+
+	// 布局变化（洗牌/换一批/窗口尺寸）时旋转跟随，位置靠 left/top 过渡
+	useEffect(() => {
+		if (!dragRef.current) applyInner(1, layout.rotation)
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [layout.rotation])
+
+	const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+		if (e.button !== undefined && e.button !== 0) return
+		const el = cardRef.current
+		if (!el) return
+		// 被拖照片置顶：直接写 zIndex，不触发整表重渲染
+		el.style.zIndex = String(onBringToFront())
+		el.setPointerCapture(e.pointerId)
+		el.style.transition = 'none'
+		el.style.cursor = 'grabbing'
+		dragRef.current = {
+			pointerId: e.pointerId,
+			startX: e.clientX,
+			startY: e.clientY,
+			startOffset: { ...offsetRef.current },
+			moved: false
+		}
+		applyInner(1.07, 0)
+	}
+
+	const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+		const drag = dragRef.current
+		if (!drag || e.pointerId !== drag.pointerId) return
+		const dx = e.clientX - drag.startX
+		const dy = e.clientY - drag.startY
+		if (Math.hypot(dx, dy) > 6) drag.moved = true
+		if (!drag.moved) return
+
+		// 钳制在画布内，照片中心不拖出屏幕
+		const box = constraintsRef.current
+		const margin = 56
+		const { x: layoutX, y: layoutY } = layoutRef.current
+		let nextX = drag.startOffset.x + dx
+		let nextY = drag.startOffset.y + dy
+		if (box) {
+			nextX = Math.min(Math.max(nextX, margin - layoutX), box.clientWidth - margin - layoutX)
+			nextY = Math.min(Math.max(nextY, margin - layoutY), box.clientHeight - margin - layoutY)
+		}
+		offsetRef.current = { x: nextX, y: nextY }
+		applyTransform()
+	}
+
+	const endDrag = (e: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
+		const drag = dragRef.current
+		if (!drag || e.pointerId !== drag.pointerId) return
+		dragRef.current = null
+		const el = cardRef.current
+		if (el) {
+			el.style.transition = ''
+			el.style.cursor = ''
+			if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId)
+		}
+		applyInner(1, layoutRef.current.rotation)
+		if (!cancelled && !drag.moved) {
+			onOpen()
+		} else if (drag.moved) {
+			saveOffset(item.url, offsetRef.current)
+		}
+	}
 
 	const cardWidth = isCompact ? 168 : 224
 
 	return (
-		<motion.div
-			drag
-			dragConstraints={constraintsRef}
-			dragElastic={0.08}
-			dragMomentum={false}
-			onPointerDown={e => {
-				onBringToFront()
-				pointerStartRef.current = { x: e.clientX, y: e.clientY }
+		<div
+			ref={cardRef}
+			onPointerDown={handlePointerDown}
+			onPointerMove={handlePointerMove}
+			onPointerUp={e => endDrag(e, false)}
+			onPointerCancel={e => endDrag(e, true)}
+			onPointerEnter={e => {
+				if (e.pointerType === 'mouse' && !dragRef.current) applyInner(1.04, layoutRef.current.rotation * 0.35)
 			}}
-			onPointerUp={e => {
-				if (pointerStartRef.current) {
-					const dist = Math.hypot(e.clientX - pointerStartRef.current.x, e.clientY - pointerStartRef.current.y)
-					if (dist < 6) {
-						onOpen()
-					}
-				}
-				pointerStartRef.current = null
-			}}
-			onDragStart={() => {
-				setIsDragging(true)
-				dragStartOffsetRef.current = { ...dragOffset }
-			}}
-			onDragEnd={(_, info) => {
-				setIsDragging(false)
-				const nextOffset = {
-					x: dragStartOffsetRef.current.x + info.offset.x,
-					y: dragStartOffsetRef.current.y + info.offset.y
-				}
-				setDragOffset(nextOffset)
-				saveOffset(item.url, nextOffset)
-			}}
-			onHoverStart={() => setIsHovered(true)}
-			onHoverEnd={() => setIsHovered(false)}
-			initial={{
-				opacity: 0,
-				scale: 0.78,
-				left: layout.x,
-				top: layout.y,
-				rotate: layout.rotation * 1.4,
-				x: dragOffset.x,
-				y: dragOffset.y
-			}}
-			animate={{
-				opacity: 1,
-				scale: isDragging ? 1.07 : isHovered ? 1.04 : 1,
-				left: layout.x,
-				top: layout.y,
-				rotate: isDragging ? 0 : isHovered ? layout.rotation * 0.35 : layout.rotation,
-				x: dragOffset.x,
-				y: dragOffset.y
-			}}
-			transition={{
-				opacity: { duration: 0.35, delay: Math.min(index * 0.035, 0.35) },
-				left: { type: 'spring', stiffness: 220, damping: 24 },
-				top: { type: 'spring', stiffness: 220, damping: 24 },
-				rotate: { type: 'spring', stiffness: 260, damping: 22 },
-				scale: { type: 'spring', stiffness: 320, damping: 24 }
+			onPointerLeave={e => {
+				if (e.pointerType === 'mouse' && !dragRef.current) applyInner(1, layoutRef.current.rotation)
 			}}
 			style={{
 				width: cardWidth,
-				zIndex
+				zIndex,
+				left: layout.x,
+				top: layout.y,
+				transform: `translate(-50%, -50%) translate3d(${offsetRef.current.x}px, ${offsetRef.current.y}px, 0)`,
+				transition: 'left 0.5s cubic-bezier(0.22, 1, 0.36, 1), top 0.5s cubic-bezier(0.22, 1, 0.36, 1)',
+				willChange: 'transform'
 			}}
-			className={cn(
-				'group pointer-events-auto absolute -translate-1/2 rounded-2xl border border-white/90 bg-white/95 p-2.5 pb-3 select-none',
-				'shadow-[0_14px_34px_-10px_rgba(0,0,0,0.2),0_2px_8px_rgba(0,0,0,0.06)] transition-shadow duration-300',
-				isDragging
-					? 'cursor-grabbing shadow-[0_26px_54px_-12px_rgba(0,0,0,0.32)]'
-					: 'cursor-grab hover:shadow-[0_22px_44px_-10px_rgba(0,0,0,0.26)]'
-			)}>
-			{/* Photo frame */}
-			<div className='relative aspect-4/3 w-full overflow-hidden rounded-xl bg-black/5'>
-				<img
-					src={item.url}
-					alt={item.description || 'picture'}
-					loading='lazy'
-					draggable={false}
-					className='h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]'
-				/>
+			className='group pointer-events-auto absolute cursor-grab touch-none select-none'>
+			<motion.div
+				ref={innerRef}
+				initial={{ opacity: 0 }}
+				animate={{ opacity: 1 }}
+				transition={{ duration: 0.35, delay: Math.min((index % SCATTER_MOUNT_BATCH) * 0.035, 0.35), ease: 'easeOut' }}
+				style={{ transform: `rotate(${layout.rotation}deg)`, transition: 'transform 0.25s ease-out, box-shadow 0.3s' }}
+				className={cn(
+					'relative rounded-2xl border border-white/90 bg-white/95 p-2.5 pb-3',
+					'shadow-[0_14px_34px_-10px_rgba(0,0,0,0.2),0_2px_8px_rgba(0,0,0,0.06)]',
+					'group-hover:shadow-[0_22px_44px_-10px_rgba(0,0,0,0.26)]'
+				)}>
+				{/* Photo frame */}
+				<div className='relative aspect-4/3 w-full overflow-hidden rounded-xl bg-black/5'>
+					<SafeImage
+						src={item.url}
+						alt={item.description || 'picture'}
+						className='pointer-events-none h-full w-full object-cover'
+					/>
 
-				{/* Multi-image badge */}
-				{item.groupCount > 1 && (
-					<div className='pointer-events-none absolute top-2 left-2 flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-md'>
-						<Layers className='h-2.5 w-2.5' />
-						<span>
-							{item.groupPosition}/{item.groupCount}
-						</span>
-					</div>
+					{/* Multi-image badge */}
+					{item.groupCount > 1 && (
+						<div className='pointer-events-none absolute top-2 left-2 flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-md'>
+							<Layers className='h-2.5 w-2.5' />
+							<span>
+								{item.groupPosition}/{item.groupCount}
+							</span>
+						</div>
+					)}
+				</div>
+
+				{/* Polaroid bottom chin */}
+				<div className='mt-2.5 px-1'>
+					<p className='truncate text-xs font-medium text-neutral-700'>
+						{item.description || formatShortDate(item.uploadedAt) || '生活碎片'}
+					</p>
+					{item.description && item.uploadedAt && (
+						<p className='mt-0.5 text-[10px] text-neutral-400 tabular-nums'>{formatShortDate(item.uploadedAt)}</p>
+					)}
+				</div>
+
+				{/* Edit mode delete button */}
+				{isEditMode && onDeleteSingle && (
+					<button
+						type='button'
+						onPointerDown={e => e.stopPropagation()}
+						onPointerUp={e => e.stopPropagation()}
+						onClick={e => {
+							e.stopPropagation()
+							onDeleteSingle(item.pictureId, item.imageIndex)
+						}}
+						className='absolute -top-2 -right-2 z-20 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-white shadow-md transition-transform hover:scale-110 hover:bg-red-600'
+						title='删除图片'>
+						<X className='h-3.5 w-3.5' />
+					</button>
 				)}
-			</div>
-
-			{/* Polaroid bottom chin */}
-			<div className='mt-2.5 px-1'>
-				<p className='truncate text-xs font-medium text-neutral-700'>
-					{item.description || formatShortDate(item.uploadedAt) || '生活碎片'}
-				</p>
-				{item.description && item.uploadedAt && (
-					<p className='mt-0.5 text-[10px] text-neutral-400 tabular-nums'>{formatShortDate(item.uploadedAt)}</p>
-				)}
-			</div>
-
-			{/* Edit mode delete button */}
-			{isEditMode && onDeleteSingle && (
-				<button
-					type='button'
-					onPointerDown={e => e.stopPropagation()}
-					onPointerUp={e => e.stopPropagation()}
-					onClick={e => {
-						e.stopPropagation()
-						onDeleteSingle(item.pictureId, item.imageIndex)
-					}}
-					className='absolute -top-2 -right-2 z-20 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-white shadow-md transition-transform hover:scale-110 hover:bg-red-600'
-					title='删除图片'>
-					<X className='h-3.5 w-3.5' />
-				</button>
-			)}
-		</motion.div>
+			</motion.div>
+		</div>
 	)
 }
 
@@ -294,8 +350,37 @@ export const RandomLayout = ({ items, isEditMode = false, onOpenIndex, onDeleteS
 	const [viewport, setViewport] = useState({ width: 0, height: 0 })
 	const [seedOffset, setSeedOffset] = useState(0)
 	const [resetToken, setResetToken] = useState(0)
-	const [zOrder, setZOrder] = useState<Record<string, number>>({})
+	const [pageOffset, setPageOffset] = useState(0)
+	const [mountedCount, setMountedCount] = useState(SCATTER_MOUNT_BATCH)
 	const topZRef = useRef(20)
+
+	// 当前批次（轮换窗口）：items 变化时回到第一批
+	const pageItems = useMemo(() => {
+		if (items.length <= SCATTER_PAGE_SIZE) return items.map((item, index) => ({ item, index }))
+		const start = pageOffset % items.length
+		return Array.from({ length: SCATTER_PAGE_SIZE }, (_, i) => {
+			const index = (start + i) % items.length
+			return { item: items[index], index }
+		})
+	}, [items, pageOffset])
+
+	useEffect(() => {
+		setPageOffset(0)
+	}, [items])
+
+	// 分批入场：先挂一批，间隔追加，直到本批全挂完
+	useEffect(() => {
+		setMountedCount(SCATTER_MOUNT_BATCH)
+		if (pageItems.length <= SCATTER_MOUNT_BATCH) return
+		const timer = window.setInterval(() => {
+			setMountedCount(prev => {
+				const next = prev + SCATTER_MOUNT_BATCH
+				if (next >= pageItems.length) window.clearInterval(timer)
+				return Math.min(next, pageItems.length)
+			})
+		}, SCATTER_MOUNT_INTERVAL_MS)
+		return () => window.clearInterval(timer)
+	}, [pageItems, seedOffset])
 
 	useEffect(() => {
 		const updateViewport = () => {
@@ -311,14 +396,14 @@ export const RandomLayout = ({ items, isEditMode = false, onOpenIndex, onDeleteS
 	}, [])
 
 	const layouts = useMemo(
-		() => computeSpreadLayouts(items, viewport.width, viewport.height, seedOffset),
-		[items, viewport.width, viewport.height, seedOffset]
+		() => computeSpreadLayouts(pageItems.map(p => p.item), viewport.width, viewport.height, seedOffset),
+		[pageItems, viewport.width, viewport.height, seedOffset]
 	)
 
-	const handleBringToFront = (key: string) => {
+	// 置顶只递增计数器并返回 zIndex，卡片直接写 DOM，不重渲染整表
+	const handleBringToFront = () => {
 		topZRef.current += 1
-		const nextZ = topZRef.current
-		setZOrder(prev => ({ ...prev, [key]: nextZ }))
+		return topZRef.current
 	}
 
 	const handleShuffle = () => {
@@ -343,23 +428,23 @@ export const RandomLayout = ({ items, isEditMode = false, onOpenIndex, onDeleteS
 		<>
 			{/* Full-screen interactive desk canvas */}
 			<div ref={containerRef} className='fixed inset-0 z-10 overflow-hidden'>
-				{items.map((item, index) => {
+				{pageItems.slice(0, mountedCount).map(({ item, index }, pageIndex) => {
 					const key = `${item.pictureId}-${item.imageIndex}-${item.url}`
-					const layout = layouts[index]
+					const layout = layouts[pageIndex]
 					if (!layout) return null
 
 					return (
 						<PolaroidCard
 							key={key}
 							item={item}
-							index={index}
+							index={pageIndex}
 							layout={layout}
-							zIndex={zOrder[key] ?? index + 1}
+							zIndex={pageIndex + 1}
 							resetToken={resetToken}
 							constraintsRef={containerRef}
 							isEditMode={isEditMode}
 							isCompact={isCompact}
-							onBringToFront={() => handleBringToFront(key)}
+							onBringToFront={handleBringToFront}
 							onOpen={() => onOpenIndex(index)}
 							onDeleteSingle={onDeleteSingle}
 						/>
@@ -388,6 +473,20 @@ export const RandomLayout = ({ items, isEditMode = false, onOpenIndex, onDeleteS
 					<RotateCcw className='h-3.5 w-3.5' />
 					<span>复位</span>
 				</button>
+				{items.length > SCATTER_PAGE_SIZE && (
+					<>
+						<span className='bg-border h-3.5 w-px' />
+						<button
+							type='button'
+							onClick={() => setPageOffset(prev => prev + SCATTER_PAGE_SIZE)}
+							className='text-primary hover:bg-brand/15 flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors'>
+							<Layers className='h-3.5 w-3.5' />
+							<span className='tabular-nums'>
+								换一批 {Math.min(pageOffset + SCATTER_PAGE_SIZE, items.length)}/{items.length}
+							</span>
+						</button>
+					</>
+				)}
 				<span className='bg-border hidden h-3.5 w-px sm:inline-block' />
 				<span className='text-secondary hidden pr-2.5 pl-1 text-[11px] sm:inline-block'>拖动摆拍 · 点击查看大图</span>
 			</motion.div>
