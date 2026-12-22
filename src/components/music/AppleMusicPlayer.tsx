@@ -139,6 +139,9 @@ export default function AppleMusicPlayer({
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState<"all" | "one" | "off">("all");
   const [volume, setVolume] = useState(1);
+  /* 音量拖拽中的最新值：拖动时只写 audio.volume，松手才 setVolume，
+   * 避免每次 pointermove 重渲染整个播放器（歌词/列表）拖慢滑块 */
+  const volumeDragRef = useRef<number | null>(null);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
 
@@ -830,7 +833,13 @@ export default function AppleMusicPlayer({
                 const eng = getEngine();
                 if (eng?.audio) {
                   eng.audio.volume = r;
-                  setVolume(r);
+                  volumeDragRef.current = r;
+                }
+              }}
+              onSeekEnd={() => {
+                if (volumeDragRef.current !== null) {
+                  setVolume(volumeDragRef.current);
+                  volumeDragRef.current = null;
                 }
               }}
             />
