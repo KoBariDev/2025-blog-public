@@ -64,8 +64,13 @@ export interface MusicEngine {
 }
 
 interface MusicStore {
+	/** 当前播放队列（引擎 playlist） */
 	list: AppleMusicSong[]
+	/** 浏览中的歌单列表：切歌单只换这里，不打断播放；点歌后才成为播放队列 */
+	browseList: AppleMusicSong[]
+	browsePlaylistId: string
 	counts: Record<string, number>
+	/** 当前播放队列所属歌单 id */
 	playlistId: string
 	current: number
 	playing: boolean
@@ -79,6 +84,8 @@ interface MusicStore {
 
 export const useMusicStore = create<MusicStore>(() => ({
 	list: [],
+	browseList: [],
+	browsePlaylistId: DEFAULT_PLAYLIST_ID,
 	counts: {},
 	playlistId: DEFAULT_PLAYLIST_ID,
 	current: 0,
@@ -229,6 +236,7 @@ function setPlaylist(songs: AppleMusicSong[], id: string, startIndex = 0, autoPl
 	const samePlaying = engine.activePlaylistId === id && cur && !engine.audio.paused && songs[startIndex] && songKey(songs[startIndex]) === songKey(cur)
 	engine.playlist = songs
 	engine.activePlaylistId = id
+	useMusicStore.setState({ browseList: songs, browsePlaylistId: id })
 	engine.currentIndex = Math.min(Math.max(startIndex, 0), Math.max(songs.length - 1, 0))
 	if (songs.length > 0 && !samePlaying) engine.loadSong(engine.currentIndex, autoPlay)
 	syncStore()
@@ -292,7 +300,10 @@ async function refreshPlaylist(id: string) {
 		const changed = fresh.length !== old.length || fresh.some((s, i) => songKey(s) !== songKey(old[i]) || s.url !== old[i].url)
 		if (!changed) return
 		cache[id] = fresh
-		useMusicStore.setState(s => ({ counts: { ...s.counts, [id]: fresh.length } }))
+		useMusicStore.setState(s => ({
+			counts: { ...s.counts, [id]: fresh.length },
+			...(s.browsePlaylistId === id ? { browseList: fresh } : {})
+		}))
 		if (engine.activePlaylistId === id) {
 			const cur = engine.playlist[engine.currentIndex]
 			const idx = cur ? fresh.findIndex(s => songKey(s) === songKey(cur)) : -1
@@ -327,29 +338,42 @@ async function fetchPlaylistSongs(id: string): Promise<AppleMusicSong[]> {
 	return merged
 }
 
-export async function loadPlaylist(id: string, autoPlayFirst = false) {
+/** 切换浏览歌单：只换列表展示，不切歌、不自动播放，正在播放的继续播 */
+export async function browsePlaylist(id: string) {
 	initMusicEngine()
+	useMusicStore.setState({ browsePlaylistId: id })
 	const cached = cache[id]
 	if (cached) {
-		setPlaylist(cached, id, 0, autoPlayFirst)
+		useMusicStore.setState({ browseList: cached })
 		void refreshPlaylist(id)
 		return
 	}
 	try {
 		const songs = await fetchPlaylistSongs(id)
 		cache[id] = songs
-		useMusicStore.setState(s => ({ counts: { ...s.counts, [id]: songs.length } }))
-		setPlaylist(songs, id, 0, autoPlayFirst)
+		useMusicStore.setState(s => ({
+			counts: { ...s.counts, [id]: songs.length },
+			...(s.browsePlaylistId === id ? { browseList: songs } : {})
+		}))
 	} catch {
-		/* API 不可用时保持当前列表 */
+		/* API 不可用时保持当前浏览列表 */
 	}
 }
 
+/** 点击浏览列表里的具体歌曲：该歌单成为播放队列并播放这首 */
+export function playBrowseSong(index: number) {
+	initMusicEngine()
+	const { browseList, browsePlaylistId } = useMusicStore.getState()
+	if (!browseList[index]) return
+	setPlaylist(browseList, browsePlaylistId, index, true)
+}
+
+/** 全网搜索：结果只进浏览列表，点歌才播放 */
 export async function apiSearch(query: string) {
 	initMusicEngine()
 	try {
 		const songs = await fetchSongs('search', query)
-		if (songs.length > 0) setPlaylist(songs, 'search', 0, true)
+		if (songs.length > 0) useMusicStore.setState({ browseList: songs, browsePlaylistId: 'search' })
 	} catch {
 		/* ignore */
 	}

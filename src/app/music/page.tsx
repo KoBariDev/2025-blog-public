@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { matchesSongQuery } from '@/components/music/lrc'
-import { getPlaylists, apiSearch, getMusicEngine, initMusicEngine, loadPlaylist, useMusicStore } from '@/stores/music-store'
+import { getPlaylists, apiSearch, browsePlaylist, playBrowseSong, getMusicEngine, initMusicEngine, useMusicStore } from '@/stores/music-store'
 import '@/components/music/music.css'
 
 const AppleMusicPlayer = dynamic(() => import('@/components/music/AppleMusicPlayer'), { ssr: false })
@@ -30,6 +30,8 @@ function parseLrc(raw: string): LyricLine[] {
  */
 export default function MusicPage() {
 	const list = useMusicStore(s => s.list)
+	const browseList = useMusicStore(s => s.browseList)
+	const browsePlaylistId = useMusicStore(s => s.browsePlaylistId)
 	const counts = useMusicStore(s => s.counts)
 	const playlistId = useMusicStore(s => s.playlistId)
 	const current = useMusicStore(s => s.current)
@@ -94,9 +96,12 @@ export default function MusicPage() {
 	}, [activeLyric])
 
 	const filtered = useMemo(
-		() => list.map((song, i) => ({ song, i })).filter(({ song }) => matchesSongQuery(song, search)),
-		[list, search]
+		() => browseList.map((song, i) => ({ song, i })).filter(({ song }) => matchesSongQuery(song, search)),
+		[browseList, search]
 	)
+	// 浏览的正是播放队列时才有「当前歌曲」高亮/定位
+	const browsingQueue = browsePlaylistId === playlistId
+	const isCurrent = (i: number) => browsingQueue && i === current
 	const eng = () => getMusicEngine()
 	const progress = duration > 0 ? (time / duration) * 100 : 0
 
@@ -171,11 +176,11 @@ export default function MusicPage() {
 									<div className='hide-scrollbar h-[8.25rem] overflow-y-auto [overscroll-behavior-y:contain]'>
 										<ul className='grid grid-cols-2 gap-1.5 p-2'>
 											{getPlaylists().map(pl => {
-												const active = playlistId === pl.id
+												const active = browsePlaylistId === pl.id
 												return (
 													<li
 														key={pl.id}
-														onClick={() => void loadPlaylist(pl.id, true)}
+														onClick={() => { void browsePlaylist(pl.id); setTab('playlist') }}
 														className={`group flex cursor-pointer items-center gap-1.5 music-item rounded-xl p-2 transition-all ${active ? 'border-0' : 'hover:border-neu-border/50 border border-transparent hover:bg-black/5'}`}
 														style={active ? { backgroundColor: 'color-mix(in srgb, var(--color-brand) 15%, transparent)' } : undefined}>
 														<svg
@@ -311,16 +316,16 @@ export default function MusicPage() {
 														{filtered.map(({ song, i }) => (
 															<li
 																key={`${song.url}-${i}`}
-																data-current={i === current || undefined}
-																onClick={() => eng()?.loadSong(i, true)}
-																className={`group flex cursor-pointer items-center gap-3 music-item rounded-2xl border p-3 transition-all hover:bg-black/5 ${i === current ? 'border-neu-border bg-black/5' : 'border-transparent'}`}>
+																data-current={isCurrent(i) || undefined}
+																onClick={() => playBrowseSong(i)}
+																className={`group flex cursor-pointer items-center gap-3 music-item rounded-2xl border p-3 transition-all hover:bg-black/5 ${isCurrent(i) ? 'border-neu-border bg-black/5' : 'border-transparent'}`}>
 																<span className='text-neu-text-muted w-6 text-center font-mono text-sm font-bold'>{String(i + 1).padStart(2, '0')}</span>
 																<div className='border-neu-border/50 relative h-12 w-12 shrink-0 music-item overflow-hidden rounded-lg border'>
 																	{song.cover && (
 																		// eslint-disable-next-line @next/next/no-img-element
 																		<img src={song.cover} className='h-full w-full object-cover transition-transform duration-700 group-hover:scale-110' alt='cover' loading='lazy' />
 																	)}
-																	{i === current && playing && (
+																	{isCurrent(i) && playing && (
 																		<div className='absolute inset-0 flex items-center justify-center bg-black/10'>
 																			<div className='flex h-4 w-1.5 items-end justify-center gap-0.5'>
 																				<div className='h-2 w-0.5 animate-pulse bg-white' />
@@ -434,12 +439,15 @@ export default function MusicPage() {
 
 			{fullscreen && (
 				<AppleMusicPlayer
-					list={list}
+					list={browseList}
+					browsePlaylistId={browsePlaylistId}
+					queuePlaylistId={playlistId}
+					onPlayBrowseSong={playBrowseSong}
 					playlists={getPlaylists()}
 					playlistCounts={counts}
 					playlistSongs={{}}
 					onClose={() => setFullscreen(false)}
-					onSelectPlaylist={id => void loadPlaylist(id, true)}
+					onSelectPlaylist={id => void browsePlaylist(id)}
 					onApiSearch={q => void apiSearch(q)}
 				/>
 			)}

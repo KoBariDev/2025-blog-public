@@ -52,7 +52,11 @@ interface MusicEngine {
 }
 
 interface AppleMusicPlayerProps {
+  /** 浏览中的歌单列表（切歌单只换它，不打断播放） */
   list: AppleMusicSong[];
+  browsePlaylistId?: string;
+  queuePlaylistId?: string;
+  onPlayBrowseSong?: (index: number) => void;
   playlists: AppleMusicPlaylist[];
   playlistCounts: Record<string, number>;
   playlistSongs: Record<string, AppleMusicSong[]>;
@@ -87,6 +91,9 @@ const SCALE_SPRING = { mass: 1, damping: 14, stiffness: 110, soft: false };
 /* 已唱行两段式：先变暗滑到上方，停顿这么久之后再渐渐淡出 */
 const LYRIC_FADE_HOLD_MS = 600;
 
+/* 移动端歌词视图：无操作这么久后自动隐藏下方播放控制（参考 Apple Music 歌词页） */
+const CONTROLS_HIDE_MS = 4000;
+
 /* Apple 歌词按钮的字形（来自 music.apple.com 的 lyrics-button） */
 const LYRIC_GLYPH_PATH =
   "M17.347 62.821c1.254 0 2.21-.572 3.705-1.933L31.78 51.26h18.443C58.943 51.26 64 46.13 64 37.504V14.956C64 6.33 58.944 1.179 50.223 1.179H13.777C5.057 1.179 0 6.322 0 14.956v22.548C0 46.137 5.27 51.26 13.456 51.26h.994v8.327c0 1.97 1.095 3.235 2.897 3.235zm-.108-39.64c0-3.71 2.79-6.37 6.53-6.37 4.18 0 6.89 3.383 6.89 7.694 0 7.102-5.871 11.086-9.19 11.086-.917 0-1.596-.593-1.596-1.43 0-.742.387-1.242 1.403-1.474 2.4-.587 4.629-2.31 5.53-4.606h-.407c-.823.983-2.108 1.318-3.512 1.318-3.417 0-5.648-2.669-5.648-6.217zm16.387 0c0-3.71 2.77-6.37 6.508-6.37 4.18 0 6.912 3.383 6.912 7.694 0 7.102-5.871 11.086-9.179 11.086-.928 0-1.617-.593-1.617-1.43 0-.742.39-1.242 1.392-1.474 2.436-.587 4.654-2.31 5.551-4.606h-.407c-.823.983-2.108 1.318-3.523 1.318-3.405 0-5.637-2.669-5.637-6.217z";
@@ -108,6 +115,9 @@ function formatTime(sec: number): string {
 
 export default function AppleMusicPlayer({
   list,
+  browsePlaylistId,
+  queuePlaylistId,
+  onPlayBrowseSong,
   playlists,
   onClose,
   onSelectPlaylist,
@@ -136,6 +146,8 @@ export default function AppleMusicPlayer({
   });
   const [songs, setSongs] = useState<AppleMusicSong[]>(list);
   const [playlistId, setPlaylistId] = useState("all");
+  // 浏览列表变化（切歌单/搜索/后台刷新）只换展示，不动播放
+  useEffect(() => { setSongs(list); }, [list]);
   const [playing, setPlaying] = useState(false);
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState<"all" | "one" | "off">("all");
@@ -149,6 +161,79 @@ export default function AppleMusicPlayer({
   const [queueOpen, setQueueOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [showLyrics, setShowLyrics] = useState(true);
+
+  /* 移动端歌词视图控制区自动隐藏：播放中无操作 CONTROLS_HIDE_MS 后淡出，
+   * 轻点屏幕唤回；播放/列表视图与桌面端不隐藏，暂停时保持可见 */
+  /* 首帧就按真实视口初始化：否则 LyricPlayer 先以桌面 alignPosition=0.4 布局，
+   * 而 amll 的 setAlignPosition 只存值不重排，要等下一句歌词才生效，看起来像没改 */
+  const [isMobileViewport, setIsMobileViewport] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches,
+  );
+  const [controlsVisible, setControlsVisible] = useState(true);
+  const hideTimerRef = useRef<number | null>(null);
+  const tapRef = useRef<{ x: number; y: number; t: number; wasHidden: boolean } | null>(null);
+  const suppressClickRef = useRef(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobileViewport(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  const autoHideControls = isMobileViewport && showLyrics && !queueOpen;
+  const controlsHidden = autoHideControls && !controlsVisible;
+
+  const scheduleHideControls = useCallback(() => {
+    if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = window.setTimeout(() => {
+      hideTimerRef.current = null;
+      /* 正在拖进度条时不隐藏，延后重试 */
+      if (draggingRef.current) {
+        scheduleHideControls();
+        return;
+      }
+      setControlsVisible(false);
+    }, CONTROLS_HIDE_MS);
+  }, []);
+
+  /* 显示控制区并重新计时（任何操作都调用） */
+  const pokeControls = useCallback(() => {
+    setControlsVisible(true);
+    if (autoHideControls && playing) scheduleHideControls();
+  }, [autoHideControls, playing, scheduleHideControls]);
+
+  useEffect(() => {
+    if (!autoHideControls || !playing) {
+      if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+      setControlsVisible(true);
+      return;
+    }
+    scheduleHideControls();
+    return () => {
+      if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    };
+  }, [autoHideControls, playing, scheduleHideControls]);
+
+  /* alignPosition/容器高度变化（视口切换、控制区隐藏/唤回）后强制重排歌词，
+   * setAlignPosition 本身不触发布局，不重排当前句会停在旧位置 */
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      lyricPlayerRef.current?.lyricPlayer?.calcLayout();
+    }, 60);
+    return () => window.clearTimeout(t);
+  }, [isMobileViewport, controlsHidden, showLyrics, queueOpen]);
+
+  /* 切歌单：只浏览不切歌，同时自动打开列表视图让用户立刻看到该歌单歌曲 */
+  const handleSelectPlaylist = useCallback((id: string) => {
+    if (!queueOpen) lyricsBeforeQueueRef.current = showLyrics;
+    setShowLyrics(false);
+    setQueueOpen(true);
+    onSelectPlaylist?.(id);
+  }, [onSelectPlaylist, queueOpen, showLyrics]);
 
   const loadLyricsFor = useCallback(async (current: AppleMusicSong) => {
     lyricReqRef.current?.abort();
@@ -201,7 +286,7 @@ export default function AppleMusicPlayer({
   useEffect(() => {
     const eng = getEngine();
     if (eng) {
-      setSongs(eng.playlist.length > 0 ? eng.playlist : list);
+      setSongs(list);
       setPlaylistId(eng.activePlaylistId ?? "all");
       setVolume(eng.audio.volume);
       syncSong(eng);
@@ -311,17 +396,11 @@ export default function AppleMusicPlayer({
     };
     const onPlaylistChange = () => {
       const eng = getEngine();
-      if (eng) {
-        setSongs([...eng.playlist]);
-        syncSong(eng);
-      }
+      if (eng) syncSong(eng);
     };
     const onControlChange = () => {
       const eng = getEngine();
-      if (eng) {
-        syncSong(eng);
-        setSongs([...eng.playlist]);
-      }
+      if (eng) syncSong(eng);
     };
     window.addEventListener("ryuchan:music:songchange", onSongChange);
     window.addEventListener("ryuchan:music:playchange", onPlayChange);
@@ -380,16 +459,18 @@ export default function AppleMusicPlayer({
   }, []);
 
   const selectSong = useCallback((idx: number) => {
-    getEngine()?.loadSong(idx, true);
-  }, []);
+    if (onPlayBrowseSong) onPlayBrowseSong(idx);
+    else getEngine()?.loadSong(idx, true);
+  }, [onPlayBrowseSong]);
 
   const reorderPlaylist = useCallback((fromIndex: number, toIndex: number) => {
     const eng = getEngine();
     if (!eng || fromIndex === toIndex) return;
+    if (browsePlaylistId !== queuePlaylistId) return;
     eng.reorderPlaylist(fromIndex, toIndex);
     setSongs([...eng.playlist]);
     setIndex(eng.currentIndex);
-  }, []);
+  }, [browsePlaylistId, queuePlaylistId]);
 
   const toggleShuffle = useCallback(() => {
     const eng = getEngine();
@@ -424,7 +505,7 @@ export default function AppleMusicPlayer({
   const progress = duration > 0 ? time / duration : 0;
   const fallbackDuration = duration > 0 ? duration : (durationMsOf(song) / 1000);
   const displayDuration = fallbackDuration > 0 ? fallbackDuration : 0;
-  const playlistName = playlists.find((playlist) => playlist.id === playlistId)?.name
+  const playlistName = playlists.find((playlist) => playlist.id === (browsePlaylistId ?? playlistId))?.name
     ?? playlists.find((playlist) => playlist.id === "all")?.name
     ?? "全部音乐";
 
@@ -436,10 +517,53 @@ export default function AppleMusicPlayer({
     setShowLyrics(lyricsBeforeQueueRef.current);
   }, []);
 
+  /* 控制区隐藏时轻点屏幕/歌词区唤回；滑动歌词不唤回，
+   * 唤回的那次点击不触发歌词行跳转。控制区可见时任何按下都重新计时 */
+  const handleRootPointerDown = useCallback(
+    (e: React.PointerEvent) => {
+      const onCloseBtn = (e.target as Element).closest?.(".am-close-btn");
+      tapRef.current = {
+        x: e.clientX,
+        y: e.clientY,
+        t: performance.now(),
+        wasHidden: controlsHidden && !onCloseBtn,
+      };
+      if (!controlsHidden) pokeControls();
+    },
+    [controlsHidden, pokeControls],
+  );
+
+  const handleRootPointerUp = useCallback(
+    (e: React.PointerEvent) => {
+      const tap = tapRef.current;
+      tapRef.current = null;
+      if (!tap?.wasHidden) return;
+      const moved = Math.hypot(e.clientX - tap.x, e.clientY - tap.y);
+      if (moved < 10 && performance.now() - tap.t < 400) {
+        suppressClickRef.current = true;
+        pokeControls();
+      }
+    },
+    [pokeControls],
+  );
+
+  const handleRootClickCapture = useCallback((e: React.MouseEvent) => {
+    if (!suppressClickRef.current) return;
+    suppressClickRef.current = false;
+    e.preventDefault();
+    e.stopPropagation();
+  }, []);
+
   return createPortal(
     <div
       ref={rootRef}
-      className="am-player-root fixed inset-0 z-[999] flex min-h-[100dvh] flex-col overflow-hidden bg-black"
+      onPointerDownCapture={handleRootPointerDown}
+      onPointerUpCapture={handleRootPointerUp}
+      onClickCapture={handleRootClickCapture}
+      className={cn(
+        "am-player-root fixed inset-0 z-[999] flex min-h-[100dvh] flex-col overflow-hidden bg-black",
+        controlsHidden && "am-controls-hidden",
+      )}
     >
       {/* ====== 背景层：Apple「转盘」流体画布 ====== */}
       <div className="dt-platter pointer-events-none absolute inset-0">
@@ -465,7 +589,7 @@ export default function AppleMusicPlayer({
       >
         <CloseIcon className="h-[18px] w-[18px]" />
       </button>
-      <div className="am-view-toggle absolute bottom-[calc(12px+env(safe-area-inset-bottom))] left-1/2 z-20 flex -translate-x-1/2 items-center gap-6 md:bottom-5 md:left-auto md:right-5 md:translate-x-0 md:gap-2 lg:bottom-5 lg:right-5">
+      <div inert={controlsHidden} className="am-view-toggle absolute bottom-[calc(12px+env(safe-area-inset-bottom))] left-1/2 z-20 flex -translate-x-1/2 items-center gap-6 md:bottom-5 md:left-auto md:right-5 md:translate-x-0 md:gap-2 lg:bottom-5 lg:right-5">
         <button
           type="button"
           data-testid="lyrics-button"
@@ -623,7 +747,7 @@ export default function AppleMusicPlayer({
           </div>
 
           {/* 进度条（独立一行） + 时长信息（进度条下方一行，两端对齐） */}
-          <div className="am-scrubber w-full">
+          <div inert={controlsHidden} className="am-scrubber w-full">
             <ProgressBar
               value={progress}
               onSeekStart={() => {
@@ -654,7 +778,7 @@ export default function AppleMusicPlayer({
           </div>
 
           {/* 控制按钮 */}
-          <div className="am-transport flex items-center gap-5 md:gap-6">
+          <div inert={controlsHidden} className="am-transport flex items-center gap-5 md:gap-6">
             <button
               type="button"
               onClick={toggleShuffle}
@@ -744,7 +868,7 @@ export default function AppleMusicPlayer({
           <section className="am-queue-col">
             <UpNextPanel
               songs={songs}
-              currentIndex={index}
+              currentIndex={browsePlaylistId === queuePlaylistId ? index : -1}
               search={search}
               onSearchChange={setSearch}
               onSelectSong={selectSong}
@@ -752,8 +876,8 @@ export default function AppleMusicPlayer({
               onClose={restoreLyricsAfterQueue}
               playlistName={playlistName}
               playlists={playlists}
-              activePlaylistId={playlistId}
-              onSelectPlaylist={onSelectPlaylist}
+              activePlaylistId={browsePlaylistId ?? playlistId}
+              onSelectPlaylist={handleSelectPlaylist}
               onApiSearch={onApiSearch}
               className="am-queue-panel h-full w-full"
             />
@@ -765,7 +889,12 @@ export default function AppleMusicPlayer({
               ref={lyricPlayerRef}
               lyricLines={lyricLines ?? undefined}
               playing={playing}
-              alignPosition={0.4}
+              /* 移动端当前句顶边对齐、紧跟封面行下方（参考 Apple Music 歌词页）：
+               * 默认 center 锚点下，长句（原文+译文折行）高度大，中心贴近容器顶部时
+               * 首行会被容器上沿/渐隐蒙版切掉；top 锚点与句高无关，长短句都不遮挡，
+               * 上方也不留大片空白。桌面保持 center + 0.4 */
+              alignAnchor={isMobileViewport ? "top" : "center"}
+              alignPosition={isMobileViewport ? 0.02 : 0.4}
               wordFadeWidth={0.6}
               enableSpring
               enableBlur
