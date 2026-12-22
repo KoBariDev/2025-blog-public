@@ -188,13 +188,13 @@ export default function Page() {
 	}
 
 	const chipClass = (active: boolean) =>
-		`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs transition-all ${active ? 'border-brand bg-brand text-white shadow-xs' : 'border-border bg-card text-secondary hover:text-primary backdrop-blur-md'}`
+		`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs whitespace-nowrap transition-all sm:px-3.5 ${active ? 'border-brand bg-brand text-white shadow-xs' : 'border-border bg-card text-secondary hover:text-primary backdrop-blur-md'}`
 
 	const albumHeader = (
-		<div className='pointer-events-auto order-3 flex w-full flex-wrap items-center justify-center gap-2 lg:order-none lg:w-auto lg:justify-self-center'>
+		<div className='pointer-events-auto order-3 mx-auto flex w-fit max-w-full flex-nowrap items-center justify-start gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:order-none lg:w-auto lg:justify-self-center lg:overflow-visible'>
 			{albums.map(album => (
 				<button key={album.id} type='button' onClick={() => setSelectedAlbumId(album.id)} className={chipClass(selectedAlbumId === album.id)}>
-					<Images className='h-3.5 w-3.5' />
+					<Images className='h-3.5 w-3.5 shrink-0' />
 					{album.name}
 				</button>
 			))}

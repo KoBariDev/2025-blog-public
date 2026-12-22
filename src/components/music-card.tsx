@@ -83,6 +83,25 @@ export default function MusicCard() {
 	// 音乐页本身已有完整播放器，不再叠加迷你卡
 	if (isMusicPage) return null
 
+	// 移动端非首页：大卡遮挡视线，收成左下角小圆形旋转封面，点进音乐页（播放不中断）
+	if (maxSM && !isHomePage) {
+		return (
+			<button
+				type='button'
+				onClick={() => router.push('/music')}
+				title='打开音乐页'
+				aria-label='打开音乐页'
+				className='border-border bg-card fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-50 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border shadow-lg backdrop-blur-md'>
+				{now?.cover ? (
+					// eslint-disable-next-line @next/next/no-img-element
+					<img src={now.cover} alt='' className={clsx('h-full w-full rounded-full object-cover', isPlaying && 'animate-[spin_8s_linear_infinite]')} />
+				) : (
+					<MusicSVG className='h-6 w-6' />
+				)}
+			</button>
+		)
+	}
+
 	const togglePlayPause = (e: React.MouseEvent) => {
 		e.stopPropagation()
 		initMusicEngine()
