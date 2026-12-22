@@ -486,7 +486,8 @@ export const RandomLayout = ({ items, isEditMode = false, onOpenIndex, onDeleteS
 				initial={{ opacity: 0, y: 16 }}
 				animate={{ opacity: 1, y: 0 }}
 				transition={{ duration: 0.3 }}
-				className='border-border bg-card fixed bottom-6 left-1/2 z-40 flex w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-full border px-2 py-1.5 shadow-lg backdrop-blur-md [scrollbar-width:none] sm:gap-1.5 [&::-webkit-scrollbar]:hidden'>
+				// sm–xl 右下角有 293px 宽音乐卡（距右 16px）：工具栏居中于其左侧剩余空间并限宽，避免右边被遮挡；xl 以上空间足够恢复全屏居中
+				className='border-border bg-card fixed bottom-6 left-1/2 z-40 flex w-max max-w-[calc(100vw-8rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-full border px-2 py-1.5 shadow-lg backdrop-blur-md [scrollbar-width:none] sm:left-[calc((100vw-19.3125rem)/2)] sm:max-w-[calc(100vw-20.3125rem)] sm:gap-1 xl:left-1/2 xl:max-w-[calc(100vw-1rem)] [&::-webkit-scrollbar]:hidden'>
 				<button
 					type='button'
 					onClick={handleShuffle}
@@ -531,8 +532,8 @@ export const RandomLayout = ({ items, isEditMode = false, onOpenIndex, onDeleteS
 						</span>
 					</button>
 				)}
-				<span className='bg-border hidden h-3.5 w-px sm:inline-block' />
-				<span className='text-secondary hidden pr-2.5 pl-1 text-[11px] whitespace-nowrap sm:inline-block'>拖动摆拍 · 点击查看大图</span>
+				<span className='bg-border hidden h-3.5 w-px xl:inline-block' />
+				<span className='text-secondary hidden pr-2.5 pl-1 text-[11px] whitespace-nowrap xl:inline-block'>拖动摆拍 · 点击查看大图</span>
 			</motion.div>
 		</>
 	)
