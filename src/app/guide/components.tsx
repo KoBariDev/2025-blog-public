@@ -20,7 +20,7 @@ export function CopySnippet({ code, label }: { code: string; label?: string }) {
 	}
 
 	return (
-		<div className='overflow-hidden rounded-2xl border border-black/8 bg-white/75 backdrop-blur-sm'>
+		<div className='overflow-hidden rounded-2xl border border-border bg-card backdrop-blur-sm'>
 			{label && (
 				<div className='text-secondary flex items-center justify-between border-b border-black/6 px-4 py-2 text-xs'>
 					<span className='font-mono'>{label}</span>
@@ -39,7 +39,7 @@ export function CopySnippet({ code, label }: { code: string; label?: string }) {
 						type='button'
 						onClick={handleCopy}
 						aria-label='复制代码'
-						className='text-secondary hover:text-primary absolute top-2.5 right-2.5 flex items-center gap-1 rounded-lg border border-black/8 bg-white/85 px-2 py-1 text-xs transition-colors hover:bg-white'>
+						className='text-secondary hover:text-primary absolute top-2.5 right-2.5 flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-xs transition-colors hover:bg-card hover:brightness-105'>
 						{copied ? <Check className='text-brand h-3.5 w-3.5' /> : <Copy className='h-3.5 w-3.5' />}
 						<span>{copied ? '已复制' : '复制'}</span>
 					</button>
@@ -70,7 +70,7 @@ export function CopyInline({ value }: { value: string }) {
 			type='button'
 			onClick={handleCopy}
 			title='点击复制'
-			className='group hover:border-brand/40 inline-flex items-center gap-1.5 rounded-lg border border-black/8 bg-white/80 px-2.5 py-1 font-mono text-xs transition-colors'>
+			className='group hover:border-brand/40 inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 font-mono text-xs transition-colors'>
 			<span className='text-primary'>{value}</span>
 			{copied ? (
 				<Check className='text-brand h-3 w-3 shrink-0' />
@@ -86,7 +86,7 @@ export function GuideImage({ src, alt, caption }: { src: string; alt: string; ca
 
 	return (
 		<>
-			<figure className='my-3 overflow-hidden rounded-2xl border border-black/8 bg-white/60'>
+			<figure className='my-3 overflow-hidden rounded-2xl border border-border bg-card'>
 				<button
 					type='button'
 					onClick={() => setOpen(true)}
@@ -126,7 +126,7 @@ export function AccordionItem({
 	const [open, setOpen] = useState(defaultOpen)
 
 	return (
-		<div className='overflow-hidden rounded-2xl border border-black/8 bg-white/60 transition-colors hover:bg-white/75'>
+		<div className='overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:bg-card hover:brightness-105'>
 			<button
 				type='button'
 				onClick={() => setOpen(prev => !prev)}

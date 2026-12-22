@@ -177,7 +177,7 @@ export function DeploySteps({ expandedIds, completed, onToggleExpand, onToggleCo
 					<strong className='text-primary'>OWNER</strong> 和 <strong className='text-primary'>APP_ID</strong> 两个必填变量即可（点击变量名可直接复制）：
 				</p>
 
-				<div className='overflow-hidden rounded-2xl border border-black/8 bg-white/70'>
+				<div className='overflow-hidden rounded-2xl border border-border bg-card'>
 					<div className='divide-y divide-black/6'>
 						{ENV_VARS.map(item => (
 							<div key={item.name} className='flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between'>
