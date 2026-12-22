@@ -4,8 +4,11 @@ import { useState } from 'react'
 import { motion } from 'motion/react'
 import { Layers, X } from 'lucide-react'
 import type { FlatPictureItem } from './picture-lightbox'
+import { SafeImage } from './safe-image'
+import { IncrementalSentinel, useIncremental } from './use-incremental'
 
 interface JustifiedViewProps {
+	resetKey: string
 	items: FlatPictureItem[]
 	isEditMode?: boolean
 	onOpenIndex: (flatIndex: number) => void
@@ -24,7 +27,7 @@ const formatShortDate = (uploadedAt?: string) => {
 
 const TARGET_ROW_HEIGHT = 240
 
-export function JustifiedView({ items, isEditMode = false, onOpenIndex, onDeleteSingle }: JustifiedViewProps) {
+export function JustifiedView({ resetKey, items, isEditMode = false, onOpenIndex, onDeleteSingle }: JustifiedViewProps) {
 	const [ratios, setRatios] = useState<Record<string, number>>({})
 
 	const handleImageLoad = (url: string, e: React.SyntheticEvent<HTMLImageElement>) => {
@@ -34,9 +37,12 @@ export function JustifiedView({ items, isEditMode = false, onOpenIndex, onDelete
 		setRatios(prev => (prev[url] === ratio ? prev : { ...prev, [url]: ratio }))
 	}
 
+	const { count: visibleCount, hasMore, sentinelRef } = useIncremental(items.length, resetKey)
+
 	return (
+		<>
 		<div className='flex flex-wrap gap-3'>
-			{items.map((item, idx) => {
+			{items.slice(0, visibleCount).map((item, idx) => {
 				const ratio = ratios[item.url] ?? 1.25
 				return (
 					<motion.div
@@ -50,11 +56,9 @@ export function JustifiedView({ items, isEditMode = false, onOpenIndex, onDelete
 							flexBasis: `${Math.round(ratio * TARGET_ROW_HEIGHT)}px`
 						}}
 						className='group border-border relative h-52 cursor-pointer overflow-hidden rounded-2xl border bg-black/5 shadow-xs transition-shadow duration-300 hover:shadow-xl sm:h-60'>
-						<img
+						<SafeImage
 							src={item.url}
 							alt={item.description || 'picture'}
-							loading='lazy'
-							draggable={false}
 							onLoad={e => handleImageLoad(item.url, e)}
 							className='h-full w-full object-cover transition-transform duration-500 ease-out select-none group-hover:scale-105'
 						/>
@@ -96,5 +100,7 @@ export function JustifiedView({ items, isEditMode = false, onOpenIndex, onDelete
 			{/* Prevent the last row from over-stretching */}
 			<div className='pointer-events-none h-0 flex-grow-[10]' aria-hidden='true' />
 		</div>
+		<IncrementalSentinel sentinelRef={sentinelRef} hasMore={hasMore} shown={visibleCount} total={items.length} />
+		</>
 	)
 }

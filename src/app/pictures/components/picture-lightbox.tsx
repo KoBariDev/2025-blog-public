@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Calendar, ChevronLeft, ChevronRight, Trash2, X } from 'lucide-react'
+import { Calendar, ChevronLeft, ChevronRight, ImageOff, Trash2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export interface FlatPictureItem {
@@ -40,6 +40,11 @@ const formatFullDate = (uploadedAt?: string) => {
 
 export function PictureLightbox({ items, activeIndex, isEditMode = false, onClose, onChangeIndex, onDeleteSingle }: PictureLightboxProps) {
 	const thumbStripRef = useRef<HTMLDivElement>(null)
+	const [mainFailed, setMainFailed] = useState(false)
+
+	useEffect(() => {
+		setMainFailed(false)
+	}, [activeIndex])
 	const isOpen = activeIndex !== null && items[activeIndex] !== undefined
 	const currentItem = isOpen ? items[activeIndex] : null
 
@@ -151,6 +156,12 @@ export function PictureLightbox({ items, activeIndex, isEditMode = false, onClos
 
 						{/* Image Stage */}
 						<div className='flex min-h-0 flex-1 items-center justify-center' onClick={e => e.stopPropagation()}>
+							{mainFailed ? (
+								<div className='flex flex-col items-center gap-2 rounded-2xl bg-white/10 px-10 py-16 text-white/60'>
+									<ImageOff className='h-8 w-8' />
+									<span className='text-sm'>图片加载失败</span>
+								</div>
+							) : (
 							<AnimatePresence mode='wait'>
 								<motion.img
 									key={currentItem.url}
@@ -162,8 +173,11 @@ export function PictureLightbox({ items, activeIndex, isEditMode = false, onClos
 									transition={{ duration: 0.22, ease: 'easeOut' }}
 									className='max-h-[68vh] max-w-full rounded-2xl object-contain shadow-2xl select-none lg:max-h-[76vh]'
 									draggable={false}
+									decoding='async'
+									onError={() => setMainFailed(true)}
 								/>
 							</AnimatePresence>
+							)}
 						</div>
 
 						{/* Side / Bottom Caption Panel */}
@@ -208,7 +222,10 @@ export function PictureLightbox({ items, activeIndex, isEditMode = false, onClos
 					{items.length > 1 && (
 						<div className='px-6 pt-1 pb-5' onClick={e => e.stopPropagation()}>
 							<div ref={thumbStripRef} className='scrollbar-none mx-auto flex max-w-3xl items-center gap-2 overflow-x-auto py-1'>
-								{items.map((item, idx) => {
+								{/* 缩略图窗口化：只渲染当前图附近 ±24 张，两侧用等宽占位撑滚动宽度 */}
+								{activeIndex > 24 && <div aria-hidden='true' className='shrink-0' style={{ width: (activeIndex - 24) * 56 - 8 }} />}
+								{items.slice(Math.max(0, activeIndex - 24), activeIndex + 25).map((item, offset) => {
+									const idx = Math.max(0, activeIndex - 24) + offset
 									const isActive = idx === activeIndex
 									return (
 										<button
@@ -220,10 +237,13 @@ export function PictureLightbox({ items, activeIndex, isEditMode = false, onClos
 												'h-12 w-12 shrink-0 overflow-hidden rounded-lg border-2 transition-all duration-200',
 												isActive ? 'scale-105 border-white opacity-100 shadow-lg' : 'border-transparent opacity-45 hover:opacity-80'
 											)}>
-											<img src={item.url} alt='' className='h-full w-full object-cover' loading='lazy' />
+											<img src={item.url} alt='' className='h-full w-full object-cover' loading='lazy' decoding='async' draggable={false} />
 										</button>
 									)
 								})}
+								{items.length - (activeIndex + 25) > 0 && (
+									<div aria-hidden='true' className='shrink-0' style={{ width: (items.length - activeIndex - 25) * 56 - 8 }} />
+								)}
 							</div>
 						</div>
 					)}
