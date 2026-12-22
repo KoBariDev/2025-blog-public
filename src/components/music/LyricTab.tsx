@@ -14,7 +14,7 @@ import { getMusicEngine } from '@/stores/music-store'
 const LYRIC_TAB_STYLE = {
 	'--amll-lp-color': 'var(--neu-text)',
 	'--amll-lp-font-size': 'clamp(19px, min(2.4vw, 4.2vh), 29px)',
-	'--amll-lp-hover-bg-color': 'var(--neu-hover)'
+	'--amll-lp-hover-bg-color': 'transparent'
 } as CSSProperties
 
 /**
