@@ -22,9 +22,10 @@ type CardLayout = {
 
 const OFFSET_STORAGE_PREFIX = 'picture-desk-offset-'
 
-/** 散落视图同时渲染上限：桌面/iPad 20 张、手机 15 张，再多就分批轮换，避免上百张可拖卡片一起挂载卡死 */
-const SCATTER_PAGE_SIZE_DESKTOP = 20
-const SCATTER_PAGE_SIZE_MOBILE = 15
+/** 散落视图每批张数：全平台默认 15 张，用户可在底部控制条选档位，选择记 localStorage */
+const SCATTER_PAGE_SIZE_OPTIONS = [10, 15, 20] as const
+const SCATTER_PAGE_SIZE_DEFAULT = 15
+const SCATTER_PAGE_SIZE_STORAGE_KEY = 'picture-scatter-page-size'
 /** 入场分批挂载：每批张数与间隔 */
 const SCATTER_MOUNT_BATCH = 5
 const SCATTER_MOUNT_INTERVAL_MS = 110
@@ -360,8 +361,27 @@ export const RandomLayout = ({ items, isEditMode = false, onOpenIndex, onDeleteS
 	const [resetToken, setResetToken] = useState(0)
 	const [pageOffset, setPageOffset] = useState(0)
 	const [mountedCount, setMountedCount] = useState(SCATTER_MOUNT_BATCH)
+	const [pageSize, setPageSize] = useState<number>(SCATTER_PAGE_SIZE_DEFAULT)
 	const topZRef = useRef(20)
-	const pageSize = viewport.width > 0 && viewport.width < 640 ? SCATTER_PAGE_SIZE_MOBILE : SCATTER_PAGE_SIZE_DESKTOP
+
+	// 恢复上次选的档位（非法值回默认）
+	useEffect(() => {
+		try {
+			const saved = Number(localStorage.getItem(SCATTER_PAGE_SIZE_STORAGE_KEY))
+			if ((SCATTER_PAGE_SIZE_OPTIONS as readonly number[]).includes(saved)) setPageSize(saved)
+		} catch {
+			// ignore storage errors
+		}
+	}, [])
+
+	const handlePageSizeChange = (size: number) => {
+		setPageSize(size)
+		try {
+			localStorage.setItem(SCATTER_PAGE_SIZE_STORAGE_KEY, String(size))
+		} catch {
+			// ignore storage errors
+		}
+	}
 
 	// 当前批次（轮换窗口）：items 变化时回到第一批
 	const pageItems = useMemo(() => {
@@ -482,22 +502,37 @@ export const RandomLayout = ({ items, isEditMode = false, onOpenIndex, onDeleteS
 					<RotateCcw className='h-3.5 w-3.5 shrink-0' />
 					<span>复位</span>
 				</button>
-				{items.length > pageSize && (
-					<>
-						<span className='bg-border h-3.5 w-px shrink-0' />
+				<span className='bg-border h-3.5 w-px shrink-0' />
+				{/* 档位紧挨「换一批」左侧：每批张数决定换一批的步长 */}
+				<div className='flex shrink-0 items-center gap-0.5' role='group' aria-label='每批张数'>
+					<span className='text-secondary pr-0.5 pl-1 text-[11px] whitespace-nowrap'>每批</span>
+					{SCATTER_PAGE_SIZE_OPTIONS.map(size => (
 						<button
+							key={size}
 							type='button'
-							onClick={() => setPageOffset(prev => prev + pageSize)}
-							className='text-primary hover:bg-brand/15 flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors sm:px-3.5'>
-							<Layers className='h-3.5 w-3.5 shrink-0' />
-							<span className='tabular-nums'>
-								换一批 {Math.min(pageOffset + pageSize, items.length)}/{items.length}
-							</span>
+							onClick={() => handlePageSizeChange(size)}
+							aria-pressed={pageSize === size}
+							className={cn(
+								'shrink-0 rounded-full px-2 py-1 text-xs whitespace-nowrap tabular-nums transition-colors',
+								pageSize === size ? 'bg-brand font-medium text-white' : 'text-secondary hover:text-primary hover:bg-brand/15'
+							)}>
+							{size}
 						</button>
-					</>
+					))}
+				</div>
+				{items.length > pageSize && (
+					<button
+						type='button'
+						onClick={() => setPageOffset(prev => prev + pageSize)}
+						className='text-primary hover:bg-brand/15 flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors sm:px-3.5'>
+						<Layers className='h-3.5 w-3.5 shrink-0' />
+						<span className='tabular-nums'>
+							换一批 {Math.min(pageOffset + pageSize, items.length)}/{items.length}
+						</span>
+					</button>
 				)}
 				<span className='bg-border hidden h-3.5 w-px sm:inline-block' />
-				<span className='text-secondary hidden pr-2.5 pl-1 text-[11px] sm:inline-block'>拖动摆拍 · 点击查看大图</span>
+				<span className='text-secondary hidden pr-2.5 pl-1 text-[11px] whitespace-nowrap sm:inline-block'>拖动摆拍 · 点击查看大图</span>
 			</motion.div>
 		</>
 	)
