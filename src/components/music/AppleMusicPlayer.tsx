@@ -164,7 +164,11 @@ export default function AppleMusicPlayer({
 
   /* 移动端歌词视图控制区自动隐藏：播放中无操作 CONTROLS_HIDE_MS 后淡出，
    * 轻点屏幕唤回；播放/列表视图与桌面端不隐藏，暂停时保持可见 */
-  const [isMobileViewport, setIsMobileViewport] = useState(false);
+  /* 首帧就按真实视口初始化：否则 LyricPlayer 先以桌面 alignPosition=0.4 布局，
+   * 而 amll 的 setAlignPosition 只存值不重排，要等下一句歌词才生效，看起来像没改 */
+  const [isMobileViewport, setIsMobileViewport] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches,
+  );
   const [controlsVisible, setControlsVisible] = useState(true);
   const hideTimerRef = useRef<number | null>(null);
   const tapRef = useRef<{ x: number; y: number; t: number; wasHidden: boolean } | null>(null);
@@ -213,6 +217,23 @@ export default function AppleMusicPlayer({
       hideTimerRef.current = null;
     };
   }, [autoHideControls, playing, scheduleHideControls]);
+
+  /* alignPosition/容器高度变化（视口切换、控制区隐藏/唤回）后强制重排歌词，
+   * setAlignPosition 本身不触发布局，不重排当前句会停在旧位置 */
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      lyricPlayerRef.current?.lyricPlayer?.calcLayout();
+    }, 60);
+    return () => window.clearTimeout(t);
+  }, [isMobileViewport, controlsHidden, showLyrics, queueOpen]);
+
+  /* 切歌单：只浏览不切歌，同时自动打开列表视图让用户立刻看到该歌单歌曲 */
+  const handleSelectPlaylist = useCallback((id: string) => {
+    if (!queueOpen) lyricsBeforeQueueRef.current = showLyrics;
+    setShowLyrics(false);
+    setQueueOpen(true);
+    onSelectPlaylist?.(id);
+  }, [onSelectPlaylist, queueOpen, showLyrics]);
 
   const loadLyricsFor = useCallback(async (current: AppleMusicSong) => {
     lyricReqRef.current?.abort();
@@ -856,7 +877,7 @@ export default function AppleMusicPlayer({
               playlistName={playlistName}
               playlists={playlists}
               activePlaylistId={browsePlaylistId ?? playlistId}
-              onSelectPlaylist={onSelectPlaylist}
+              onSelectPlaylist={handleSelectPlaylist}
               onApiSearch={onApiSearch}
               className="am-queue-panel h-full w-full"
             />

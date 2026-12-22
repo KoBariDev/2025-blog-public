@@ -180,7 +180,7 @@ export default function MusicPage() {
 												return (
 													<li
 														key={pl.id}
-														onClick={() => void browsePlaylist(pl.id)}
+														onClick={() => { void browsePlaylist(pl.id); setTab('playlist') }}
 														className={`group flex cursor-pointer items-center gap-1.5 music-item rounded-xl p-2 transition-all ${active ? 'border-0' : 'hover:border-neu-border/50 border border-transparent hover:bg-black/5'}`}
 														style={active ? { backgroundColor: 'color-mix(in srgb, var(--color-brand) 15%, transparent)' } : undefined}>
 														<svg
