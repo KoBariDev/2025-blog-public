@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useRef } from "react";
-import { Reorder, useDragControls } from "motion/react";
+import { memo, useCallback, useEffect, useMemo, useRef } from "react";
+import { usePointerReorder } from "./use-pointer-reorder";
 import { GripVertical } from "lucide-react";
 import { matchesSongQuery, type AppleMusicPlaylist, type AppleMusicSong } from "./lrc";
 import { CloseIcon, SearchIcon } from "./icons";
@@ -47,8 +47,7 @@ export default function UpNextPanel({
   const listRef = useRef<HTMLDivElement>(null);
   const searching = search.trim().length > 0;
 
-  // 拖拽需要稳定 key：按对象身份分配 uid（songs 必须是原对象数组，不能 map 成新对象，
-  // 否则 Reorder 追踪不到行、拖一格就断——站点配置歌单列表踩过这个坑）
+  // 拖拽需要稳定 key：按对象身份分配 uid，顺序变化时 DOM 行复用不重建
   const uidMap = useRef(new WeakMap<AppleMusicSong, number>());
   const uidSeq = useRef(0);
   const rowKey = (song: AppleMusicSong) => {
@@ -71,21 +70,11 @@ export default function UpNextPanel({
     list.scrollTop += itemRect.top + itemRect.height / 2 - (listRect.top + listRect.height / 2);
   }, []);
 
-  // Reorder 每次跨格回调新顺序；反推出被拖歌曲的 from/to 交给引擎单次移动
-  const handleReorder = (reordered: AppleMusicSong[]) => {
-    let first = -1;
-    let last = -1;
-    for (let i = 0; i < songs.length; i++) {
-      if (reordered[i] !== songs[i]) {
-        if (first === -1) first = i;
-        last = i;
-      }
-    }
-    if (first === -1) return;
-    // 向下拖：原 first 处的歌落到 last；向上拖：原 last 处的歌落到 first
-    if (reordered[last] === songs[first]) onReorder(first, last);
-    else onReorder(last, first);
-  };
+  // 长列表拖拽：pointer 直改 transform，松手提交一次（见 use-pointer-reorder）
+  const startDrag = usePointerReorder({ listRef, onReorder });
+  const selectSongRef = useRef(onSelectSong);
+  selectSongRef.current = onSelectSong;
+  const handleSelect = useCallback((index: number) => selectSongRef.current(index), []);
 
   return (
     <div
@@ -148,36 +137,26 @@ export default function UpNextPanel({
         </div>
       </div>
 
-      {/* 歌曲列表：拖拽排序照站点配置歌单列表（motion Reorder + 右侧手柄），搜索过滤时禁用拖拽 */}
+      {/* 歌曲列表：右侧手柄 pointer 拖拽排序（长列表不走 layout 动画），搜索过滤时禁用拖拽 */}
       <div ref={listRef} className="am-queue-list am-noselect custom-music-scroll flex-1 overflow-y-auto px-3 pb-4" onDragStart={e => e.preventDefault()}>
         {filtered.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-white/15 px-4 py-10 text-center text-sm text-white/40">
             没有找到匹配的歌曲
           </div>
-        ) : searching ? (
+        ) : (
           <ul className="space-y-1">
             {filtered.map(({ song, originalIndex }) => (
               <SongRow
                 key={rowKey(song)}
                 song={song}
+                index={originalIndex}
                 isActive={isCurrentSong(originalIndex)}
-                draggable={false}
-                onSelect={() => onSelectSong(originalIndex)}
+                draggable={!searching}
+                onSelect={handleSelect}
+                onDragStart={startDrag}
               />
             ))}
           </ul>
-        ) : (
-          <Reorder.Group axis="y" values={songs} onReorder={handleReorder} className="space-y-1">
-            {songs.map((song, index) => (
-              <SongRow
-                key={rowKey(song)}
-                song={song}
-                isActive={isCurrentSong(index)}
-                draggable
-                onSelect={() => onSelectSong(index)}
-              />
-            ))}
-          </Reorder.Group>
         )}
       </div>
     </div>
@@ -185,24 +164,33 @@ export default function UpNextPanel({
 }
 interface SongRowProps {
   song: AppleMusicSong;
+  index: number;
   isActive: boolean;
   draggable: boolean;
-  onSelect: () => void;
+  onSelect: (index: number) => void;
+  onDragStart: (e: React.PointerEvent, index: number) => void;
 }
 
-/* 行 UI：右侧 GripVertical 手柄拖拽（44px 触控区），点歌曲本体播放 */
-function SongRow({ song, isActive, draggable, onSelect }: SongRowProps) {
-  const dragControls = useDragControls();
-  const content = (
-    <>
+/* 行 UI：右侧 GripVertical 手柄拖拽（44px 触控区），点歌曲本体播放。
+   memo 化：播放进度刷新时整表不重渲染，789 首也不卡 */
+const SongRow = memo(function SongRow({ song, index, isActive, draggable, onSelect, onDragStart }: SongRowProps) {
+  return (
+    <li
+      data-current={isActive ? "true" : "false"}
+      data-drag-row={draggable || undefined}
+      className={cn(
+        "am-noselect am-queue-row relative flex items-center gap-1 rounded-xl border-b border-white/10 px-1.5 py-3.5 transition-colors",
+        isActive ? "bg-white/10" : "hover:bg-white/5",
+      )}
+    >
       <button
         type="button"
-        onClick={onSelect}
+        onClick={() => onSelect(index)}
         className="flex min-w-0 flex-1 items-center gap-3.5 text-left"
       >
         <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-white/10">
           {song.cover ? (
-            <img src={song.cover} alt="" aria-hidden className="h-full w-full object-cover" draggable={false} />
+            <img src={song.cover} alt="" aria-hidden loading="lazy" decoding="async" className="h-full w-full object-cover" draggable={false} />
           ) : (
             <span className="block h-full w-full bg-white/5" />
           )}
@@ -217,7 +205,7 @@ function SongRow({ song, isActive, draggable, onSelect }: SongRowProps) {
       {draggable ? (
         <button
           type="button"
-          onPointerDown={(e) => dragControls.start(e)}
+          onPointerDown={(e) => onDragStart(e, index)}
           title="按住拖拽排序"
           aria-label="拖拽排序"
           className="am-noselect flex h-11 w-11 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-xl text-white/35 transition-colors hover:bg-white/10 hover:text-white/70 active:cursor-grabbing"
@@ -227,30 +215,6 @@ function SongRow({ song, isActive, draggable, onSelect }: SongRowProps) {
       ) : (
         <span className="w-11 shrink-0" aria-hidden />
       )}
-    </>
+    </li>
   );
-  const rowClass = cn(
-    "am-noselect relative flex items-center gap-1 rounded-xl border-b border-white/10 px-1.5 py-3.5 transition-colors",
-    isActive ? "bg-white/10" : "hover:bg-white/5",
-  );
-  if (!draggable) {
-    return (
-      <li data-current={isActive ? "true" : "false"} className={rowClass}>
-        {content}
-      </li>
-    );
-  }
-  return (
-    <Reorder.Item
-      value={song}
-      dragListener={false}
-      dragControls={dragControls}
-      whileDrag={{ scale: 1.01, boxShadow: "0 10px 28px rgba(0, 0, 0, 0.45)", zIndex: 20 }}
-      transition={{ type: "spring", stiffness: 460, damping: 34 }}
-      data-current={isActive ? "true" : "false"}
-      className={rowClass}
-    >
-      {content}
-    </Reorder.Item>
-  );
-}
+});

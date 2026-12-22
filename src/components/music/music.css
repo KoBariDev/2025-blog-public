@@ -1175,3 +1175,7 @@ input:-webkit-autofill { -webkit-text-fill-color: var(--color-primary); transiti
 .lyric-tab-amll [class*='lyric-player'] [class*='line']:active {
   background: transparent !important;
 }
+
+/* 长播放列表（全部音乐 789 首）：离屏行跳过渲染，滚动/拖拽不卡 */
+.am-queue-row { content-visibility: auto; contain-intrinsic-size: auto 85px; }
+.music-playlist-row { content-visibility: auto; contain-intrinsic-size: auto 74px; }
