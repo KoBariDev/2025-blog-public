@@ -1,5 +1,2 @@
-packages:
-  - '.'
-
 patchedDependencies:
   '@applemusic-like-lyrics/core': patches/@applemusic-like-lyrics__core.patch
