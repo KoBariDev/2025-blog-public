@@ -889,9 +889,12 @@ export default function AppleMusicPlayer({
               ref={lyricPlayerRef}
               lyricLines={lyricLines ?? undefined}
               playing={playing}
-              /* 移动端当前句靠上对齐（紧跟封面行下方，参考 Apple Music 歌词页），
-               * 否则容器一高（尤其控制区隐藏后）上方大片空白；桌面保持 0.4 */
-              alignPosition={isMobileViewport ? 0.12 : 0.4}
+              /* 移动端当前句顶边对齐、紧跟封面行下方（参考 Apple Music 歌词页）：
+               * 默认 center 锚点下，长句（原文+译文折行）高度大，中心贴近容器顶部时
+               * 首行会被容器上沿/渐隐蒙版切掉；top 锚点与句高无关，长短句都不遮挡，
+               * 上方也不留大片空白。桌面保持 center + 0.4 */
+              alignAnchor={isMobileViewport ? "top" : "center"}
+              alignPosition={isMobileViewport ? 0.02 : 0.4}
               wordFadeWidth={0.6}
               enableSpring
               enableBlur
