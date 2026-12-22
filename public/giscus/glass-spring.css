@@ -84,23 +84,45 @@ main {
   --color-social-reaction-bg-reacted: rgba(255,255,255,0.55);
 }
 
-/* Radius hierarchy: outer follows theme, inner inset one step, buttons pill */
-main .gsc-comment-box,
+/* Radius hierarchy: outer box follows theme and clips its header to the same
+   corners; the write area (textarea + dashed markdown hint bar) is one subject
+   with a single border, the dashed line is only its inner divider */
+main .gsc-comment-box {
+  border-radius: 24px !important;
+  overflow: hidden;
+}
 main .gsc-comment > div,
 main .gsc-reply-box,
 main .gsc-reply > div {
   border-radius: 24px !important;
 }
-main .gsc-comment-box-textarea,
-main .gsc-comment-box-preview,
+main .gsc-comment-box-tabs {
+  border-radius: 24px 24px 0 0 !important;
+}
+main .gsc-comment-box-write {
+  border: 1px solid var(--color-border-default) !important;
+  border-radius: 16px !important;
+  overflow: hidden;
+}
+main .gsc-comment-box-textarea {
+  border: 0 !important;
+  border-bottom: 1px dashed var(--color-border-default) !important;
+  border-radius: 16px 16px 0 0 !important;
+  box-shadow: none !important;
+}
+main .gsc-comment-box-textarea-extras {
+  border: 0 !important;
+  border-radius: 0 0 16px 16px !important;
+  background: var(--color-canvas-inset) !important;
+}
+main .gsc-comment-box-preview {
+  border: 1px solid var(--color-border-default) !important;
+  border-radius: 16px !important;
+  overflow: hidden;
+}
 main .gsc-reply-box textarea,
 main .gsc-comment-content .highlight pre {
   border-radius: 16px !important;
-}
-/* Detach the markdown hint bar so the textarea keeps four rounded corners */
-main .gsc-comment-box-textarea-extras {
-  border: 0 !important;
-  background: transparent !important;
 }
 main .gsc-comment-box-tabs button {
   border-radius: 9999px !important;
