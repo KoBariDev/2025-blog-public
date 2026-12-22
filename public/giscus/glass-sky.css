@@ -138,3 +138,21 @@ main .gsc-reactions-menu .gsc-reactions-popover {
 main .gsc-homepage-bg {
   background-color: transparent;
 }
+
+/* Tabs are independent pills: no shared edge with a divider line below */
+main .gsc-comment-box-tabs {
+  border-bottom: 0 !important;
+  background: transparent !important;
+  padding-bottom: 8px;
+}
+main .gsc-comment-box-tabs button[aria-selected] {
+  border: 1px solid transparent !important;
+  margin-bottom: 0 !important;
+}
+main .gsc-comment-box-tabs button[aria-selected='true'] {
+  border-color: var(--color-border-default) !important;
+  background: var(--color-canvas-inset) !important;
+}
+main .gsc-comment-box-tabs button[aria-selected='false']:hover {
+  background: var(--color-canvas-subtle) !important;
+}

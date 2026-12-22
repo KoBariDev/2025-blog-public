@@ -138,3 +138,67 @@ main .gsc-reactions-menu .gsc-reactions-popover {
 main .gsc-homepage-bg {
   background-color: transparent;
 }
+
+/* Outer box mirrors the bamboo-ink card: xuan-paper frame with ink corner
+   ticks, a cinnabar seal dot top-right and the left bamboo-joint hairline */
+main .gsc-comment-box {
+  position: relative;
+  padding: 8px;
+  border: 1px solid rgba(31, 40, 35, 0.18) !important;
+  background: linear-gradient(115deg, #fffef84d, transparent 60%, #92ac9014), var(--color-canvas-inset);
+  box-shadow:
+    0 5px 18px #273e3010,
+    inset 0 0 0 3px #fffdf64d !important;
+}
+main .gsc-comment-box::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(184, 74, 57, 0.72), rgba(184, 74, 57, 0.72)) calc(100% - 2px) 2px / 4px 4px no-repeat,
+    linear-gradient(to right, rgba(31, 40, 35, 0.34) 8px, transparent 8px) 0 0 / 100% 1px no-repeat,
+    linear-gradient(to bottom, rgba(31, 40, 35, 0.34) 8px, transparent 8px) 0 0 / 1px 100% no-repeat,
+    linear-gradient(to left, rgba(31, 40, 35, 0.34) 8px, transparent 8px) 100% 100% / 100% 1px no-repeat,
+    linear-gradient(to top, rgba(31, 40, 35, 0.34) 8px, transparent 8px) 100% 100% / 1px 100% no-repeat;
+  opacity: 0.8;
+}
+main .gsc-comment-box::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 18px;
+  bottom: 18px;
+  z-index: 1;
+  width: 2px;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(62, 123, 94, 0.5) 0%,
+    rgba(62, 123, 94, 0.5) 46%,
+    transparent 46%,
+    transparent 54%,
+    rgba(62, 123, 94, 0.5) 54%,
+    rgba(62, 123, 94, 0.5) 100%
+  );
+  opacity: 0.6;
+}
+
+/* Tabs are independent pills: no shared edge with a divider line below */
+main .gsc-comment-box-tabs {
+  border-bottom: 0 !important;
+  background: transparent !important;
+  padding-bottom: 8px;
+}
+main .gsc-comment-box-tabs button[aria-selected] {
+  border: 1px solid transparent !important;
+  margin-bottom: 0 !important;
+}
+main .gsc-comment-box-tabs button[aria-selected='true'] {
+  border-color: var(--color-border-default) !important;
+  background: var(--color-canvas-inset) !important;
+}
+main .gsc-comment-box-tabs button[aria-selected='false']:hover {
+  background: var(--color-canvas-subtle) !important;
+}

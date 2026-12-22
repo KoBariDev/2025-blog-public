@@ -138,3 +138,50 @@ main .gsc-reactions-menu .gsc-reactions-popover {
 main .gsc-homepage-bg {
   background-color: transparent;
 }
+
+/* Outer box mirrors the monochrome card: double hairline frame with
+   3x3px registration rivets at the four corners of the inner frame */
+main .gsc-comment-box {
+  position: relative;
+  padding: 8px;
+  border: 1px solid rgba(20, 22, 26, 0.24) !important;
+  background: #f6f7f9;
+  box-shadow:
+    inset 0 0 0 4px #f6f7f9,
+    inset 0 0 0 5px rgba(20, 22, 26, 0.07),
+    0 2px 0 rgba(20, 22, 26, 0.08),
+    0 14px 28px -18px rgba(20, 22, 26, 0.16);
+}
+main .gsc-comment-box::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  z-index: 1;
+  pointer-events: none;
+  border: 1px solid rgba(20, 22, 26, 0.1);
+  border-radius: 3px;
+  background:
+    linear-gradient(rgba(20, 22, 26, 0.35), rgba(20, 22, 26, 0.35)) 0 0 / 3px 3px no-repeat,
+    linear-gradient(rgba(20, 22, 26, 0.35), rgba(20, 22, 26, 0.35)) 100% 0 / 3px 3px no-repeat,
+    linear-gradient(rgba(20, 22, 26, 0.35), rgba(20, 22, 26, 0.35)) 0 100% / 3px 3px no-repeat,
+    linear-gradient(rgba(20, 22, 26, 0.35), rgba(20, 22, 26, 0.35)) 100% 100% / 3px 3px no-repeat;
+  background-origin: border-box;
+}
+
+/* Tabs are independent pills: no shared edge with a divider line below */
+main .gsc-comment-box-tabs {
+  border-bottom: 0 !important;
+  background: transparent !important;
+  padding-bottom: 8px;
+}
+main .gsc-comment-box-tabs button[aria-selected] {
+  border: 1px solid transparent !important;
+  margin-bottom: 0 !important;
+}
+main .gsc-comment-box-tabs button[aria-selected='true'] {
+  border-color: var(--color-border-default) !important;
+  background: var(--color-canvas-inset) !important;
+}
+main .gsc-comment-box-tabs button[aria-selected='false']:hover {
+  background: var(--color-canvas-subtle) !important;
+}
