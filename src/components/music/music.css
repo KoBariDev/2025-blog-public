@@ -1002,16 +1002,20 @@ body.am-fullscreen-open footer {
   max-width: 1200px;
   height: 100%;
   min-height: inherit;
-  /* 歌词从底部（音量条水平线处）平滑淡入，而不是被硬裁切 */
+  /* 上下对称的边缘渐隐（各 5em）：已唱行与待唱行同亮度保持可见，
+   * 只在容器最边缘平滑淡出，不被硬裁切。移动端当前句靠上对齐，
+   * 有自己的窄渐隐覆盖，不走这里 */
   -webkit-mask-image: linear-gradient(
     to bottom,
-    black 0%,
+    transparent 0,
+    black 5em,
     black calc(100% - 5em),
     transparent 100%
   );
   mask-image: linear-gradient(
     to bottom,
-    black 0%,
+    transparent 0,
+    black 5em,
     black calc(100% - 5em),
     transparent 100%
   );
@@ -1031,14 +1035,7 @@ body.am-fullscreen-open footer {
   padding-bottom: 0.75em;
 }
 
-/* 已唱行两段式淡出：
- * 第一段（变暗 + 上滑到位）由 AMLL core 用行内 opacity 原生驱动，切换立即可见；
- * 第二段（停顿后渐渐消失）由 .am-lyric-fade-out 类触发，
- * opacity: 0 !important 压过每帧写入的行内 opacity */
-.am-player-root .amll-lyric-player .FmKaba_lyricLineWrapper.am-lyric-fade-out {
-  opacity: 0 !important;
-  transition: opacity 0.6s ease 0.15s !important;
-}
+/* 已唱行不淡出隐藏：AMLL 原生按距离给上下行同样的亮度与轻微模糊，上下对称 */
 
 /* 队列中「正在播放」的均衡器小条 */
 @keyframes am-eq {
@@ -1159,4 +1156,14 @@ input:-webkit-autofill { -webkit-text-fill-color: var(--color-primary); transiti
 .music-player-widget .lyric-tab-amll .amll-lyric-player .FmKaba_lyricLineWrapper {
   padding-top: 0.55em;
   padding-bottom: 0.55em;
+}
+/* 非全屏歌词居中（全屏保持左对齐）：原文、译文都居中，
+ * 缩放原点改中心，避免居中文字缩放时横向漂移 */
+.music-player-widget .lyric-tab-amll .amll-lyric-player .FmKaba_lyricLine,
+.music-player-widget .lyric-tab-amll .amll-lyric-player .FmKaba_lyricMainLine,
+.music-player-widget .lyric-tab-amll .amll-lyric-player .FmKaba_lyricSubLine {
+  text-align: center;
+}
+.music-player-widget .lyric-tab-amll .amll-lyric-player .FmKaba_lyricLine {
+  transform-origin: center;
 }

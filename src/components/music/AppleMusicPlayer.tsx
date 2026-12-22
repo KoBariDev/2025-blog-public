@@ -78,9 +78,6 @@ const LYRIC_STYLE = {
   "--amll-lp-font-size": "clamp(28px, min(3.2vw, 5.6vh), 72px)",
 } as CSSProperties;
 
-/* 已唱行两段式：先变暗滑到上方，停顿这么久之后再渐渐淡出 */
-const LYRIC_FADE_HOLD_MS = 600;
-
 /* 移动端歌词视图：无操作这么久后自动隐藏下方播放控制（参考 Apple Music 歌词页） */
 const CONTROLS_HIDE_MS = 4000;
 
@@ -305,21 +302,8 @@ export default function AppleMusicPlayer({
           amll.setCurrentTime(ms);
         }
 
-        // 已唱行两段式淡出：core 会自动把已唱行先变暗(.2)滑到上方并保持可见；
-        // 这里在行唱完停顿 LYRIC_FADE_HOLD_MS 之后给该行加类，让 CSS 强制淡出（!important 压过行内 opacity）
-        const groups = (amll as unknown as {
-          currentLyricGroups?: { element: HTMLElement; endTime: number }[];
-        }).currentLyricGroups;
-        if (Array.isArray(groups)) {
-          for (const g of groups) {
-            if (g && g.element && Number.isFinite(g.endTime)) {
-              g.element.classList.toggle(
-                "am-lyric-fade-out",
-                ms >= g.endTime + LYRIC_FADE_HOLD_MS,
-              );
-            }
-          }
-        }
+        // 已唱行不隐藏：保持 AMLL 原生呈现，与下方待唱行同样的亮度，
+        // 只按距离轻微模糊，上下对称（不要再加淡出类把已唱行藏掉）
       }
 
       // 节流更新播放时间显示

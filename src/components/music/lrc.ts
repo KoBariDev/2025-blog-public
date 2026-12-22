@@ -120,6 +120,38 @@ function lineWords(text: string, startTime: number, endTime: number): LyricWord[
   return [{ startTime, endTime, word }];
 }
 
+const chineseRe = /[㐀-䶿一-鿿豈-﫿]/;
+
+/**
+ * 拆行尾的译文括号组：从行尾反向做括号配平，取最后一个完整括号组，
+ * 内容含中文才认定为 API 合并的译文。这样原文自带的括号和声
+ * （如「Ooo, don't you know (Don't you know?) (噢 难道你不知道吗 (不知道吗))」）
+ * 保留在原文里，译文内部的嵌套括号也不会把拆分截断。
+ * 整行括号（原文为空）不拆。
+ */
+function splitTrailingTranslation(
+  text: string,
+): { text: string; translatedLyric: string } | null {
+  const trimmed = text.trimEnd();
+  const close = trimmed.at(-1);
+  if (close !== ")" && close !== "）") return null;
+  const open = close === ")" ? "(" : "（";
+
+  let depth = 0;
+  for (let i = trimmed.length - 1; i >= 0; i--) {
+    if (trimmed[i] === close) depth++;
+    else if (trimmed[i] === open && --depth === 0) {
+      const original = trimmed.slice(0, i).trim();
+      const translatedLyric = trimmed.slice(i + 1, -1).trim();
+      // API 合并格式是「原文 (译文)」，要求括号前有空白与原文分隔
+      if (!original || !/\s$/.test(trimmed.slice(0, i))) return null;
+      if (!translatedLyric || !chineseRe.test(translatedLyric)) return null;
+      return { text: original, translatedLyric };
+    }
+  }
+  return null;
+}
+
 /**
  * 将标准 LRC 文本解析为 AMLL 播放器所需的 LyricLine[]
  *
@@ -175,8 +207,7 @@ export function parseLrcToLines(
   // API 普通 lrc 把译文合并成行尾「原文 (译文)」。整首多数行都带行尾括号
   // 才认定是译文合并格式并拆到 translatedLyric（原文大字、译文小字单独一行）；
   // 偶发括号多为原文和声/注释，保持原样。整行括号（如 (Can you...)）不拆。
-  const trailingParenRe = /^(.*\S)\s+\(([^()]*)\)$/;
-  const parenCount = entries.filter((e) => trailingParenRe.test(e.text)).length;
+  const parenCount = entries.filter((e) => splitTrailingTranslation(e.text)).length;
   const mergedTranslation =
     parenCount >= 3 && parenCount >= entries.length * 0.3;
 
@@ -188,10 +219,10 @@ export function parseLrcToLines(
     let text = entries[i].text;
     let translatedLyric = "";
     if (mergedTranslation) {
-      const m = trailingParenRe.exec(text);
-      if (m && m[2].trim()) {
-        text = m[1].trim();
-        translatedLyric = m[2].trim();
+      const split = splitTrailingTranslation(text);
+      if (split) {
+        text = split.text;
+        translatedLyric = split.translatedLyric;
       }
     }
     const startTime = Math.max(0, time + offsetMs);
