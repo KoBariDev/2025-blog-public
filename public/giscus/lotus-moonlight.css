@@ -173,26 +173,12 @@ main .gsc-left-header em {
   display: none !important;
 }
 
-/* The Aa button is giscus's fixed-width font toggle, not a markdown
-   toolbar: clicking it only adds .gsc-is-fixed-width to the textarea.
-   Give it a themed hover/active state (via :has on the box) and a clearly
-   distinct monospace font so the click has visible feedback, including
-   on the placeholder while signed out */
-main .gsc-comment-box-md-toolbar .gsc-toolbar-item {
-  color: var(--color-fg-muted) !important;
-  background: transparent !important;
-  border: 1px solid transparent !important;
-  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+/* Hide the Aa fixed-width toggle (redundant: code blocks already render
+   monospace) and make the textarea monospace by default */
+main .gsc-comment-box-md-toolbar {
+  display: none !important;
 }
-main .gsc-comment-box-md-toolbar .gsc-toolbar-item:hover {
-  color: var(--color-fg-default) !important;
-  background: var(--color-canvas-inset) !important;
-}
-main .gsc-comment-box:has(.gsc-is-fixed-width) .gsc-toolbar-item {
-  color: var(--color-accent-fg) !important;
-  background: var(--color-canvas-inset) !important;
-  border-color: var(--color-border-default) !important;
-}
-main .gsc-comment-box-textarea.gsc-is-fixed-width {
+main .gsc-comment-box-textarea,
+main .gsc-reply-box textarea {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace !important;
 }
