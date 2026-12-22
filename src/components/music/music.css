@@ -1189,3 +1189,11 @@ input:-webkit-autofill { -webkit-text-fill-color: var(--color-primary); transiti
 /* 长播放列表（全部音乐 789 首）：离屏行跳过渲染，滚动/拖拽不卡 */
 .am-queue-row { content-visibility: auto; contain-intrinsic-size: auto 85px; }
 .music-playlist-row { content-visibility: auto; contain-intrinsic-size: auto 74px; }
+
+/* tab 歌词等待圆点居中 */
+.lyric-tab-amll [class*='interlude'] {
+  margin-left: auto !important;
+  margin-right: auto !important;
+  justify-content: center !important;
+  text-align: center !important;
+}
