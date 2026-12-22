@@ -115,7 +115,6 @@
 	"summaryInContent": true,
 	"isCachePem": true,
 	"hideEditButton": false,
-	"enableCategories": true,
 	"beian": {
 		"text": "",
 		"link": ""
