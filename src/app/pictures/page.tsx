@@ -19,7 +19,7 @@ const initialData = normalizeList(initialList)
 export default function Page() {
 	const [albums, setAlbums] = useState<Album[]>(initialData.albums)
 	const [originalAlbums, setOriginalAlbums] = useState<Album[]>(initialData.albums)
-	const [selectedAlbumId, setSelectedAlbumId] = useState<string>('all')
+	const [selectedAlbumId, setSelectedAlbumId] = useState<string>(initialData.albums[0]?.id ?? DEFAULT_ALBUM.id)
 	const [pictures, setPictures] = useState<Picture[]>(initialData.pictures)
 	const [originalPictures, setOriginalPictures] = useState<Picture[]>(initialData.pictures)
 	const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false)
@@ -46,7 +46,7 @@ export default function Page() {
 			uploadedAt: now,
 			description: desc,
 			images: imageUrls,
-			albumId: selectedAlbumId === 'all' ? undefined : selectedAlbumId
+			albumId: selectedAlbumId === DEFAULT_ALBUM.id ? undefined : selectedAlbumId
 		}
 
 		const newMap = new Map(imageItems)
@@ -151,7 +151,7 @@ export default function Page() {
 	}
 
 	const albumOf = (picture: Picture) => picture.albumId ?? DEFAULT_ALBUM.id
-	const visiblePictures = selectedAlbumId === 'all' ? pictures : pictures.filter(p => albumOf(p) === selectedAlbumId)
+	const visiblePictures = pictures.filter(p => albumOf(p) === selectedAlbumId)
 	const countOf = (albumId: string) => pictures.filter(p => albumOf(p) === albumId).length
 
 	const handleAddAlbum = () => {
@@ -176,7 +176,7 @@ export default function Page() {
 		if (!window.confirm(`删除相册「${album.name}」？其中图片将移入默认相册。`)) return
 		setPictures(prev => prev.map(p => (albumOf(p) === album.id ? { ...p, albumId: undefined } : p)))
 		setAlbums(prev => prev.filter(a => a.id !== album.id))
-		setSelectedAlbumId('all')
+		setSelectedAlbumId(DEFAULT_ALBUM.id)
 	}
 
 	const chipClass = (active: boolean) =>
@@ -184,9 +184,6 @@ export default function Page() {
 
 	const albumHeader = (
 		<div className='pointer-events-auto order-3 flex w-full flex-wrap items-center justify-center gap-2 lg:order-none lg:w-auto'>
-			<button type='button' onClick={() => setSelectedAlbumId('all')} className={chipClass(selectedAlbumId === 'all')}>
-				全部 · {pictures.length}
-			</button>
 			{albums.map(album => (
 				<button key={album.id} type='button' onClick={() => setSelectedAlbumId(album.id)} className={chipClass(selectedAlbumId === album.id)}>
 					{album.name} · {countOf(album.id)}
@@ -197,12 +194,12 @@ export default function Page() {
 					<button type='button' onClick={handleAddAlbum} className={chipClass(false)}>
 						＋ 新建相册
 					</button>
-					{selectedAlbumId !== 'all' && (
+					{(
 						<button type='button' onClick={handleRenameAlbum} className={chipClass(false)}>
 							改名
 						</button>
 					)}
-					{selectedAlbumId !== 'all' && selectedAlbumId !== DEFAULT_ALBUM.id && (
+					{selectedAlbumId !== DEFAULT_ALBUM.id && (
 						<button type='button' onClick={handleDeleteAlbum} className={chipClass(false)}>
 							删除相册
 						</button>
