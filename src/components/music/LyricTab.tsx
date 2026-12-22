@@ -5,7 +5,7 @@ import type { CSSProperties } from 'react'
 import { LyricPlayer, type LyricPlayerRef } from '@applemusic-like-lyrics/react'
 import type { LyricLine } from '@applemusic-like-lyrics/core'
 import '@applemusic-like-lyrics/core/style.css'
-import { LYRIC_OPTIMIZE_OPTIONS, LYRIC_POS_X_SPRING, LYRIC_POS_Y_SPRING, LYRIC_SCALE_SPRING } from './lrc'
+import { LYRIC_OPTIMIZE_OPTIONS, LYRIC_POS_X_SPRING, LYRIC_POS_Y_SPRING, LYRIC_SCALE_SPRING, snapLyricToTime } from './lrc'
 import { getMusicEngine } from '@/stores/music-store'
 
 /* 与全屏同一套 AMLL 动画（弹簧/模糊/缩放/逐字填充），只适配面板尺寸与主题色：
@@ -56,7 +56,11 @@ export default function LyricTab({ lyrics, playing, emptyText, onSeek }: {
 	const handleLineClick = useCallback(
 		(e: { line: { getLine: () => { startTime: number } } }) => {
 			const startTime = e.line.getLine().startTime
-			if (Number.isFinite(startTime)) onSeek(startTime)
+			if (!Number.isFinite(startTime)) return
+			onSeek(startTime)
+			/* 点击歌词直接定位：不等 rAF 逐帧喂时间走弹簧长距离滚动，立即落到目标行 */
+			snapLyricToTime(lyricPlayerRef.current?.lyricPlayer, startTime)
+			lastSentTimeRef.current = Math.max(0, Math.round(startTime))
 		},
 		[onSeek]
 	)

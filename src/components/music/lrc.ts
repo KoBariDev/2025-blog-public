@@ -1,4 +1,4 @@
-import type { LyricLine, LyricWord, OptimizeLyricOptions } from "@applemusic-like-lyrics/core";
+import type { LyricLine, LyricPlayerBase, LyricWord, OptimizeLyricOptions } from "@applemusic-like-lyrics/core";
 
 /* AMLL LyricPlayer 共享配置（全屏与非全屏歌词 tab 同一套动画）：
  * 必须是模块级常量——amll-react 内部 effect 依赖这些 props 的引用，
@@ -12,6 +12,20 @@ export const LYRIC_OPTIMIZE_OPTIONS: OptimizeLyricOptions = {
 export const LYRIC_POS_X_SPRING = { mass: 1, damping: 20, stiffness: 140, soft: false };
 export const LYRIC_POS_Y_SPRING = { mass: 1, damping: 16, stiffness: 120, soft: false };
 export const LYRIC_SCALE_SPRING = { mass: 1, damping: 14, stiffness: 110, soft: false };
+
+/**
+ * 点击歌词行 / seek 后直接定位到目标行，不走弹簧长距离滚动：
+ * 只 setCurrentTime 时 AMLL 会用弹簧把歌词一行行滚过去，跨度大时要几秒才到位。
+ * resetScroll 清掉用户手动滚动状态，calcLayout(sync, force) 绕过弹簧强制落位。
+ * 正常播放逐行滚动不走这里，动画保持不变。
+ */
+export function snapLyricToTime(amll: LyricPlayerBase | undefined, ms: number) {
+  if (!amll) return;
+  const target = Math.max(0, Math.round(ms));
+  amll.setCurrentTime(target, true);
+  amll.resetScroll();
+  void amll.calcLayout(true, true);
+}
 
 export interface AppleMusicSong {
   url: string;

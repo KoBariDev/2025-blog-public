@@ -21,6 +21,7 @@ import {
   LYRIC_POS_X_SPRING as POS_X_SPRING,
   LYRIC_POS_Y_SPRING as POS_Y_SPRING,
   LYRIC_SCALE_SPRING as SCALE_SPRING,
+  snapLyricToTime,
   type AppleMusicPlaylist,
   type AppleMusicSong,
 } from "./lrc";
@@ -431,7 +432,9 @@ export default function AppleMusicPlayer({
     const eng = getEngine();
     if (!eng?.audio || !Number.isFinite(sec)) return;
     eng.audio.currentTime = Math.max(0, sec);
-    lyricPlayerRef.current?.lyricPlayer?.setCurrentTime(Math.max(0, Math.round(sec * 1000)), true);
+    /* 点击歌词直接定位：绕过弹簧长距离滚动，立即落到目标行 */
+    snapLyricToTime(lyricPlayerRef.current?.lyricPlayer, sec * 1000);
+    lastSentTimeRef.current = Math.max(0, Math.round(sec * 1000));
     setTime(sec);
   }, []);
 
@@ -742,6 +745,9 @@ export default function AppleMusicPlayer({
               }}
               onSeekEnd={() => {
                 draggingRef.current = false;
+                /* 拖完进度条直接定位歌词，不等弹簧长距离滚动 */
+                const eng = getEngine();
+                if (eng?.audio) snapLyricToTime(lyricPlayerRef.current?.lyricPlayer, eng.audio.currentTime * 1000);
               }}
             />
             <div className="mt-1.5 flex items-center justify-between text-[11px] font-bold text-[var(--am-fg)]/80 tabular-nums">
