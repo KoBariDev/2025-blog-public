@@ -1108,17 +1108,6 @@ body.am-fullscreen-open footer {
   mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
 }
-.music-player-widget .lyric-line { transform-origin: center center; }
-.music-player-widget .lyric-line-inner {
-  transition: transform 150ms ease, color 150ms ease, text-shadow 150ms ease, opacity 150ms ease;
-  transform-origin: center center;
-}
-.music-player-widget .lyric-active .lyric-line-inner { transform: scale(1.1); }
-.music-player-widget .lyric-active {
-  color: var(--neu-accent) !important;
-  opacity: 1 !important;
-  text-shadow: 0 0 20px color-mix(in srgb, var(--neu-accent) 60%, transparent);
-}
 /* 页面里残留的写死灰/白/黑工具类，统一改走主题变量（深色主题下不再灰白突兀） */
 .music-player-widget .text-gray-400,
 .music-player-widget .text-gray-500,
@@ -1159,19 +1148,15 @@ input:-webkit-autofill { -webkit-text-fill-color: var(--color-primary); transiti
 }
 .am-noselect img { -webkit-user-drag: none; pointer-events: none; }
 
-/* 非全屏歌词 tab：逐字渐进填充 + 距离渐隐 */
-.music-player-widget .lyric-line { transition: opacity 500ms ease; will-change: opacity; }
-.music-player-widget .lyric-line-inner {
-  transition: transform 550ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
+/* 非全屏歌词 tab：与全屏同一套 AMLL LyricPlayer 动画，
+ * 只适配面板：跟随主题色（--amll-lp-color 在 LyricTab 里注入 --neu-text），
+ * 去掉 AMLL 默认的 plus-lighter 混合（浅色主题下会把文字冲淡/抖动） */
+.music-player-widget .lyric-tab-amll .amll-lyric-player {
+  mix-blend-mode: normal;
+  font-weight: 650;
 }
-.music-player-widget .lyric-word {
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-}
-@media (prefers-reduced-motion: reduce) {
-  .music-player-widget .lyric-line,
-  .music-player-widget .lyric-line-inner { transition: none; }
+/* 行距比全屏略收（面板高度有限）：AMLL 默认 .4em，全屏 .75em，这里 .55em */
+.music-player-widget .lyric-tab-amll .amll-lyric-player .FmKaba_lyricLineWrapper {
+  padding-top: 0.55em;
+  padding-bottom: 0.55em;
 }

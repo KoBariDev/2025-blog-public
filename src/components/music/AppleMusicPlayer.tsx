@@ -9,7 +9,7 @@ import {
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { LyricPlayer, BackgroundRender, type LyricPlayerRef } from "@applemusic-like-lyrics/react";
-import type { LyricLine, OptimizeLyricOptions } from "@applemusic-like-lyrics/core";
+import type { LyricLine } from "@applemusic-like-lyrics/core";
 import "@applemusic-like-lyrics/core/style.css";
 
 import {
@@ -17,6 +17,10 @@ import {
   durationMsOf,
   fetchLyricLines,
   highResCoverOf,
+  LYRIC_OPTIMIZE_OPTIONS,
+  LYRIC_POS_X_SPRING as POS_X_SPRING,
+  LYRIC_POS_Y_SPRING as POS_Y_SPRING,
+  LYRIC_SCALE_SPRING as SCALE_SPRING,
   type AppleMusicPlaylist,
   type AppleMusicSong,
 } from "./lrc";
@@ -67,26 +71,12 @@ interface AppleMusicPlayerProps {
 
 const FALLBACK_COVER = "/favicon.png";
 
-/* 以下对象必须以「模块级常量」形式定义：
- * amll-react 的 LyricPlayer 内部 effect 依赖这些 props 的引用，
- * 若在组件内每次渲染新建对象字面量，会反复触发 setLyricLines()/重设弹簧，
- * 导致歌词布局被持续重建，产生疯狂抖动。 */
-
-const LYRIC_OPTIMIZE_OPTIONS: OptimizeLyricOptions = {
-  normalizeSpaces: true,
-  resetLineTimestamps: true,
-  cleanUnintentionalOverlaps: true,
-  tryAdvanceStartTime: true,
-};
+/* LYRIC_STYLE 必须是模块级常量（原因见 lrc.ts 共享配置注释） */
 
 const LYRIC_STYLE = {
   "--amll-lp-color": "var(--am-lp-fg)",
   "--amll-lp-font-size": "clamp(28px, min(3.2vw, 5.6vh), 72px)",
 } as CSSProperties;
-
-const POS_X_SPRING = { mass: 1, damping: 20, stiffness: 140, soft: false };
-const POS_Y_SPRING = { mass: 1, damping: 16, stiffness: 120, soft: false };
-const SCALE_SPRING = { mass: 1, damping: 14, stiffness: 110, soft: false };
 
 /* 已唱行两段式：先变暗滑到上方，停顿这么久之后再渐渐淡出 */
 const LYRIC_FADE_HOLD_MS = 600;

@@ -1,4 +1,17 @@
-import type { LyricLine, LyricWord } from "@applemusic-like-lyrics/core";
+import type { LyricLine, LyricWord, OptimizeLyricOptions } from "@applemusic-like-lyrics/core";
+
+/* AMLL LyricPlayer 共享配置（全屏与非全屏歌词 tab 同一套动画）：
+ * 必须是模块级常量——amll-react 内部 effect 依赖这些 props 的引用，
+ * 组件内每次渲染新建对象字面量会反复重建歌词布局，产生抖动。 */
+export const LYRIC_OPTIMIZE_OPTIONS: OptimizeLyricOptions = {
+  normalizeSpaces: true,
+  resetLineTimestamps: true,
+  cleanUnintentionalOverlaps: true,
+  tryAdvanceStartTime: true,
+};
+export const LYRIC_POS_X_SPRING = { mass: 1, damping: 20, stiffness: 140, soft: false };
+export const LYRIC_POS_Y_SPRING = { mass: 1, damping: 16, stiffness: 120, soft: false };
+export const LYRIC_SCALE_SPRING = { mass: 1, damping: 14, stiffness: 110, soft: false };
 
 export interface AppleMusicSong {
   url: string;

@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { fetchLyricLines, matchesSongQuery } from '@/components/music/lrc'
 import type { LyricLine } from '@applemusic-like-lyrics/core'
@@ -8,50 +8,12 @@ import { getPlaylists, apiSearch, browsePlaylist, playBrowseSong, getMusicEngine
 import '@/components/music/music.css'
 
 const AppleMusicPlayer = dynamic(() => import('@/components/music/AppleMusicPlayer'), { ssr: false })
+const LyricTab = dynamic(() => import('@/components/music/LyricTab'), { ssr: false })
 
 function fmt(sec: number) {
 	if (!Number.isFinite(sec) || sec < 0) return '0:00'
 	return `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`
 }
-
-
-
-/** 歌词行：当前行逐字渐进填充（主题强调色扫过），非当前行按距离渐隐 */
-const LyricLineRow = memo(function LyricLineRow({ line, dist, nowMs, onSeek }: {
-	line: LyricLine
-	dist: number
-	nowMs: number
-	onSeek: (ms: number) => void
-}) {
-	const active = dist === 0
-	const opacity = active ? 1 : dist === 1 ? 0.55 : dist === 2 ? 0.38 : 0.25
-	return (
-		<p
-			onClick={() => onSeek(line.startTime)}
-			style={{ opacity }}
-			className={`lyric-line cursor-pointer text-base font-bold ${active ? 'lyric-active' : 'text-neu-text-muted'}`}>
-			<span className='lyric-line-inner inline-block'>
-				{active && line.words.length > 1
-					? line.words.map((w, wi) => {
-							const span = Math.max(1, w.endTime - w.startTime)
-							const pct = Math.min(100, Math.max(0, ((nowMs - w.startTime) / span) * 100))
-							return (
-								<span
-									key={wi}
-									className='lyric-word'
-									style={{
-										backgroundImage: `linear-gradient(90deg, var(--neu-accent) ${pct}%, color-mix(in srgb, var(--neu-accent) 32%, transparent) ${pct}%)`
-									}}>
-									{w.word}
-								</span>
-							)
-						})
-					: line.words.map(w => w.word).join('')}
-			</span>
-			{line.translatedLyric ? <span className='mt-1 block text-xs font-medium opacity-70'>{line.translatedLyric}</span> : null}
-		</p>
-	)
-})
 
 /**
  * 音乐页只是全局引擎（src/stores/music-store.ts）的视图：
@@ -75,7 +37,6 @@ export default function MusicPage() {
 	const [search, setSearch] = useState('')
 	const [lyrics, setLyrics] = useState<LyricLine[]>([])
 	const [fullscreen, setFullscreen] = useState(false)
-	const lyricBoxRef = useRef<HTMLDivElement | null>(null)
 	const listBoxRef = useRef<HTMLDivElement | null>(null)
 	const locateCurrent = (smooth = true) => {
 		const box = listBoxRef.current
@@ -112,53 +73,6 @@ export default function MusicPage() {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [now?.lrc, now?.url, now?.songmid])
 
-	const activeLyric = useMemo(() => {
-		let idx = -1
-		for (let i = 0; i < lyrics.length; i++) if (lyrics[i].startTime <= time * 1000) idx = i
-		return idx
-	}, [lyrics, time])
-
-	// 逐字填充需要高频时间：rAF 读 audio.currentTime（timeupdate 只有约 4Hz，会跳变）
-	const [nowMs, setNowMs] = useState(0)
-	useEffect(() => {
-		if (tab !== 'lyrics' || !playing) {
-			setNowMs(time * 1000)
-			return
-		}
-		let raf = 0
-		const tick = () => {
-			const audio = getMusicEngine()?.audio
-			if (audio) setNowMs(audio.currentTime * 1000)
-			raf = requestAnimationFrame(tick)
-		}
-		raf = requestAnimationFrame(tick)
-		return () => cancelAnimationFrame(raf)
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [tab, playing])
-
-	// 行切换平滑滚动居中：自写缓动动画，避免原生 smooth 被频繁打断重启；手动滚动后暂停自动跟随 3 秒
-	const lyricScrollAnim = useRef(0)
-	const lyricManualUntil = useRef(0)
-	useEffect(() => {
-		const box = lyricBoxRef.current
-		const el = box?.children[activeLyric] as HTMLElement | undefined
-		if (!box || !el || Date.now() < lyricManualUntil.current) return
-		const target = el.offsetTop - box.clientHeight / 2 + el.clientHeight / 2
-		const start = box.scrollTop
-		const delta = target - start
-		if (Math.abs(delta) < 2) return
-		cancelAnimationFrame(lyricScrollAnim.current)
-		const t0 = performance.now()
-		const dur = 600
-		const step = (t: number) => {
-			const k = Math.min(1, (t - t0) / dur)
-			box.scrollTop = start + delta * (1 - Math.pow(1 - k, 3))
-			if (k < 1) lyricScrollAnim.current = requestAnimationFrame(step)
-		}
-		lyricScrollAnim.current = requestAnimationFrame(step)
-		return () => cancelAnimationFrame(lyricScrollAnim.current)
-	}, [activeLyric])
-
 	const filtered = useMemo(
 		() => browseList.map((song, i) => ({ song, i })).filter(({ song }) => matchesSongQuery(song, search)),
 		[browseList, search]
@@ -167,6 +81,10 @@ export default function MusicPage() {
 	const browsingQueue = browsePlaylistId === playlistId
 	const isCurrent = (i: number) => browsingQueue && i === current
 	const eng = () => getMusicEngine()
+	const seekLyric = useCallback((ms: number) => {
+		const audio = getMusicEngine()?.audio
+		if (audio) audio.currentTime = ms / 1000
+	}, [])
 	const progress = duration > 0 ? (time / duration) * 100 : 0
 
 	return (
@@ -334,28 +252,12 @@ export default function MusicPage() {
 
 								<div className='relative z-10 min-h-[280px] flex-1 overflow-hidden'>
 									{tab === 'lyrics' ? (
-										<div
-								ref={lyricBoxRef}
-								onWheel={() => { lyricManualUntil.current = Date.now() + 3000; cancelAnimationFrame(lyricScrollAnim.current) }}
-								onTouchMove={() => { lyricManualUntil.current = Date.now() + 3000; cancelAnimationFrame(lyricScrollAnim.current) }}
-								className='mask-image-lyrics hide-scrollbar absolute inset-0 space-y-6 overflow-y-auto px-6 py-[38%] text-center select-none'>
-								{lyrics.length === 0 ? (
-									<p className='text-neu-text-muted text-sm'>{now ? '纯音乐，请您欣赏' : 'Loading lyrics...'}</p>
-								) : (
-									lyrics.map((line, i) => (
-										<LyricLineRow
-											key={i}
-											line={line}
-											dist={Math.abs(i - activeLyric)}
-											nowMs={i === activeLyric ? nowMs : 0}
-											onSeek={ms => {
-												const audio = eng()?.audio
-												if (audio) audio.currentTime = ms / 1000
-											}}
+										<LyricTab
+											lyrics={lyrics}
+											playing={playing}
+											emptyText={now ? '纯音乐，请您欣赏' : 'Loading lyrics...'}
+											onSeek={seekLyric}
 										/>
-									))
-								)}
-							</div>
 									) : (
 										<div className='absolute inset-0 flex flex-col'>
 											<div className='shrink-0 px-4 pt-4 pb-2'>
