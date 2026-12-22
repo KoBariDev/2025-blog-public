@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { Images } from 'lucide-react'
 import initialList from './list.json'
 import { MasonryGallery } from './components/masonry-gallery'
 import UploadDialog from './components/upload-dialog'
@@ -29,13 +30,32 @@ export default function Page() {
 	const { isEditMode, setIsEditMode, enterEditMode, isSaving, hideEditButton, keyInputRef, buttonText, handleSaveClick, handlePemChange } =
 		useEditPage()
 
-	const handleUploadSubmit = ({ images, description }: { images: ImageItem[]; description: string }) => {
+	const handleUploadSubmit = ({
+		images,
+		description,
+		albumId,
+		newAlbumName
+	}: {
+		images: ImageItem[]
+		description: string
+		albumId: string
+		newAlbumName?: string
+	}) => {
 		const now = new Date().toISOString()
 
 		if (images.length === 0) {
 			toast.error('请至少选择一张图片')
 			return
 		}
+
+		// 上传时新建相册：先建相册再归入，并切到该相册方便确认
+		let targetAlbumId = albumId
+		if (newAlbumName) {
+			const album = { id: `album-${Date.now()}`, name: newAlbumName }
+			setAlbums(prev => [...prev, album])
+			targetAlbumId = album.id
+		}
+		setSelectedAlbumId(targetAlbumId)
 
 		const id = `${Date.now()}-${Math.random().toString(16).slice(2)}`
 		const desc = description.trim() || undefined
@@ -46,7 +66,7 @@ export default function Page() {
 			uploadedAt: now,
 			description: desc,
 			images: imageUrls,
-			albumId: selectedAlbumId === DEFAULT_ALBUM.id ? undefined : selectedAlbumId
+			albumId: targetAlbumId === DEFAULT_ALBUM.id ? undefined : targetAlbumId
 		}
 
 		const newMap = new Map(imageItems)
@@ -152,7 +172,6 @@ export default function Page() {
 
 	const albumOf = (picture: Picture) => picture.albumId ?? DEFAULT_ALBUM.id
 	const visiblePictures = pictures.filter(p => albumOf(p) === selectedAlbumId)
-	const countOf = (albumId: string) => pictures.filter(p => albumOf(p) === albumId).length
 
 	const handleAddAlbum = () => {
 		const name = window.prompt('新相册名称')?.trim()
@@ -180,13 +199,14 @@ export default function Page() {
 	}
 
 	const chipClass = (active: boolean) =>
-		`rounded-full border px-3.5 py-1.5 text-xs transition-all ${active ? 'border-brand bg-brand text-white shadow-xs' : 'border-border bg-card text-secondary hover:text-primary backdrop-blur-md'}`
+		`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs transition-all ${active ? 'border-brand bg-brand text-white shadow-xs' : 'border-border bg-card text-secondary hover:text-primary backdrop-blur-md'}`
 
 	const albumHeader = (
 		<div className='pointer-events-auto order-3 flex w-full flex-wrap items-center justify-center gap-2 lg:order-none lg:w-auto'>
 			{albums.map(album => (
 				<button key={album.id} type='button' onClick={() => setSelectedAlbumId(album.id)} className={chipClass(selectedAlbumId === album.id)}>
-					{album.name} · {countOf(album.id)}
+					<Images className='h-3.5 w-3.5' />
+					{album.name}
 				</button>
 			))}
 			{isEditMode && (
@@ -246,7 +266,9 @@ export default function Page() {
 				extraEditActions={<EditToolbarActionButton onClick={() => setIsUploadDialogOpen(true)} label='上传' />}
 			/>
 
-			{isUploadDialogOpen && <UploadDialog onClose={() => setIsUploadDialogOpen(false)} onSubmit={handleUploadSubmit} />}
+			{isUploadDialogOpen && (
+				<UploadDialog albums={albums} defaultAlbumId={selectedAlbumId} onClose={() => setIsUploadDialogOpen(false)} onSubmit={handleUploadSubmit} />
+			)}
 		</>
 	)
 }
