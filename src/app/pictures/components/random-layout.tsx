@@ -506,7 +506,7 @@ export const RandomLayout = ({ items, isEditMode = false, onOpenIndex, onDeleteS
 				<span className='bg-border h-3.5 w-px shrink-0' />
 				{/* 档位紧挨「换一批」左侧：每批张数决定换一批的步长 */}
 				<div className='flex shrink-0 items-center gap-0' role='group' aria-label='每批张数'>
-					<span className='text-secondary pr-0 pl-1 text-[11px] whitespace-nowrap'>每批</span>
+					<span className='text-secondary pr-1 pl-1 text-[11px] whitespace-nowrap'>每批</span>
 					{SCATTER_PAGE_SIZE_OPTIONS.map(size => (
 						<button
 							key={size}
