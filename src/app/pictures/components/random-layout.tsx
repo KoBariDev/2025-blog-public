@@ -23,9 +23,9 @@ type CardLayout = {
 const OFFSET_STORAGE_PREFIX = 'picture-desk-offset-'
 
 /** 散落视图同时渲染上限：再多就分批轮换，避免上百张可拖卡片一起挂载卡死 */
-const SCATTER_PAGE_SIZE = 30
+const SCATTER_PAGE_SIZE = 15
 /** 入场分批挂载：每批张数与间隔 */
-const SCATTER_MOUNT_BATCH = 10
+const SCATTER_MOUNT_BATCH = 5
 const SCATTER_MOUNT_INTERVAL_MS = 110
 
 const formatShortDate = (uploadedAt?: string) => {
@@ -95,9 +95,11 @@ const computeSpreadLayouts = (items: FlatPictureItem[], width: number, height: n
 	if (count === 0 || !width || !height) return []
 
 	const isMobile = width < 640
-	const padX = isMobile ? 96 : Math.min(180, width * 0.14)
-	const topPad = isMobile ? 168 : 190
-	const bottomPad = isMobile ? 140 : 150
+	// padX/topPad/bottomPad 是卡片中心的可达边界：移动端工具栏三行约占顶部 260px，
+	// 底部控制条约占 80px，中心边界留足后卡片不再溢出遮挡工具栏/控制条
+	const padX = isMobile ? 72 : Math.min(180, width * 0.14)
+	const topPad = isMobile ? 292 : 190
+	const bottomPad = isMobile ? 142 : 150
 
 	const usableW = Math.max(width - padX * 2, 120)
 	const usableH = Math.max(height - topPad - bottomPad, 220)
@@ -128,8 +130,11 @@ const computeSpreadLayouts = (items: FlatPictureItem[], width: number, height: n
 		const jitterY = (itemRng() - 0.5) * cellH * 0.48
 		const rotation = (itemRng() - 0.5) * 20 // gentle -10deg to +10deg
 
-		const x = padX + (col + 0.5) * cellW + jitterX
-		const y = topPad + (row + 0.5) * cellH + jitterY
+		const rawX = padX + (col + 0.5) * cellW + jitterX
+		const rawY = topPad + (row + 0.5) * cellH + jitterY
+		// 抖动后仍钳制在中心边界内，卡片边缘不越出画布/工具栏/控制条区域
+		const x = Math.min(Math.max(rawX, padX), width - padX)
+		const y = Math.min(Math.max(rawY, topPad), height - bottomPad)
 
 		return { x, y, rotation }
 	})
@@ -260,7 +265,7 @@ function PolaroidCard({
 		}
 	}
 
-	const cardWidth = isCompact ? 168 : 224
+	const cardWidth = isCompact ? 132 : 224
 
 	return (
 		<div
@@ -457,30 +462,30 @@ export const RandomLayout = ({ items, isEditMode = false, onOpenIndex, onDeleteS
 				initial={{ opacity: 0, y: 16 }}
 				animate={{ opacity: 1, y: 0 }}
 				transition={{ duration: 0.3 }}
-				className='border-border bg-card fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full border px-2 py-1.5 shadow-lg backdrop-blur-md'>
+				className='border-border bg-card fixed bottom-6 left-1/2 z-40 flex w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-full border px-2 py-1.5 shadow-lg backdrop-blur-md [scrollbar-width:none] sm:gap-1.5 [&::-webkit-scrollbar]:hidden'>
 				<button
 					type='button'
 					onClick={handleShuffle}
-					className='text-primary hover:bg-brand/15 flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors'>
-					<Shuffle className='h-3.5 w-3.5' />
+					className='text-primary hover:bg-brand/15 flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors sm:px-3.5'>
+					<Shuffle className='h-3.5 w-3.5 shrink-0' />
 					<span>重新散落</span>
 				</button>
-				<span className='bg-border h-3.5 w-px' />
+				<span className='bg-border h-3.5 w-px shrink-0' />
 				<button
 					type='button'
 					onClick={handleReset}
-					className='text-secondary hover:text-primary flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition-colors hover:bg-black/5'>
-					<RotateCcw className='h-3.5 w-3.5' />
+					className='text-secondary hover:text-primary flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs whitespace-nowrap transition-colors hover:bg-black/5'>
+					<RotateCcw className='h-3.5 w-3.5 shrink-0' />
 					<span>复位</span>
 				</button>
 				{items.length > SCATTER_PAGE_SIZE && (
 					<>
-						<span className='bg-border h-3.5 w-px' />
+						<span className='bg-border h-3.5 w-px shrink-0' />
 						<button
 							type='button'
 							onClick={() => setPageOffset(prev => prev + SCATTER_PAGE_SIZE)}
-							className='text-primary hover:bg-brand/15 flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors'>
-							<Layers className='h-3.5 w-3.5' />
+							className='text-primary hover:bg-brand/15 flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors sm:px-3.5'>
+							<Layers className='h-3.5 w-3.5 shrink-0' />
 							<span className='tabular-nums'>
 								换一批 {Math.min(pageOffset + SCATTER_PAGE_SIZE, items.length)}/{items.length}
 							</span>

@@ -360,6 +360,52 @@ export async function browsePlaylist(id: string) {
 	}
 }
 
+let playAllShufflePending = false
+
+/**
+ * 小圆入口播放：切到「全部音乐」+ 随机模式再播。
+ * 暂停恢复时当前歌在全部音乐里则定位到它继续播，不打断、不重置进度；
+ * 没有当前歌（或不在全部音乐里）则从全部音乐随机起一首。
+ */
+export async function playAllShuffle() {
+	initMusicEngine()
+	if (!engine || playAllShufflePending || !engine.audio.paused) return
+	if (engine.activePlaylistId === 'all' && engine.isShuffle) {
+		engine.togglePlay()
+		return
+	}
+	playAllShufflePending = true
+	try {
+		const songs = cache['all']?.length ? cache['all'] : await fetchPlaylistSongs('all')
+		if (!songs.length) {
+			engine.togglePlay()
+			return
+		}
+		cache['all'] = songs
+		engine.isShuffle = true
+		const cur = engine.playlist[engine.currentIndex]
+		const curIdx = cur && engine.audio.src ? songs.findIndex(s => songKey(s) === songKey(cur)) : -1
+		if (curIdx >= 0) {
+			// 只换队列并定位当前歌，不 loadSong，audio.src/进度原样保留，随后恢复播放
+			engine.playlist = songs
+			engine.activePlaylistId = 'all'
+			engine.currentIndex = curIdx
+			useMusicStore.setState({ browseList: songs, browsePlaylistId: 'all' })
+			emit('ryuchan:music:playlistchange')
+			engine.audio.play().catch(() => {})
+		} else {
+			setPlaylist(songs, 'all', Math.floor(Math.random() * songs.length), true)
+		}
+		syncStore()
+		emit('ryuchan:music:controlchange')
+		persist(true)
+	} catch {
+		engine.togglePlay()
+	} finally {
+		playAllShufflePending = false
+	}
+}
+
 /** 点击浏览列表里的具体歌曲：该歌单成为播放队列并播放这首 */
 export function playBrowseSong(index: number) {
 	initMusicEngine()

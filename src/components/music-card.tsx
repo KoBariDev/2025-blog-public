@@ -10,10 +10,10 @@ import { CARD_SPACING } from '@/consts'
 import MusicSVG from '@/svgs/music.svg'
 import PlaySVG from '@/svgs/play.svg'
 import { HomeDraggableLayer } from '../app/(home)/home-draggable-layer'
-import { Pause } from 'lucide-react'
+import { Pause, Play } from 'lucide-react'
 import clsx from 'clsx'
 import { useSize } from '@/hooks/use-size'
-import { getMusicEngine, initMusicEngine, useMusicStore } from '@/stores/music-store'
+import { getMusicEngine, initMusicEngine, playAllShuffle, useMusicStore } from '@/stores/music-store'
 
 /**
  * 右下角音乐组件：全局引擎（music-store）的迷你视图。
@@ -87,6 +87,37 @@ export default function MusicCard() {
 		e.stopPropagation()
 		initMusicEngine()
 		getMusicEngine()?.togglePlay()
+	}
+
+	// 移动端非首页：大卡遮挡视线，收成左下角小圆形旋转封面（播放不中断）。
+	// 点小圆 = 播放/暂停（中央图标示意）；播放时切「全部音乐」随机，暂停恢复不打断当前歌。
+	const toggleSmallCircle = (e: React.MouseEvent) => {
+		e.stopPropagation()
+		if (isPlaying) togglePlayPause(e)
+		else void playAllShuffle()
+	}
+
+	if (maxSM && !isHomePage) {
+		return (
+			<div className='fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-50 h-12 w-12'>
+				<button
+					type='button'
+					onClick={toggleSmallCircle}
+					title={isPlaying ? '暂停' : '播放'}
+					aria-label={isPlaying ? '暂停' : '播放'}
+					className='border-border bg-card relative flex h-full w-full items-center justify-center overflow-hidden rounded-full border shadow-lg backdrop-blur-md'>
+					{now?.cover ? (
+						// eslint-disable-next-line @next/next/no-img-element
+						<img src={now.cover} alt='' className={clsx('h-full w-full rounded-full object-cover', isPlaying && 'animate-[spin_8s_linear_infinite]')} />
+					) : (
+						<MusicSVG className='h-6 w-6' />
+					)}
+					<span className='absolute inset-0 grid place-items-center rounded-full bg-black/35 text-white'>
+						{isPlaying ? <Pause className='block h-5 w-5 fill-current' /> : <Play className='block h-5 w-5 translate-x-px fill-current' />}
+					</span>
+				</button>
+			</div>
+		)
 	}
 
 	const content = (

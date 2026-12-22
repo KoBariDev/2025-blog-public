@@ -301,11 +301,11 @@ export function MasonryGallery({ header, pictures, isEditMode = false, onDeleteS
 
 	return (
 		<>
-			<div className={cn('mx-auto w-full max-w-7xl px-6 pt-24', isScatter ? 'pointer-events-none relative z-40 pb-4' : 'pb-20')}>
+			<div className={cn('mx-auto w-full max-w-7xl px-4 pt-24 sm:px-6', isScatter ? 'pointer-events-none relative z-40 pb-4' : 'pb-20')}>
 				{/* Top Toolbar: View Switcher + Album Switcher + Year Filter + Sort */}
-				<div className='mb-8 flex flex-wrap items-center justify-between gap-3 lg:grid lg:grid-cols-[1fr_auto_1fr]'>
+				<div className='mb-6 flex flex-wrap items-center justify-between gap-2 sm:mb-8 sm:gap-3 lg:grid lg:grid-cols-[1fr_auto_1fr]'>
 					{/* View Mode Switcher */}
-					<div className='border-border bg-card pointer-events-auto inline-flex items-center gap-1 justify-self-start rounded-full border p-1 backdrop-blur-md'>
+					<div className='border-border bg-card pointer-events-auto inline-flex max-w-full items-center gap-1 justify-self-start overflow-x-auto rounded-full border p-1 backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
 						{VIEW_MODES.map(mode => {
 							const Icon = mode.icon
 							const isActive = viewMode === mode.id
@@ -315,7 +315,7 @@ export function MasonryGallery({ header, pictures, isEditMode = false, onDeleteS
 									type='button'
 									onClick={() => handleChangeViewMode(mode.id)}
 									className={cn(
-										'relative flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors',
+										'relative flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors sm:px-3.5',
 										isActive ? 'text-white' : 'text-secondary hover:text-primary'
 									)}>
 									{isActive && (
@@ -325,7 +325,7 @@ export function MasonryGallery({ header, pictures, isEditMode = false, onDeleteS
 											className='bg-brand absolute inset-0 -z-10 rounded-full shadow-xs'
 										/>
 									)}
-									<Icon className='h-3.5 w-3.5' />
+									<Icon className='h-3.5 w-3.5 shrink-0' />
 									<span>{mode.label}</span>
 								</button>
 							)
@@ -336,14 +336,14 @@ export function MasonryGallery({ header, pictures, isEditMode = false, onDeleteS
 					{header}
 
 					{/* Year Filter & Sort */}
-					<div className='pointer-events-auto flex flex-wrap items-center justify-self-end gap-2'>
+					<div className='pointer-events-auto flex max-w-full flex-nowrap items-center justify-self-end gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
 						{years.length > 1 && (
 							<>
 								<button
 									type='button'
 									onClick={() => setSelectedYear('all')}
 									className={cn(
-										'filter-pill rounded-full border px-3.5 py-1.5 text-xs transition-all',
+										'filter-pill shrink-0 rounded-full border px-3 py-1.5 text-xs whitespace-nowrap transition-all sm:px-3.5',
 										selectedYear === 'all'
 											? 'filter-pill-active border-brand bg-brand text-white shadow-xs'
 											: 'border-border bg-card text-secondary hover:text-primary backdrop-blur-sm'
@@ -356,7 +356,7 @@ export function MasonryGallery({ header, pictures, isEditMode = false, onDeleteS
 										key={year}
 										onClick={() => setSelectedYear(year)}
 										className={cn(
-											'filter-pill rounded-full border px-3.5 py-1.5 text-xs tabular-nums transition-all',
+											'filter-pill shrink-0 rounded-full border px-3 py-1.5 text-xs whitespace-nowrap tabular-nums transition-all sm:px-3.5',
 											selectedYear === year
 												? 'filter-pill-active border-brand bg-brand text-white shadow-xs'
 												: 'border-border bg-card text-secondary hover:text-primary backdrop-blur-sm'
@@ -367,13 +367,13 @@ export function MasonryGallery({ header, pictures, isEditMode = false, onDeleteS
 							</>
 						)}
 
-						<span className='text-secondary ml-1 text-xs tabular-nums'>共 {flatItems.length} 张</span>
+						<span className='text-secondary ml-1 shrink-0 text-xs whitespace-nowrap tabular-nums'>共 {flatItems.length} 张</span>
 
 						{!isScatter && (
 							<button
 								type='button'
 								onClick={() => setSortDesc(prev => !prev)}
-								className='border-border bg-card text-secondary hover:text-primary flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs backdrop-blur-sm transition-colors'>
+								className='border-border bg-card text-secondary hover:text-primary flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs whitespace-nowrap backdrop-blur-sm transition-colors sm:px-3.5'>
 								{sortDesc ? <ArrowDownWideNarrow className='h-3.5 w-3.5' /> : <ArrowUpNarrowWide className='h-3.5 w-3.5' />}
 								<span>{sortDesc ? '最新优先' : '最早优先'}</span>
 							</button>
