@@ -10,7 +10,7 @@ import { CARD_SPACING } from '@/consts'
 import MusicSVG from '@/svgs/music.svg'
 import PlaySVG from '@/svgs/play.svg'
 import { HomeDraggableLayer } from '../app/(home)/home-draggable-layer'
-import { Pause } from 'lucide-react'
+import { Pause, ArrowUpRight } from 'lucide-react'
 import clsx from 'clsx'
 import { useSize } from '@/hooks/use-size'
 import { getMusicEngine, initMusicEngine, useMusicStore } from '@/stores/music-store'
@@ -83,29 +83,43 @@ export default function MusicCard() {
 	// 音乐页本身已有完整播放器，不再叠加迷你卡
 	if (isMusicPage) return null
 
-	// 移动端非首页：大卡遮挡视线，收成左下角小圆形旋转封面，点进音乐页（播放不中断）
-	if (maxSM && !isHomePage) {
-		return (
-			<button
-				type='button'
-				onClick={() => router.push('/music')}
-				title='打开音乐页'
-				aria-label='打开音乐页'
-				className='border-border bg-card fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-50 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border shadow-lg backdrop-blur-md'>
-				{now?.cover ? (
-					// eslint-disable-next-line @next/next/no-img-element
-					<img src={now.cover} alt='' className={clsx('h-full w-full rounded-full object-cover', isPlaying && 'animate-[spin_8s_linear_infinite]')} />
-				) : (
-					<MusicSVG className='h-6 w-6' />
-				)}
-			</button>
-		)
-	}
-
 	const togglePlayPause = (e: React.MouseEvent) => {
 		e.stopPropagation()
 		initMusicEngine()
 		getMusicEngine()?.togglePlay()
+	}
+
+	// 移动端非首页：大卡遮挡视线，收成左下角小圆形旋转封面（播放不中断）。
+	// 点小圆 = 播放/暂停（中央图标示意）；右上角小箭头 = 进音乐页，两个入口不冲突。
+	if (maxSM && !isHomePage) {
+		return (
+			<div className='fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-50 h-12 w-12'>
+				<button
+					type='button'
+					onClick={togglePlayPause}
+					title={isPlaying ? '暂停' : '播放'}
+					aria-label={isPlaying ? '暂停' : '播放'}
+					className='border-border bg-card relative flex h-full w-full items-center justify-center overflow-hidden rounded-full border shadow-lg backdrop-blur-md'>
+					{now?.cover ? (
+						// eslint-disable-next-line @next/next/no-img-element
+						<img src={now.cover} alt='' className={clsx('h-full w-full rounded-full object-cover', isPlaying && 'animate-[spin_8s_linear_infinite]')} />
+					) : (
+						<MusicSVG className='h-6 w-6' />
+					)}
+					<span className='absolute inset-0 flex items-center justify-center rounded-full bg-black/35 text-white'>
+						{isPlaying ? <Pause className='h-5 w-5' /> : <PlaySVG className='ml-0.5 h-5 w-5' />}
+					</span>
+				</button>
+				<button
+					type='button'
+					onClick={() => router.push('/music')}
+					title='打开音乐页'
+					aria-label='打开音乐页'
+					className='border-border bg-card text-primary absolute -top-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full border shadow-md backdrop-blur-md'>
+					<ArrowUpRight className='h-3.5 w-3.5' />
+				</button>
+			</div>
+		)
 	}
 
 	const content = (
