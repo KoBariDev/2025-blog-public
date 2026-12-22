@@ -9,9 +9,11 @@ export const LYRIC_OPTIMIZE_OPTIONS: OptimizeLyricOptions = {
   cleanUnintentionalOverlaps: true,
   tryAdvanceStartTime: true,
 };
-export const LYRIC_POS_X_SPRING = { mass: 1, damping: 20, stiffness: 140, soft: false };
-export const LYRIC_POS_Y_SPRING = { mass: 1, damping: 16, stiffness: 120, soft: false };
-export const LYRIC_SCALE_SPRING = { mass: 1, damping: 14, stiffness: 110, soft: false };
+export const LYRIC_POS_X_SPRING = { mass: 1, damping: 16, stiffness: 180, soft: false };
+/* 上下动画加强：刚度↑位移更快、阻尼↓带过冲回弹，行切换的上下位移感更足 */
+export const LYRIC_POS_Y_SPRING = { mass: 1, damping: 13, stiffness: 170, soft: false };
+/* 缩放弹簧更弹：当前行放大/非当前行缩小的对比切换更明显 */
+export const LYRIC_SCALE_SPRING = { mass: 1, damping: 10, stiffness: 160, soft: false };
 
 /**
  * 点击歌词行 / seek 后直接定位到目标行，不走弹簧长距离滚动：

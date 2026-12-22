@@ -837,9 +837,11 @@ body.am-fullscreen-open footer {
     padding-inline: 0;
     font-weight: 700;
   }
+  /* 移动端行距 .65em（原 .5em）：上下位移感更强；当前句顶边对齐不变，
+   * padding 在 wrapper 内只会让文字略下移，不会被顶部渐隐遮住 */
   .am-player-grid.am-player-with-lyrics .amll-lyric-player .FmKaba_lyricLineWrapper {
-    padding-top: 0.5em;
-    padding-bottom: 0.5em;
+    padding-top: 0.65em;
+    padding-bottom: 0.65em;
   }
 
   /* 列表：面板内边距收紧，与页面左右边距对齐 */
@@ -1029,10 +1031,11 @@ body.am-fullscreen-open footer {
   font-weight: 600;
 }
 
-/* 加大歌词行上下行距：AMLL 默认每行 wrapper 纵向 padding 为 .4em，这里放大到 .75em */
+/* 加大歌词行上下行距：AMLL 默认每行 wrapper 纵向 padding 为 .4em，这里放大到 .95em，
+ * 行距越大，行切换时上下位移距离越长、动画感越强 */
 .am-player-root .amll-lyric-player .FmKaba_lyricLineWrapper {
-  padding-top: 0.75em;
-  padding-bottom: 0.75em;
+  padding-top: 0.95em;
+  padding-bottom: 0.95em;
 }
 
 /* 已唱行不淡出隐藏：AMLL 原生按距离给上下行同样的亮度与轻微模糊，上下对称 */
@@ -1152,10 +1155,10 @@ input:-webkit-autofill { -webkit-text-fill-color: var(--color-primary); transiti
   mix-blend-mode: normal;
   font-weight: 650;
 }
-/* 行距比全屏略收（面板高度有限）：AMLL 默认 .4em，全屏 .75em，这里 .55em */
+/* 行距比全屏略收（面板高度有限）：AMLL 默认 .4em，全屏 .95em，这里 .7em */
 .music-player-widget .lyric-tab-amll .amll-lyric-player .FmKaba_lyricLineWrapper {
-  padding-top: 0.55em;
-  padding-bottom: 0.55em;
+  padding-top: 0.7em;
+  padding-bottom: 0.7em;
 }
 /* 非全屏歌词居中（全屏保持左对齐）：原文、译文都居中，
  * 缩放原点改中心，避免居中文字缩放时横向漂移 */
