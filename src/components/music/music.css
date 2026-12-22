@@ -1168,12 +1168,9 @@ input:-webkit-autofill { -webkit-text-fill-color: var(--color-primary); transiti
   transform-origin: center;
 }
 
-/* 歌词行点击/悬停不要背景框（全屏 + 歌词 tab） */
-.am-player-root [class*='lyric-player'] [class*='line']:hover,
-.lyric-tab-amll [class*='lyric-player'] [class*='line']:hover,
-.am-player-root [class*='lyric-player'] [class*='line']:active,
-.lyric-tab-amll [class*='lyric-player'] [class*='line']:active {
-  background: transparent !important;
+/* 歌词行点击/悬停不要背景框（全屏 + 歌词 tab）：AMLL 用 CSS 变量控制 */
+.am-player-root, .lyric-tab-amll {
+  --amll-lp-hover-bg-color: transparent;
 }
 
 /* 长播放列表（全部音乐 789 首）：离屏行跳过渲染，滚动/拖拽不卡 */
