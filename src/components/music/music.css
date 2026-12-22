@@ -1190,9 +1190,7 @@ input:-webkit-autofill { -webkit-text-fill-color: var(--color-primary); transiti
 .music-playlist-row { content-visibility: auto; contain-intrinsic-size: auto 74px; }
 
 /* tab 歌词等待圆点居中 */
-.lyric-tab-amll [class*='interlude'] {
-  margin-left: auto !important;
-  margin-right: auto !important;
-  justify-content: center !important;
-  text-align: center !important;
+.lyric-tab-amll [class*='interludeDots'] {
+  left: 50% !important;
+  translate: -50% 0;
 }
