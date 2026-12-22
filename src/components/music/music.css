@@ -1178,7 +1178,6 @@ input:-webkit-autofill { -webkit-text-fill-color: var(--color-primary); transiti
   --dark-mask-alpha: 0.3 !important;
 }
 .music-player-widget .lyric-tab-amll .amll-lyric-player .FmKaba_lyricMainLine > span {
-  text-shadow: 0 0 16px color-mix(in srgb, var(--color-brand) 55%, transparent);
 }
 
 /* 歌词行点击/悬停不要背景框（全屏 + 歌词 tab）：AMLL 用 CSS 变量控制 */

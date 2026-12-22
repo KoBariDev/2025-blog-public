@@ -16,7 +16,7 @@ import { getMusicEngine } from '@/stores/music-store'
  * 已唱高亮靠 music.css 里的 brand 色光晕区分。字号按面板收小。
  * style 必须是模块级常量，原因见 lrc.ts 共享配置注释。 */
 const LYRIC_TAB_STYLE = {
-	'--amll-lp-color': 'var(--color-primary)',
+	'--amll-lp-color': 'var(--color-brand)',
 	'--amll-lp-font-size': 'clamp(19px, min(2.4vw, 4.2vh), 29px)',
 	'--amll-lp-hover-bg-color': 'transparent'
 } as CSSProperties
