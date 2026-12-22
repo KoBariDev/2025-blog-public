@@ -168,20 +168,36 @@ main .gsc-comment-box::before {
   background-origin: border-box;
 }
 
-/* Tabs are independent pills: no shared edge with a divider line below */
+/* Tabs are independent pills with a closed border on all four sides
+   (giscus buttons carry border-b-0 and no aria-selected; the selected tab
+   is the one without .border-transparent), sitting close above the write
+   area so the two read as connected, not floating apart */
 main .gsc-comment-box-tabs {
   border-bottom: 0 !important;
   background: transparent !important;
-  padding-bottom: 8px;
+  padding-bottom: 0 !important;
 }
-main .gsc-comment-box-tabs button[aria-selected] {
-  border: 1px solid transparent !important;
+main .gsc-comment-box-tabs > div {
   margin-bottom: 0 !important;
 }
-main .gsc-comment-box-tabs button[aria-selected='true'] {
-  border-color: var(--color-border-default) !important;
+main .gsc-comment-box-main {
+  margin-top: 6px !important;
+}
+main .gsc-comment-box-tabs > div > button {
+  border: 1px solid var(--color-border-default) !important;
+  margin-bottom: 0 !important;
+}
+main .gsc-comment-box-tabs > div > button.color-border-primary {
   background: var(--color-canvas-inset) !important;
 }
-main .gsc-comment-box-tabs button[aria-selected='false']:hover {
+main .gsc-comment-box-tabs > div > button.border-transparent {
+  background: transparent !important;
+}
+main .gsc-comment-box-tabs > div > button.border-transparent:hover {
   background: var(--color-canvas-subtle) !important;
+}
+
+/* Hide the "powered by giscus" branding next to the comment count */
+main .gsc-left-header em {
+  display: none !important;
 }
