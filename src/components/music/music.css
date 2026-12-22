@@ -827,8 +827,9 @@ body.am-fullscreen-open footer {
   .am-player-grid.am-player-with-lyrics .am-lyrics-inner {
     height: 100%;
     min-height: 0;
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 44px, black calc(100% - 52px), transparent 100%);
-    mask-image: linear-gradient(to bottom, transparent 0, black 44px, black calc(100% - 52px), transparent 100%);
+    /* 顶部只留窄渐隐：当前句靠上对齐后，宽渐隐会把首行歌词也淡掉、上方显得更空 */
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 14px, black calc(100% - 52px), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, black 14px, black calc(100% - 52px), transparent 100%);
   }
   .am-player-grid.am-player-with-lyrics .amll-lyric-player {
     --amll-lp-font-size: clamp(30px, 8.6vw, 38px) !important;

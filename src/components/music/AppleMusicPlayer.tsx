@@ -868,7 +868,9 @@ export default function AppleMusicPlayer({
               ref={lyricPlayerRef}
               lyricLines={lyricLines ?? undefined}
               playing={playing}
-              alignPosition={0.4}
+              /* 移动端当前句靠上对齐（紧跟封面行下方，参考 Apple Music 歌词页），
+               * 否则容器一高（尤其控制区隐藏后）上方大片空白；桌面保持 0.4 */
+              alignPosition={isMobileViewport ? 0.12 : 0.4}
               wordFadeWidth={0.6}
               enableSpring
               enableBlur
