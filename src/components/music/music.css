@@ -1171,6 +1171,16 @@ input:-webkit-autofill { -webkit-text-fill-color: var(--color-primary); transiti
   transform-origin: center;
 }
 
+/* 歌词 tab 已唱高亮：AMLL 单色 + mask alpha 区分已唱/未唱，底色已是主题文字色，
+ * 已唱部分（mask alpha=1）叠 brand 色光晕，未唱 alpha 低、光晕几乎不可见；
+ * 未唱 alpha 从 AMLL 默认 .2 提到 .3，浅色主题下底色更可读 */
+.music-player-widget .lyric-tab-amll .amll-lyric-player .FmKaba_lyricLine {
+  --dark-mask-alpha: 0.3 !important;
+}
+.music-player-widget .lyric-tab-amll .amll-lyric-player .FmKaba_lyricMainLine > span {
+  text-shadow: 0 0 16px color-mix(in srgb, var(--color-brand) 55%, transparent);
+}
+
 /* 歌词行点击/悬停不要背景框（全屏 + 歌词 tab）：AMLL 用 CSS 变量控制 */
 .am-player-root, .lyric-tab-amll {
   --amll-lp-hover-bg-color: transparent;

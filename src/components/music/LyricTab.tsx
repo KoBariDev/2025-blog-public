@@ -9,10 +9,14 @@ import { LYRIC_OPTIMIZE_OPTIONS, LYRIC_POS_X_SPRING, LYRIC_POS_Y_SPRING, LYRIC_S
 import { getMusicEngine } from '@/stores/music-store'
 
 /* 与全屏同一套 AMLL 动画（弹簧/模糊/缩放/逐字填充），只适配面板尺寸与主题色：
- * 全屏是白字大字号，非全屏跟随博客主题（--neu-text），字号按面板收小。
+ * 全屏是白字大字号；非全屏底色用主题文字色 --color-primary（逐个核过 6 主题：
+ * 晴空/春暖/素墨/墨竹/企鹅冰蓝均为浅底，primary 是近黑深色；荷塘月色深底，
+ * primary 是近白 #f5f4e7——都是该主题下可读性最高的文字色）。
+ * AMLL 逐字填充是单色 + mask alpha（已唱 1 / 未唱 .2），无法真分色，
+ * 已唱高亮靠 music.css 里的 brand 色光晕区分。字号按面板收小。
  * style 必须是模块级常量，原因见 lrc.ts 共享配置注释。 */
 const LYRIC_TAB_STYLE = {
-	'--amll-lp-color': 'var(--color-brand)',
+	'--amll-lp-color': 'var(--color-primary)',
 	'--amll-lp-font-size': 'clamp(19px, min(2.4vw, 4.2vh), 29px)',
 	'--amll-lp-hover-bg-color': 'transparent'
 } as CSSProperties
