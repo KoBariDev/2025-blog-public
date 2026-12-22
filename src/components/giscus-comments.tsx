@@ -32,6 +32,36 @@ export function GiscusComments({ slug }: { slug: string }) {
 		if (!container || !commentsEnabled) return
 		container.innerHTML = ''
 
+		// GitHub 登录回跳会带 ?giscus= 令牌参数且页面回到顶部，
+		// 须在 client.js 读走参数前捕获，之后把评论区滚回视口
+		const returningFromLogin = new URLSearchParams(window.location.search).has('giscus')
+		let scrollTimers: number[] = []
+		let userScrolled = false
+		const markUserScroll = () => {
+			userScrolled = true
+		}
+		const scrollToComments = () => {
+			if (userScrolled) return
+			container.closest('section')?.scrollIntoView({ block: 'start' })
+		}
+		let iframeObserver: MutationObserver | null = null
+		if (returningFromLogin) {
+			window.addEventListener('wheel', markUserScroll, { passive: true })
+			window.addEventListener('touchmove', markUserScroll, { passive: true })
+			// iframe 插入并加载后滚动，高度变化后再补两次对齐输入框（输入框在顶部）
+			iframeObserver = new MutationObserver(() => {
+				const iframe = container.querySelector<HTMLIFrameElement>('iframe.giscus-frame')
+				if (!iframe) return
+				iframeObserver?.disconnect()
+				iframe.addEventListener('load', () => {
+					scrollToComments()
+					iframe.focus({ preventScroll: true })
+					scrollTimers = [400, 1200].map(ms => window.setTimeout(scrollToComments, ms))
+				})
+			})
+			iframeObserver.observe(container, { childList: true, subtree: true })
+		}
+
 		const script = document.createElement('script')
 		script.src = `${GISCUS_ORIGIN}/client.js`
 		script.async = true
@@ -48,12 +78,17 @@ export function GiscusComments({ slug }: { slug: string }) {
 			'data-input-position': 'top',
 			'data-theme': themeUrl(currentThemeId()),
 			'data-lang': 'zh-CN',
-			'data-loading': 'lazy'
+			// 登录回跳时急切加载，尽快滚到输入框；平时懒加载
+			'data-loading': returningFromLogin ? 'eager' : 'lazy'
 		}
 		for (const [key, value] of Object.entries(attrs)) script.setAttribute(key, value)
 		container.appendChild(script)
 
 		return () => {
+			iframeObserver?.disconnect()
+			scrollTimers.forEach(timer => window.clearTimeout(timer))
+			window.removeEventListener('wheel', markUserScroll)
+			window.removeEventListener('touchmove', markUserScroll)
 			container.innerHTML = ''
 		}
 	}, [slug, commentsEnabled])
@@ -73,7 +108,7 @@ export function GiscusComments({ slug }: { slug: string }) {
 	if (!commentsEnabled) return null
 
 	return (
-		<section className='mt-12 border-t border-black/5 pt-6'>
+		<section className='mt-12 scroll-mt-24 border-t border-black/5 pt-6'>
 			<div className='mb-4 text-sm font-medium'>评论</div>
 			<div ref={containerRef} className='giscus' />
 		</section>
