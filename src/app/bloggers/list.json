@@ -287,5 +287,12 @@
 		"url": "https://yuyoshimuta.com/",
 		"description": "几何体设计的语言艺术",
 		"stars": 4
+	},
+	{
+		"name": "LOONG",
+		"avatar": "https://avatars.githubusercontent.com/u/162686765?v=4",
+		"url": "https://loong-zy.github.io/loong-blog/",
+		"description": "慢慢收集，认真生活",
+		"stars": 5
 	}
 ]
