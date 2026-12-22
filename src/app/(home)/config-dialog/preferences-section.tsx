@@ -17,7 +17,7 @@ export function PreferencesSection({ formData, setFormData }: PreferencesSection
 						<div className='mt-0.5 text-xs text-slate-500'>{item.desc}</div>
 					</div>
 					<Switch
-						checked={Boolean(formData[item.key])}
+						checked={formData[item.key] ?? item.defaultValue ?? false}
 						onChange={checked => setFormData({ ...formData, [item.key]: checked })}
 						size='sm'
 						ariaLabel={item.label}

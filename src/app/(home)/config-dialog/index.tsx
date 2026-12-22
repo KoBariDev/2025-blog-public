@@ -25,6 +25,7 @@ import { ThemeGallery } from './theme-gallery'
 import { HomeLayout } from './home-layout'
 import { PreferencesSection } from './preferences-section'
 import { MusicSection } from './music-section'
+import { CommentsSection } from './comments-section'
 import { DARK_SETTINGS_VARS, LIGHT_SETTINGS_VARS, NAV_SECTIONS, revokeUploadUrls, type SectionId } from './constants'
 import { cn } from '@/lib/utils'
 
@@ -307,6 +308,7 @@ export default function ConfigDialog({ open, onClose }: ConfigDialogProps) {
 
 						{activeSection === 'preferences' && <PreferencesSection formData={formData} setFormData={setFormData} />}
 						{activeSection === 'music' && <MusicSection formData={formData} setFormData={setFormData} />}
+						{activeSection === 'comments' && <CommentsSection formData={formData} setFormData={setFormData} />}
 					</div>
 
 					{/* Sticky footer action bar */}

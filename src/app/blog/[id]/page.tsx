@@ -125,6 +125,7 @@ export default function Page() {
 				attachments={blog.config.attachments}
 				prevPost={prevPost}
 				nextPost={nextPost}
+				comments
 			/>
 
 			<motion.button
