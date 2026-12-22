@@ -79,7 +79,7 @@ export default function Layout({ children }: PropsWithChildren) {
 
 			{activeThemeId === 'bamboo-ink' && <BambooScrollRail />}
 
-			{maxSM && init && <ScrollTopButton className='bg-brand/20 fixed right-6 bottom-8 z-50 shadow-md' />}
+			{maxSM && init && <ScrollTopButton className='bg-brand/20 fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 grid h-12 w-12 place-items-center p-0 shadow-md' />}
 		</>
 	)
 }
