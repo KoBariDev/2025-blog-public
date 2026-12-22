@@ -8,11 +8,11 @@ const GISCUS_ORIGIN = 'https://giscus.app'
 
 function themeUrl(themeId?: string | null) {
 	// 版本号破 jsDelivr / 浏览器对主题 CSS 的缓存，改 CSS 时递增
-	const file = `${getThemePreset(themeId).id}.css?v=2`
+	const file = `${getThemePreset(themeId).id}.css?v=3`
 	// Vercel 预览有登录保护，giscus 服务器抓不到 CSS，改走 jsDelivr 读分支文件；正式站用自身 origin
 	if (window.location.hostname.endsWith('vercel.app')) {
 		// jsDelivr 分支缓存长，固定到 commit 才能拿到新版 CSS，改 CSS 时同步更新
-		return `https://cdn.jsdelivr.net/gh/kobaridev/2025-blog-public@03354a712ca1d0c40e1c323aa08109626f9722a6/public/giscus/${file}`
+		return `https://cdn.jsdelivr.net/gh/kobaridev/2025-blog-public@b1332b83eced4d67987f46132d38cf23e773ed6d/public/giscus/${file}`
 	}
 	return `${window.location.origin}/giscus/${file}`
 }
