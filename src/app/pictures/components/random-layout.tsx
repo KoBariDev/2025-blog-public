@@ -22,8 +22,8 @@ type CardLayout = {
 
 const OFFSET_STORAGE_PREFIX = 'picture-desk-offset-'
 
-/** 散落视图同时渲染上限：桌面/iPad 30 张、手机 15 张，再多就分批轮换，避免上百张可拖卡片一起挂载卡死 */
-const SCATTER_PAGE_SIZE_DESKTOP = 30
+/** 散落视图同时渲染上限：桌面/iPad 20 张、手机 15 张，再多就分批轮换，避免上百张可拖卡片一起挂载卡死 */
+const SCATTER_PAGE_SIZE_DESKTOP = 20
 const SCATTER_PAGE_SIZE_MOBILE = 15
 /** 入场分批挂载：每批张数与间隔 */
 const SCATTER_MOUNT_BATCH = 5
