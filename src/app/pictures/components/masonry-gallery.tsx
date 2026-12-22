@@ -303,9 +303,9 @@ export function MasonryGallery({ header, pictures, isEditMode = false, onDeleteS
 		<>
 			<div className={cn('mx-auto w-full max-w-7xl px-6 pt-24', isScatter ? 'pointer-events-none relative z-40 pb-4' : 'pb-20')}>
 				{/* Top Toolbar: View Switcher + Album Switcher + Year Filter + Sort */}
-				<div className='mb-8 flex flex-wrap items-center justify-center gap-3'>
+				<div className='mb-8 flex flex-wrap items-center justify-between gap-3 lg:grid lg:grid-cols-[1fr_auto_1fr]'>
 					{/* View Mode Switcher */}
-					<div className='border-border bg-card pointer-events-auto inline-flex items-center gap-1 rounded-full border p-1 backdrop-blur-md'>
+					<div className='border-border bg-card pointer-events-auto inline-flex items-center gap-1 justify-self-start rounded-full border p-1 backdrop-blur-md'>
 						{VIEW_MODES.map(mode => {
 							const Icon = mode.icon
 							const isActive = viewMode === mode.id
@@ -336,7 +336,7 @@ export function MasonryGallery({ header, pictures, isEditMode = false, onDeleteS
 					{header}
 
 					{/* Year Filter & Sort */}
-					<div className='pointer-events-auto flex flex-wrap items-center justify-center gap-2'>
+					<div className='pointer-events-auto flex flex-wrap items-center justify-self-end gap-2'>
 						{years.length > 1 && (
 							<>
 								<button

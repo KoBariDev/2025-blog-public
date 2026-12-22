@@ -191,7 +191,7 @@ export default function Page() {
 		`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs transition-all ${active ? 'border-brand bg-brand text-white shadow-xs' : 'border-border bg-card text-secondary hover:text-primary backdrop-blur-md'}`
 
 	const albumHeader = (
-		<div className='pointer-events-auto order-3 flex w-full flex-wrap items-center justify-center gap-2 lg:order-none lg:w-auto'>
+		<div className='pointer-events-auto order-3 flex w-full flex-wrap items-center justify-center gap-2 lg:order-none lg:w-auto lg:justify-self-center'>
 			{albums.map(album => (
 				<button key={album.id} type='button' onClick={() => setSelectedAlbumId(album.id)} className={chipClass(selectedAlbumId === album.id)}>
 					<Images className='h-3.5 w-3.5' />

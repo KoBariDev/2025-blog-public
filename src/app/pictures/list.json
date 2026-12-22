@@ -7,6 +7,10 @@
     {
       "id": "xiangziyou",
       "name": "向自由"
+    },
+    {
+      "id": "chunnuanhuakai",
+      "name": "春暖花开"
     }
   ],
   "pictures": [
@@ -1017,6 +1021,51 @@
         "https://img.131714.xyz/file/blog/Albums/向自由/包饺子.webp"
       ],
       "albumId": "xiangziyou"
+    },
+    {
+      "id": "chunnuanhuakai-40d8d9c6565a",
+      "uploadedAt": "2026-05-16T00:00:00.000Z",
+      "description": "西府海棠\n去开封玩时的随手一拍",
+      "images": [
+        "https://img.131714.xyz/file/blog/Albums/Flowers/Z2mZfrCD.webp"
+      ],
+      "albumId": "chunnuanhuakai"
+    },
+    {
+      "id": "chunnuanhuakai-eec6aaa81f10",
+      "uploadedAt": "2026-05-16T00:01:00.000Z",
+      "description": "火棘\n公园看到，感觉很好看~",
+      "images": [
+        "https://img.131714.xyz/file/blog/Albums/Flowers/18lmHp5y.webp"
+      ],
+      "albumId": "chunnuanhuakai"
+    },
+    {
+      "id": "chunnuanhuakai-2e77d35b84d5",
+      "uploadedAt": "2026-05-16T00:02:00.000Z",
+      "description": "荷花\n含苞待放的花蕾",
+      "images": [
+        "https://img.131714.xyz/file/blog/Albums/Flowers/BVqBROxO.webp"
+      ],
+      "albumId": "chunnuanhuakai"
+    },
+    {
+      "id": "chunnuanhuakai-f3e758c5e546",
+      "uploadedAt": "2026-05-16T00:03:00.000Z",
+      "description": "荷花\n含苞待放终绽放~",
+      "images": [
+        "https://img.131714.xyz/file/blog/Albums/Flowers/dQ9JLMdC.webp"
+      ],
+      "albumId": "chunnuanhuakai"
+    },
+    {
+      "id": "chunnuanhuakai-6c61895388bf",
+      "uploadedAt": "2026-05-16T00:04:00.000Z",
+      "description": "鸢尾花\n公园河边的小fua~fua~",
+      "images": [
+        "https://img.131714.xyz/file/blog/Albums/Flowers/VcopOsvK.webp"
+      ],
+      "albumId": "chunnuanhuakai"
     }
   ]
 }
