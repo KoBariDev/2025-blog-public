@@ -10,10 +10,10 @@ import { CARD_SPACING } from '@/consts'
 import MusicSVG from '@/svgs/music.svg'
 import PlaySVG from '@/svgs/play.svg'
 import { HomeDraggableLayer } from '../app/(home)/home-draggable-layer'
-import { Pause, ArrowUpRight } from 'lucide-react'
+import { Pause, Play } from 'lucide-react'
 import clsx from 'clsx'
 import { useSize } from '@/hooks/use-size'
-import { getMusicEngine, initMusicEngine, useMusicStore } from '@/stores/music-store'
+import { getMusicEngine, initMusicEngine, playAllShuffle, useMusicStore } from '@/stores/music-store'
 
 /**
  * 右下角音乐组件：全局引擎（music-store）的迷你视图。
@@ -90,13 +90,19 @@ export default function MusicCard() {
 	}
 
 	// 移动端非首页：大卡遮挡视线，收成左下角小圆形旋转封面（播放不中断）。
-	// 点小圆 = 播放/暂停（中央图标示意）；右上角小箭头 = 进音乐页，两个入口不冲突。
+	// 点小圆 = 播放/暂停（中央图标示意）；播放时切「全部音乐」随机，暂停恢复不打断当前歌。
+	const toggleSmallCircle = (e: React.MouseEvent) => {
+		e.stopPropagation()
+		if (isPlaying) togglePlayPause(e)
+		else void playAllShuffle()
+	}
+
 	if (maxSM && !isHomePage) {
 		return (
 			<div className='fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-50 h-12 w-12'>
 				<button
 					type='button'
-					onClick={togglePlayPause}
+					onClick={toggleSmallCircle}
 					title={isPlaying ? '暂停' : '播放'}
 					aria-label={isPlaying ? '暂停' : '播放'}
 					className='border-border bg-card relative flex h-full w-full items-center justify-center overflow-hidden rounded-full border shadow-lg backdrop-blur-md'>
@@ -106,17 +112,9 @@ export default function MusicCard() {
 					) : (
 						<MusicSVG className='h-6 w-6' />
 					)}
-					<span className='absolute inset-0 flex items-center justify-center rounded-full bg-black/35 text-white'>
-						{isPlaying ? <Pause className='h-5 w-5' /> : <PlaySVG className='ml-0.5 h-5 w-5' />}
+					<span className='absolute inset-0 grid place-items-center rounded-full bg-black/35 text-white'>
+						{isPlaying ? <Pause className='block h-5 w-5 fill-current' /> : <Play className='block h-5 w-5 translate-x-px fill-current' />}
 					</span>
-				</button>
-				<button
-					type='button'
-					onClick={() => router.push('/music')}
-					title='打开音乐页'
-					aria-label='打开音乐页'
-					className='border-border bg-card text-primary absolute -top-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full border shadow-md backdrop-blur-md'>
-					<ArrowUpRight className='h-3.5 w-3.5' />
 				</button>
 			</div>
 		)
