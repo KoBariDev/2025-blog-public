@@ -486,8 +486,8 @@ export const RandomLayout = ({ items, isEditMode = false, onOpenIndex, onDeleteS
 				initial={{ opacity: 0, y: 16 }}
 				animate={{ opacity: 1, y: 0 }}
 				transition={{ duration: 0.3 }}
-				// 工具栏全屏居中；sm–xl 右下角有音乐卡，抬到其上方一层避免遮挡，xl 以上空间足够落回底部
-				className='border-border bg-card fixed bottom-6 left-1/2 z-40 flex w-max max-w-[calc(100vw-8rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border px-1.5 py-1.5 shadow-lg backdrop-blur-md [scrollbar-width:none] sm:bottom-24 sm:max-w-[calc(100vw-1rem)] xl:bottom-6 [&::-webkit-scrollbar]:hidden'>
+				// 工具栏底部全屏居中；档位按钮间距收紧，避免右端压到右下角音乐卡
+				className='border-border bg-card fixed bottom-6 left-1/2 z-40 flex w-max max-w-[calc(100vw-8rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border px-1.5 py-1.5 shadow-lg backdrop-blur-md [scrollbar-width:none] sm:max-w-[calc(100vw-1rem)] [&::-webkit-scrollbar]:hidden'>
 				<button
 					type='button'
 					onClick={handleShuffle}
@@ -505,8 +505,8 @@ export const RandomLayout = ({ items, isEditMode = false, onOpenIndex, onDeleteS
 				</button>
 				<span className='bg-border h-3.5 w-px shrink-0' />
 				{/* 档位紧挨「换一批」左侧：每批张数决定换一批的步长 */}
-				<div className='flex shrink-0 items-center gap-0.5' role='group' aria-label='每批张数'>
-					<span className='text-secondary pr-0.5 pl-1 text-[11px] whitespace-nowrap'>每批</span>
+				<div className='flex shrink-0 items-center gap-0' role='group' aria-label='每批张数'>
+					<span className='text-secondary pr-0 pl-1 text-[11px] whitespace-nowrap'>每批</span>
 					{SCATTER_PAGE_SIZE_OPTIONS.map(size => (
 						<button
 							key={size}
@@ -514,7 +514,7 @@ export const RandomLayout = ({ items, isEditMode = false, onOpenIndex, onDeleteS
 							onClick={() => handlePageSizeChange(size)}
 							aria-pressed={pageSize === size}
 							className={cn(
-								'shrink-0 rounded-full px-2 py-1 text-xs whitespace-nowrap tabular-nums transition-colors',
+								'shrink-0 rounded-full px-1.5 py-1 text-xs whitespace-nowrap tabular-nums transition-colors',
 								pageSize === size ? 'bg-brand font-medium text-white' : 'text-secondary hover:text-primary hover:bg-brand/15'
 							)}>
 							{size}
