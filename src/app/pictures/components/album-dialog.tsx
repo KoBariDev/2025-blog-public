@@ -80,7 +80,7 @@ export default function AlbumDialog({ state, existingNames, onClose, onCreate, o
 
 				{state.kind === 'delete' ? (
 					<p className='text-secondary text-sm leading-relaxed'>
-						删除相册「{state.name}」？其中图片将移入默认相册，不会被删除。
+						删除相册「{state.name}」？其中照片将一并删除，保存后不可恢复。
 					</p>
 				) : (
 					<>

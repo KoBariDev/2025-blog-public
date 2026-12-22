@@ -266,7 +266,10 @@ export default function Page() {
 				}}
 				onRename={(albumId, name) => setAlbums(prev => prev.map(a => (a.id === albumId ? { ...a, name } : a)))}
 				onDelete={albumId => {
-					setPictures(prev => prev.map(p => (albumOf(p) === albumId ? { ...p, albumId: undefined } : p)))
+					// 删除相册连同其中照片一并删除（保存后生效，取消编辑可恢复）
+					const removedIds = new Set(pictures.filter(p => albumOf(p) === albumId).map(p => p.id))
+					setPictures(prev => prev.filter(p => albumOf(p) !== albumId))
+					setImageItems(prev => new Map([...prev].filter(([id]) => !removedIds.has(id))))
 					setAlbums(prev => prev.filter(a => a.id !== albumId))
 					setSelectedAlbumId(DEFAULT_ALBUM.id)
 				}}
