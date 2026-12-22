@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { Reorder, useDragControls } from "motion/react";
+import { GripVertical } from "lucide-react";
 import { matchesSongQuery, type AppleMusicPlaylist, type AppleMusicSong } from "./lrc";
 import { CloseIcon, SearchIcon } from "./icons";
 import { cn } from "@/lib/utils";
@@ -42,12 +44,21 @@ export default function UpNextPanel({
   }, [songs, search]);
 
   const isCurrentSong = (originalIndex: number) => originalIndex === currentIndex;
-  const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
-  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
-  const [dragOffset, setDragOffset] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
-  const dragMovedRef = useRef(false);
-  const pointerDragRef = useRef<{ fromIndex: number; startX: number; startY: number; startScrollTop: number; active: boolean } | null>(null);
+  const searching = search.trim().length > 0;
+
+  // 拖拽需要稳定 key：按对象身份分配 uid（songs 必须是原对象数组，不能 map 成新对象，
+  // 否则 Reorder 追踪不到行、拖一格就断——站点配置歌单列表踩过这个坑）
+  const uidMap = useRef(new WeakMap<AppleMusicSong, number>());
+  const uidSeq = useRef(0);
+  const rowKey = (song: AppleMusicSong) => {
+    let uid = uidMap.current.get(song);
+    if (uid === undefined) {
+      uid = ++uidSeq.current;
+      uidMap.current.set(song, uid);
+    }
+    return uid;
+  };
 
   // 列表（关闭后）重新打开时，自动定位到当前播放的歌曲，避免每次都从第一首开始找
   useEffect(() => {
@@ -60,125 +71,20 @@ export default function UpNextPanel({
     list.scrollTop += itemRect.top + itemRect.height / 2 - (listRect.top + listRect.height / 2);
   }, []);
 
-  const handlePointerDown = (event: React.PointerEvent<HTMLLIElement>, originalIndex: number) => {
-    if (event.pointerType !== "mouse" || event.button !== 0) return;
-    pointerDragRef.current = {
-      fromIndex: originalIndex,
-      startX: event.clientX,
-      startY: event.clientY,
-      startScrollTop: listRef.current?.scrollTop ?? 0,
-      active: false,
-    };
-    dragMovedRef.current = false;
-  };
-
-  const handlePointerMove = (event: React.PointerEvent<HTMLLIElement>) => {
-    const drag = pointerDragRef.current;
-    if (!drag) return;
-    const deltaY = event.clientY - drag.startY;
-    const deltaX = event.clientX - drag.startX;
-    if (!drag.active) {
-      if (Math.abs(deltaY) < 8 || Math.abs(deltaY) < Math.abs(deltaX)) return;
-      drag.active = true;
-      dragMovedRef.current = true;
-      setDraggingIndex(drag.fromIndex);
-    }
-    event.preventDefault();
-    const list = listRef.current;
-    if (list) {
-      const bounds = list.getBoundingClientRect();
-      const edge = 72;
-      if (event.clientY < bounds.top + edge) {
-        list.scrollTop -= Math.max(4, (bounds.top + edge - event.clientY) / 3);
-      } else if (event.clientY > bounds.bottom - edge) {
-        list.scrollTop += Math.max(4, (event.clientY - (bounds.bottom - edge)) / 3);
+  // Reorder 每次跨格回调新顺序；反推出被拖歌曲的 from/to 交给引擎单次移动
+  const handleReorder = (reordered: AppleMusicSong[]) => {
+    let first = -1;
+    let last = -1;
+    for (let i = 0; i < songs.length; i++) {
+      if (reordered[i] !== songs[i]) {
+        if (first === -1) first = i;
+        last = i;
       }
     }
-    setDragOffset(deltaY + (list?.scrollTop ?? drag.startScrollTop) - drag.startScrollTop);
-    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-drag-index]");
-    const targetIndex = Number(target?.dataset.dragIndex);
-    if (Number.isInteger(targetIndex)) setDragOverIndex(targetIndex);
-  };
-
-  const handlePointerUp = () => {
-    const drag = pointerDragRef.current;
-    pointerDragRef.current = null;
-    if (drag?.active && dragOverIndex !== null && drag.fromIndex !== dragOverIndex) {
-      onReorder(drag.fromIndex, dragOverIndex);
-    }
-    setDraggingIndex(null);
-    setDragOverIndex(null);
-    setDragOffset(0);
-  };
-
-  const handleTouchStart = (event: React.TouchEvent<HTMLLIElement>, originalIndex: number) => {
-    const touch = event.touches[0];
-    pointerDragRef.current = {
-      fromIndex: originalIndex,
-      startX: touch.clientX,
-      startY: touch.clientY,
-      startScrollTop: listRef.current?.scrollTop ?? 0,
-      active: false,
-    };
-    dragMovedRef.current = false;
-  };
-
-  const handleTouchMove = (event: React.TouchEvent<HTMLLIElement>) => {
-    const drag = pointerDragRef.current;
-    if (!drag) return;
-    const touch = event.touches[0];
-    const deltaY = touch.clientY - drag.startY;
-    const deltaX = touch.clientX - drag.startX;
-    if (!drag.active) {
-      if (Math.abs(deltaY) < 8 || Math.abs(deltaY) < Math.abs(deltaX)) return;
-      drag.active = true;
-      dragMovedRef.current = true;
-      setDraggingIndex(drag.fromIndex);
-    }
-    event.preventDefault();
-    updateDragPosition(touch.clientX, touch.clientY, deltaY, drag);
-  };
-
-  const handleTouchEnd = () => {
-    const drag = pointerDragRef.current;
-    pointerDragRef.current = null;
-    if (drag?.active && dragOverIndex !== null && drag.fromIndex !== dragOverIndex) {
-      onReorder(drag.fromIndex, dragOverIndex);
-    }
-    setDraggingIndex(null);
-    setDragOverIndex(null);
-    setDragOffset(0);
-  };
-
-  const updateDragPosition = (
-    clientX: number,
-    clientY: number,
-    deltaY: number,
-    drag: { startScrollTop: number },
-  ) => {
-    const list = listRef.current;
-    if (list) {
-      const bounds = list.getBoundingClientRect();
-      const edge = 72;
-      if (clientY < bounds.top + edge) {
-        list.scrollTop -= Math.max(4, (bounds.top + edge - clientY) / 3);
-      } else if (clientY > bounds.bottom - edge) {
-        list.scrollTop += Math.max(4, (clientY - (bounds.bottom - edge)) / 3);
-      }
-    }
-    setDragOffset(deltaY + (list?.scrollTop ?? drag.startScrollTop) - drag.startScrollTop);
-    const target = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>("[data-drag-index]");
-    const targetIndex = Number(target?.dataset.dragIndex);
-    if (Number.isInteger(targetIndex)) setDragOverIndex(targetIndex);
-  };
-
-  const itemShift = (originalIndex: number) => {
-    if (originalIndex === draggingIndex) return dragOffset;
-    if (draggingIndex === null || dragOverIndex === null) return 0;
-    const rowStep = 76;
-    if (draggingIndex < dragOverIndex && originalIndex > draggingIndex && originalIndex <= dragOverIndex) return -rowStep;
-    if (draggingIndex > dragOverIndex && originalIndex >= dragOverIndex && originalIndex < draggingIndex) return rowStep;
-    return 0;
+    if (first === -1) return;
+    // 向下拖：原 first 处的歌落到 last；向上拖：原 last 处的歌落到 first
+    if (reordered[last] === songs[first]) onReorder(first, last);
+    else onReorder(last, first);
   };
 
   return (
@@ -242,84 +148,109 @@ export default function UpNextPanel({
         </div>
       </div>
 
-      {/* 歌曲列表 */}
+      {/* 歌曲列表：拖拽排序照站点配置歌单列表（motion Reorder + 左侧手柄），搜索过滤时禁用拖拽 */}
       <div ref={listRef} className="am-queue-list custom-music-scroll flex-1 overflow-y-auto px-3 pb-4">
         {filtered.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-white/15 px-4 py-10 text-center text-sm text-white/40">
             没有找到匹配的歌曲
           </div>
-        ) : (
+        ) : searching ? (
           <ul className="space-y-1">
-            {filtered.map(({ song, originalIndex }) => {
-              const isActive = isCurrentSong(originalIndex);
-              return (
-                <li
-                  key={`${song.url}-${originalIndex}`}
-                  data-drag-index={originalIndex}
-                  data-current={isActive ? "true" : "false"}
-                  onPointerDown={(event) => handlePointerDown(event, originalIndex)}
-                  onPointerMove={handlePointerMove}
-                  onPointerUp={handlePointerUp}
-                  onPointerCancel={handlePointerUp}
-                  onTouchStart={(event) => handleTouchStart(event, originalIndex)}
-                  onTouchMove={handleTouchMove}
-                  onTouchEnd={handleTouchEnd}
-                  onTouchCancel={handleTouchEnd}
-                  style={{
-                    transform: `translateY(${itemShift(originalIndex)}px)`,
-                    transition: draggingIndex === null ? "transform 180ms ease" : "transform 120ms ease",
-                    touchAction: "pan-y",
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (dragMovedRef.current) {
-                        dragMovedRef.current = false;
-                        return;
-                      }
-                      onSelectSong(originalIndex);
-                    }}
-                    className={cn(
-                      "group flex w-full items-center gap-3.5 rounded-xl border-b border-white/10 px-2.5 py-3.5 text-left transition-colors",
-                      isActive
-                        ? "bg-white/10"
-                        : "hover:bg-white/5",
-                    )}
-                  >
-                    <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-white/10">
-                      {song.cover ? (
-                        <img
-                          src={song.cover}
-                          alt=""
-                          aria-hidden
-                          className="h-full w-full object-cover"
-                          draggable={false}
-                        />
-                      ) : (
-                        <span className="block h-full w-full bg-white/5" />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className={cn("truncate text-base font-semibold leading-tight", isActive ? "text-white" : "text-white/85")}>
-                        {song.title || "Unknown Title"}
-                      </p>
-                      <p className="mt-1 truncate text-sm text-white/45">
-                        {song.artist || "Unknown Artist"}
-                      </p>
-                    </div>
-                    <span className="flex w-5 shrink-0 cursor-grab flex-col gap-1 opacity-35 active:cursor-grabbing" aria-hidden>
-                      <span className="h-px w-4 bg-current" />
-                      <span className="h-px w-4 bg-current" />
-                      <span className="h-px w-4 bg-current" />
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
+            {filtered.map(({ song, originalIndex }) => (
+              <SongRow
+                key={rowKey(song)}
+                song={song}
+                isActive={isCurrentSong(originalIndex)}
+                draggable={false}
+                onSelect={() => onSelectSong(originalIndex)}
+              />
+            ))}
           </ul>
+        ) : (
+          <Reorder.Group axis="y" values={songs} onReorder={handleReorder} className="space-y-1">
+            {songs.map((song, index) => (
+              <SongRow
+                key={rowKey(song)}
+                song={song}
+                isActive={isCurrentSong(index)}
+                draggable
+                onSelect={() => onSelectSong(index)}
+              />
+            ))}
+          </Reorder.Group>
         )}
       </div>
     </div>
+  );
+}
+interface SongRowProps {
+  song: AppleMusicSong;
+  isActive: boolean;
+  draggable: boolean;
+  onSelect: () => void;
+}
+
+/* 行 UI：左侧 GripVertical 手柄拖拽（同站点配置），点歌曲本体播放 */
+function SongRow({ song, isActive, draggable, onSelect }: SongRowProps) {
+  const dragControls = useDragControls();
+  const content = (
+    <>
+      {draggable ? (
+        <button
+          type="button"
+          onPointerDown={(e) => dragControls.start(e)}
+          title="按住拖拽排序"
+          aria-label="拖拽排序"
+          className="flex h-10 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-white/35 transition-colors hover:bg-white/10 hover:text-white/70 active:cursor-grabbing"
+        >
+          <GripVertical className="h-4 w-4" />
+        </button>
+      ) : (
+        <span className="w-6 shrink-0" aria-hidden />
+      )}
+      <button
+        type="button"
+        onClick={onSelect}
+        className="flex min-w-0 flex-1 items-center gap-3.5 text-left"
+      >
+        <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-white/10">
+          {song.cover ? (
+            <img src={song.cover} alt="" aria-hidden className="h-full w-full object-cover" draggable={false} />
+          ) : (
+            <span className="block h-full w-full bg-white/5" />
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className={cn("truncate text-base font-semibold leading-tight", isActive ? "text-white" : "text-white/85")}>
+            {song.title || "Unknown Title"}
+          </p>
+          <p className="mt-1 truncate text-sm text-white/45">{song.artist || "Unknown Artist"}</p>
+        </div>
+      </button>
+    </>
+  );
+  const rowClass = cn(
+    "relative flex items-center gap-1 rounded-xl border-b border-white/10 px-1.5 py-3.5 transition-colors",
+    isActive ? "bg-white/10" : "hover:bg-white/5",
+  );
+  if (!draggable) {
+    return (
+      <li data-current={isActive ? "true" : "false"} className={rowClass}>
+        {content}
+      </li>
+    );
+  }
+  return (
+    <Reorder.Item
+      value={song}
+      dragListener={false}
+      dragControls={dragControls}
+      whileDrag={{ scale: 1.01, boxShadow: "0 10px 28px rgba(0, 0, 0, 0.45)", zIndex: 20 }}
+      transition={{ type: "spring", stiffness: 460, damping: 34 }}
+      data-current={isActive ? "true" : "false"}
+      className={rowClass}
+    >
+      {content}
+    </Reorder.Item>
   );
 }
