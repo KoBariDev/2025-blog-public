@@ -379,6 +379,28 @@ export async function apiSearch(query: string) {
 	}
 }
 
+/**
+ * 拖拽排序浏览列表：浏览的正是播放队列时同步引擎队列（当前歌曲索引随之调整，
+ * 不打断播放）；浏览其他歌单时只调整该歌单的缓存顺序，点歌后按新顺序成为队列。
+ */
+export function reorderBrowseList(fromIndex: number, toIndex: number) {
+	initMusicEngine()
+	const { browseList, browsePlaylistId, playlistId } = useMusicStore.getState()
+	if (fromIndex === toIndex || !browseList[fromIndex]) return
+	if (engine && browsePlaylistId === playlistId) {
+		engine.reorderPlaylist(fromIndex, toIndex)
+		const songs = [...engine.playlist]
+		cache[browsePlaylistId] = songs
+		useMusicStore.setState({ browseList: songs })
+		return
+	}
+	const songs = [...browseList]
+	const [moved] = songs.splice(fromIndex, 1)
+	songs.splice(toIndex, 0, moved)
+	cache[browsePlaylistId] = songs
+	useMusicStore.setState({ browseList: songs })
+}
+
 export function getMusicEngine(): MusicEngine | null {
 	return engine
 }

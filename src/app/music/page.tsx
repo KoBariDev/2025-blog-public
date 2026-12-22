@@ -4,7 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { fetchLyricLines, matchesSongQuery } from '@/components/music/lrc'
 import type { LyricLine } from '@applemusic-like-lyrics/core'
-import { getPlaylists, apiSearch, browsePlaylist, playBrowseSong, getMusicEngine, initMusicEngine, useMusicStore } from '@/stores/music-store'
+import { getPlaylists, apiSearch, browsePlaylist, playBrowseSong, reorderBrowseList, getMusicEngine, initMusicEngine, useMusicStore } from '@/stores/music-store'
+import { Reorder, useDragControls } from 'motion/react'
+import { GripVertical } from 'lucide-react'
+import type { AppleMusicSong } from '@/components/music/lrc'
 import '@/components/music/music.css'
 
 const AppleMusicPlayer = dynamic(() => import('@/components/music/AppleMusicPlayer'), { ssr: false })
@@ -80,6 +83,34 @@ export default function MusicPage() {
 	// 浏览的正是播放队列时才有「当前歌曲」高亮/定位
 	const browsingQueue = browsePlaylistId === playlistId
 	const isCurrent = (i: number) => browsingQueue && i === current
+	const searching = search.trim().length > 0
+	// 拖拽需要稳定 key：按对象身份分配 uid（browseList 必须是原对象数组，不能 map 成新对象，
+	// 否则 Reorder 追踪不到行、拖一格就断——全屏播放列表/站点配置都踩过这个坑）
+	const uidMap = useRef(new WeakMap<AppleMusicSong, number>())
+	const uidSeq = useRef(0)
+	const rowKey = (song: AppleMusicSong) => {
+		let uid = uidMap.current.get(song)
+		if (uid === undefined) {
+			uid = ++uidSeq.current
+			uidMap.current.set(song, uid)
+		}
+		return uid
+	}
+	// Reorder 每次跨格回调新顺序；反推出被拖歌曲的 from/to 交给引擎单次移动
+	const handleReorder = (reordered: AppleMusicSong[]) => {
+		let first = -1
+		let last = -1
+		for (let i = 0; i < browseList.length; i++) {
+			if (reordered[i] !== browseList[i]) {
+				if (first === -1) first = i
+				last = i
+			}
+		}
+		if (first === -1) return
+		// 向下拖：原 first 处的歌落到 last；向上拖：原 last 处的歌落到 first
+		if (reordered[last] === browseList[first]) reorderBrowseList(first, last)
+		else reorderBrowseList(last, first)
+	}
 	const eng = () => getMusicEngine()
 	const seekLyric = useCallback((ms: number) => {
 		const audio = getMusicEngine()?.audio
@@ -279,40 +310,21 @@ export default function MusicPage() {
 													/>
 												</div>
 											</div>
-											<div ref={listBoxRef} className='custom-scrollbar relative flex-1 overflow-y-auto px-4 pb-4'>
+											<div ref={listBoxRef} className='custom-scrollbar am-noselect relative flex-1 overflow-y-auto px-4 pb-4' onDragStart={e => e.preventDefault()}>
 												{filtered.length === 0 ? (
 													<div className='border-neu-border/70 text-neu-text-muted music-subpanel rounded-2xl border border-dashed bg-black/[0.02] px-4 py-8 text-center text-sm'>没有找到匹配的歌曲</div>
-												) : (
+												) : searching ? (
 													<ul className='space-y-3'>
 														{filtered.map(({ song, i }) => (
-															<li
-																key={`${song.url}-${i}`}
-																data-current={isCurrent(i) || undefined}
-																onClick={() => playBrowseSong(i)}
-																className={`group flex cursor-pointer items-center gap-3 music-item rounded-2xl border p-3 transition-all hover:bg-black/5 ${isCurrent(i) ? 'border-neu-border bg-black/5' : 'border-transparent'}`}>
-																<span className='text-neu-text-muted w-6 text-center font-mono text-sm font-bold'>{String(i + 1).padStart(2, '0')}</span>
-																<div className='border-neu-border/50 relative h-12 w-12 shrink-0 music-item overflow-hidden rounded-lg border'>
-																	{song.cover && (
-																		// eslint-disable-next-line @next/next/no-img-element
-																		<img src={song.cover} className='h-full w-full object-cover transition-transform duration-700 group-hover:scale-110' alt='cover' loading='lazy' />
-																	)}
-																	{isCurrent(i) && playing && (
-																		<div className='absolute inset-0 flex items-center justify-center bg-black/10'>
-																			<div className='flex h-4 w-1.5 items-end justify-center gap-0.5'>
-																				<div className='h-2 w-0.5 animate-pulse bg-white' />
-																				<div className='h-3 w-0.5 animate-pulse bg-white delay-75' />
-																				<div className='h-1 w-0.5 animate-pulse bg-white delay-150' />
-																			</div>
-																		</div>
-																	)}
-																</div>
-																<div className='flex min-w-0 flex-1 flex-col justify-center gap-1'>
-																	<h3 className='text-neu-text truncate text-sm leading-none font-bold'>{song.title || 'Unknown Title'}</h3>
-																	<p className='text-neu-text-muted truncate text-[11px] tracking-wider uppercase'>{song.artist || 'Unknown Artist'}</p>
-																</div>
-															</li>
+															<PlaylistRow key={rowKey(song)} song={song} index={i} active={isCurrent(i)} playing={playing} draggable={false} onSelect={() => playBrowseSong(i)} />
 														))}
 													</ul>
+												) : (
+													<Reorder.Group axis='y' values={browseList} onReorder={handleReorder} className='space-y-3'>
+														{browseList.map((song, i) => (
+															<PlaylistRow key={rowKey(song)} song={song} index={i} active={isCurrent(i)} playing={playing} draggable onSelect={() => playBrowseSong(i)} />
+														))}
+													</Reorder.Group>
 												)}
 											</div>
 											<button
@@ -423,5 +435,77 @@ export default function MusicPage() {
 				/>
 			)}
 		</div>
+	)
+}
+
+interface PlaylistRowProps {
+	song: AppleMusicSong
+	index: number
+	active: boolean
+	playing: boolean
+	draggable: boolean
+	onSelect: () => void
+}
+
+/* 播放列表行：右侧 GripVertical 手柄拖拽排序（44px 触控区，同全屏），点歌曲本体播放；搜索过滤时禁用拖拽 */
+function PlaylistRow({ song, index, active, playing, draggable, onSelect }: PlaylistRowProps) {
+	const dragControls = useDragControls()
+	const content = (
+		<>
+			<button type='button' onClick={onSelect} className='flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left'>
+				<span className='text-neu-text-muted w-6 shrink-0 text-center font-mono text-sm font-bold'>{String(index + 1).padStart(2, '0')}</span>
+				<div className='border-neu-border/50 music-item relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border'>
+					{song.cover && (
+						// eslint-disable-next-line @next/next/no-img-element
+						<img src={song.cover} className='h-full w-full object-cover transition-transform duration-700 group-hover:scale-110' alt='cover' loading='lazy' draggable={false} />
+					)}
+					{active && playing && (
+						<div className='absolute inset-0 flex items-center justify-center bg-black/10'>
+							<div className='flex h-4 w-1.5 items-end justify-center gap-0.5'>
+								<div className='h-2 w-0.5 animate-pulse bg-white' />
+								<div className='h-3 w-0.5 animate-pulse bg-white delay-75' />
+								<div className='h-1 w-0.5 animate-pulse bg-white delay-150' />
+							</div>
+						</div>
+					)}
+				</div>
+				<div className='flex min-w-0 flex-1 flex-col justify-center gap-1'>
+					<h3 className='text-neu-text truncate text-sm leading-none font-bold'>{song.title || 'Unknown Title'}</h3>
+					<p className='text-neu-text-muted truncate text-[11px] tracking-wider uppercase'>{song.artist || 'Unknown Artist'}</p>
+				</div>
+			</button>
+			{draggable ? (
+				<button
+					type='button'
+					onPointerDown={e => dragControls.start(e)}
+					title='按住拖拽排序'
+					aria-label='拖拽排序'
+					className='am-noselect text-neu-text-muted hover:text-neu-text flex h-11 w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-xl transition-colors hover:bg-black/5 active:cursor-grabbing'>
+					<GripVertical className='h-5 w-5' />
+				</button>
+			) : (
+				<span className='w-11 shrink-0' aria-hidden />
+			)}
+		</>
+	)
+	const rowClass = `group am-noselect music-item relative flex items-center gap-1 rounded-2xl border p-3 transition-colors hover:bg-black/5 ${active ? 'border-neu-border bg-black/5' : 'border-transparent'}`
+	if (!draggable) {
+		return (
+			<li data-current={active || undefined} className={rowClass}>
+				{content}
+			</li>
+		)
+	}
+	return (
+		<Reorder.Item
+			value={song}
+			dragListener={false}
+			dragControls={dragControls}
+			whileDrag={{ scale: 1.01, boxShadow: '0 10px 28px rgba(0, 0, 0, 0.25)', zIndex: 20 }}
+			transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+			data-current={active || undefined}
+			className={rowClass}>
+			{content}
+		</Reorder.Item>
 	)
 }

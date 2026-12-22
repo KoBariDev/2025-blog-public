@@ -148,7 +148,7 @@ export default function UpNextPanel({
         </div>
       </div>
 
-      {/* 歌曲列表：拖拽排序照站点配置歌单列表（motion Reorder + 左侧手柄），搜索过滤时禁用拖拽 */}
+      {/* 歌曲列表：拖拽排序照站点配置歌单列表（motion Reorder + 右侧手柄），搜索过滤时禁用拖拽 */}
       <div ref={listRef} className="am-queue-list am-noselect custom-music-scroll flex-1 overflow-y-auto px-3 pb-4" onDragStart={e => e.preventDefault()}>
         {filtered.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-white/15 px-4 py-10 text-center text-sm text-white/40">
@@ -190,24 +190,11 @@ interface SongRowProps {
   onSelect: () => void;
 }
 
-/* 行 UI：左侧 GripVertical 手柄拖拽（同站点配置），点歌曲本体播放 */
+/* 行 UI：右侧 GripVertical 手柄拖拽（44px 触控区），点歌曲本体播放 */
 function SongRow({ song, isActive, draggable, onSelect }: SongRowProps) {
   const dragControls = useDragControls();
   const content = (
     <>
-      {draggable ? (
-        <button
-          type="button"
-          onPointerDown={(e) => dragControls.start(e)}
-          title="按住拖拽排序"
-          aria-label="拖拽排序"
-          className="am-noselect flex h-10 w-6 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-md text-white/35 transition-colors hover:bg-white/10 hover:text-white/70 active:cursor-grabbing"
-        >
-          <GripVertical className="h-4 w-4" />
-        </button>
-      ) : (
-        <span className="w-6 shrink-0" aria-hidden />
-      )}
       <button
         type="button"
         onClick={onSelect}
@@ -227,6 +214,19 @@ function SongRow({ song, isActive, draggable, onSelect }: SongRowProps) {
           <p className="mt-1 truncate text-sm text-white/45">{song.artist || "Unknown Artist"}</p>
         </div>
       </button>
+      {draggable ? (
+        <button
+          type="button"
+          onPointerDown={(e) => dragControls.start(e)}
+          title="按住拖拽排序"
+          aria-label="拖拽排序"
+          className="am-noselect flex h-11 w-11 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-xl text-white/35 transition-colors hover:bg-white/10 hover:text-white/70 active:cursor-grabbing"
+        >
+          <GripVertical className="h-5 w-5" />
+        </button>
+      ) : (
+        <span className="w-11 shrink-0" aria-hidden />
+      )}
     </>
   );
   const rowClass = cn(
