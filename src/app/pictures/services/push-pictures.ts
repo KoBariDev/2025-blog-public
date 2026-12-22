@@ -2,9 +2,10 @@ import { commitFiles, addHashedImage, fileTreeItem } from '@/lib/github-commit'
 import { readTextFileFromRepo, type TreeItem } from '@/lib/github-client'
 import type { MediaItem } from '@/components/media-upload-dialog'
 import { toast } from 'sonner'
-import { Picture } from '../page'
+import type { Album, Picture } from '../types'
 
 export type PushPicturesParams = {
+	albums: Album[]
 	pictures: Picture[]
 	imageItems?: Map<string, MediaItem>
 }
@@ -19,7 +20,7 @@ function collectImageUrls(pictures: Picture[]): Set<string> {
 }
 
 export async function pushPictures(params: PushPicturesParams): Promise<void> {
-	const { pictures, imageItems } = params
+	const { albums, pictures, imageItems } = params
 
 	await commitFiles({
 		message: '更新图床列表',
@@ -57,7 +58,8 @@ export async function pushPictures(params: PushPicturesParams): Promise<void> {
 
 			if (previousListJson) {
 				try {
-					const previousPictures: Picture[] = JSON.parse(previousListJson)
+					const parsed = JSON.parse(previousListJson)
+					const previousPictures: Picture[] = Array.isArray(parsed) ? parsed : (parsed.pictures ?? [])
 					const previousImageUrls = collectImageUrls(previousPictures)
 
 					for (const url of previousImageUrls) {
@@ -71,7 +73,7 @@ export async function pushPictures(params: PushPicturesParams): Promise<void> {
 				}
 			}
 
-			const sha = await ctx.blobFromJson(updatedPictures)
+			const sha = await ctx.blobFromJson({ albums, pictures: updatedPictures })
 			treeItems.push(fileTreeItem('src/app/pictures/list.json', sha))
 			return { treeItems }
 		}

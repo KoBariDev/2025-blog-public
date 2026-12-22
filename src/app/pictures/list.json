@@ -1,74 +1,82 @@
-[
-	{
-		"id": "1765297550278-e3f8306a032b78",
-		"uploadedAt": "2025-12-09T16:25:50.278Z",
-		"description": "坠入无限城～",
-		"images": [
-			"/images/pictures/ffa0ddbf72d1060b.png"
-		]
-	},
-	{
-		"id": "1765297581466-e7f8ef566ee2c8",
-		"uploadedAt": "2025-12-09T16:26:21.466Z",
-		"description": "蕾塞🥰",
-		"images": [
-			"/images/pictures/74d1e768515e8a1c.png"
-		]
-	},
-	{
-		"id": "1765297673821-b09d9a423ac72",
-		"uploadedAt": "2025-12-09T16:27:53.820Z",
-		"description": "义勇没有被讨厌～",
-		"images": [
-			"/images/pictures/f93d039b662be3b3.jpeg"
-		]
-	},
-	{
-		"id": "1765297742607-8d1f4d3ac865",
-		"uploadedAt": "2025-12-09T16:29:02.607Z",
-		"description": "晚霞～粉粉的🫣",
-		"images": [
-			"/images/pictures/4681a0d258e454be.jpeg"
-		]
-	},
-	{
-		"id": "1765297889664-5353306c4cd5b8",
-		"uploadedAt": "2025-12-09T16:31:29.664Z",
-		"description": "青岛，石老人海水浴场。朝霞～",
-		"images": [
-			"/images/pictures/61cf4f504fd08bae.jpeg"
-		]
-	},
-	{
-		"id": "1765370075924-f529d8001acbc",
-		"uploadedAt": "2025-12-10T12:34:35.924Z",
-		"description": "猗窝座～狛治",
-		"images": [
-			"/images/pictures/cdd279b07302ce53.jpg"
-		]
-	},
-	{
-		"id": "1765643049488-21485d30094e3",
-		"uploadedAt": "2025-12-13T16:24:09.488Z",
-		"description": "生日快乐，万事可期～",
-		"images": [
-			"/images/pictures/4ebdb77143ff4481.png"
-		]
-	},
-	{
-		"id": "1776580226082-5fbf435b9ca08",
-		"uploadedAt": "2026-04-19T06:30:26.082Z",
-		"description": "沙漠玫瑰\n通过Links的视频，去感受世界的美好。\n还有许多美丽的风景在等着我！",
-		"images": [
-			"/images/pictures/6445d55a3e28adb7.webp"
-		]
-	},
-	{
-		"id": "1776679563507-14aae6713b7788",
-		"uploadedAt": "2026-04-20T10:06:03.507Z",
-		"description": "原神牛逼！",
-		"images": [
-			"/images/pictures/fe6857fc2d6fb8ae.png"
-		]
-	}
-]
+{
+	"albums": [
+		{
+			"id": "default",
+			"name": "默认相册"
+		}
+	],
+	"pictures": [
+		{
+			"id": "1765297550278-e3f8306a032b78",
+			"uploadedAt": "2025-12-09T16:25:50.278Z",
+			"description": "坠入无限城～",
+			"images": [
+				"/images/pictures/ffa0ddbf72d1060b.png"
+			]
+		},
+		{
+			"id": "1765297581466-e7f8ef566ee2c8",
+			"uploadedAt": "2025-12-09T16:26:21.466Z",
+			"description": "蕾塞🥰",
+			"images": [
+				"/images/pictures/74d1e768515e8a1c.png"
+			]
+		},
+		{
+			"id": "1765297673821-b09d9a423ac72",
+			"uploadedAt": "2025-12-09T16:27:53.820Z",
+			"description": "义勇没有被讨厌～",
+			"images": [
+				"/images/pictures/f93d039b662be3b3.jpeg"
+			]
+		},
+		{
+			"id": "1765297742607-8d1f4d3ac865",
+			"uploadedAt": "2025-12-09T16:29:02.607Z",
+			"description": "晚霞～粉粉的🫣",
+			"images": [
+				"/images/pictures/4681a0d258e454be.jpeg"
+			]
+		},
+		{
+			"id": "1765297889664-5353306c4cd5b8",
+			"uploadedAt": "2025-12-09T16:31:29.664Z",
+			"description": "青岛，石老人海水浴场。朝霞～",
+			"images": [
+				"/images/pictures/61cf4f504fd08bae.jpeg"
+			]
+		},
+		{
+			"id": "1765370075924-f529d8001acbc",
+			"uploadedAt": "2025-12-10T12:34:35.924Z",
+			"description": "猗窝座～狛治",
+			"images": [
+				"/images/pictures/cdd279b07302ce53.jpg"
+			]
+		},
+		{
+			"id": "1765643049488-21485d30094e3",
+			"uploadedAt": "2025-12-13T16:24:09.488Z",
+			"description": "生日快乐，万事可期～",
+			"images": [
+				"/images/pictures/4ebdb77143ff4481.png"
+			]
+		},
+		{
+			"id": "1776580226082-5fbf435b9ca08",
+			"uploadedAt": "2026-04-19T06:30:26.082Z",
+			"description": "沙漠玫瑰\n通过Links的视频，去感受世界的美好。\n还有许多美丽的风景在等着我！",
+			"images": [
+				"/images/pictures/6445d55a3e28adb7.webp"
+			]
+		},
+		{
+			"id": "1776679563507-14aae6713b7788",
+			"uploadedAt": "2026-04-20T10:06:03.507Z",
+			"description": "原神牛逼！",
+			"images": [
+				"/images/pictures/fe6857fc2d6fb8ae.png"
+			]
+		}
+	]
+}

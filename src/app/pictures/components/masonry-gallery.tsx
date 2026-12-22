@@ -22,6 +22,7 @@ const VIEW_MODES: Array<{ id: GalleryViewMode; label: string; icon: React.Compon
 ]
 
 interface MasonryGalleryProps {
+	header?: React.ReactNode
 	pictures: Picture[]
 	isEditMode?: boolean
 	onDeleteSingle?: (pictureId: string, imageIndex: number | 'single') => void
@@ -199,7 +200,7 @@ function GalleryCard({ item, index, isEditMode, onOpen, onDeleteSingle, onUpdate
 	)
 }
 
-export function MasonryGallery({ pictures, isEditMode = false, onDeleteSingle, onUpdateDescription }: MasonryGalleryProps) {
+export function MasonryGallery({ header, pictures, isEditMode = false, onDeleteSingle, onUpdateDescription }: MasonryGalleryProps) {
 	const columnCount = useColumnCount()
 	const [viewMode, setViewMode] = useState<GalleryViewMode>('timeline')
 	const [selectedYear, setSelectedYear] = useState<string>('all')
@@ -289,7 +290,7 @@ export function MasonryGallery({ pictures, isEditMode = false, onDeleteSingle, o
 	}, [flatItems, columnCount])
 
 	if (pictures.length === 0) {
-		return null
+		return header ? <div className='mx-auto w-full max-w-7xl px-6 pt-24 pb-8'>{header}</div> : null
 	}
 
 	const isScatter = viewMode === 'scatter'
@@ -297,7 +298,7 @@ export function MasonryGallery({ pictures, isEditMode = false, onDeleteSingle, o
 	return (
 		<>
 			<div className={cn('mx-auto w-full max-w-7xl px-6 pt-24', isScatter ? 'pointer-events-none relative z-40 pb-4' : 'pb-20')}>
-				{/* Top Toolbar: View Switcher + Year Filter + Sort */}
+				{/* Top Toolbar: View Switcher + Album Switcher + Year Filter + Sort */}
 				<div className='mb-8 flex flex-wrap items-center justify-between gap-3'>
 					{/* View Mode Switcher */}
 					<div className='border-border bg-card pointer-events-auto inline-flex items-center gap-1 rounded-full border p-1 backdrop-blur-md'>
@@ -326,6 +327,9 @@ export function MasonryGallery({ pictures, isEditMode = false, onDeleteSingle, o
 							)
 						})}
 					</div>
+
+					{/* Album Switcher（工具栏中间） */}
+					{header}
 
 					{/* Year Filter & Sort */}
 					<div className='pointer-events-auto flex flex-wrap items-center gap-2'>
