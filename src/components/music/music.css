@@ -211,18 +211,6 @@ body.am-fullscreen-open footer {
   min-height: 0;
   max-height: 100%;
   overflow-x: hidden;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    black 0%,
-    black calc(100% - 5em),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    black 0%,
-    black calc(100% - 5em),
-    transparent 100%
-  );
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -1185,9 +1173,13 @@ input:-webkit-autofill { -webkit-text-fill-color: var(--color-primary); transiti
   --amll-lp-hover-bg-color: transparent;
 }
 
-/* 长播放列表（全部音乐 789 首）：离屏行跳过渲染，滚动/拖拽不卡 */
-.am-queue-row { content-visibility: auto; contain-intrinsic-size: auto 85px; }
-.music-playlist-row { content-visibility: auto; contain-intrinsic-size: auto 74px; }
+/* 长播放列表滚动优化（iPad Safari）：不用 content-visibility——Safari 上滚动时
+   离屏行逐个激活会重影/跳动；行本身简单（memo+懒加载封面），全量 DOM 滚动更稳。
+   滚动容器加惯性滚动与 overscroll 隔离。 */
+.am-queue-list, .music-playlist-scroll {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
 
 /* tab 歌词等待圆点居中 */
 .lyric-tab-amll [class*='interludeDots'] {

@@ -6,6 +6,10 @@ import { fetchLyricLines, matchesSongQuery } from '@/components/music/lrc'
 import type { LyricLine } from '@applemusic-like-lyrics/core'
 import { getPlaylists, apiSearch, browsePlaylist, playBrowseSong, reorderBrowseList, getMusicEngine, initMusicEngine, useMusicStore } from '@/stores/music-store'
 import { usePointerReorder } from '@/components/music/use-pointer-reorder'
+import { useVirtualList } from '@/components/music/use-virtual-list'
+
+/** 行占高：行高 74 + 间距 12，虚拟列表与拖拽共用 */
+const ROW_PITCH = 86
 import { GripVertical } from 'lucide-react'
 import type { AppleMusicSong } from '@/components/music/lrc'
 import '@/components/music/music.css'
@@ -41,16 +45,6 @@ export default function MusicPage() {
 	const [lyrics, setLyrics] = useState<LyricLine[]>([])
 	const [fullscreen, setFullscreen] = useState(false)
 	const listBoxRef = useRef<HTMLDivElement | null>(null)
-	const locateCurrent = (smooth = true) => {
-		const box = listBoxRef.current
-		const el = box?.querySelector<HTMLElement>('[data-current="true"]')
-		if (box && el) box.scrollTo({ top: el.offsetTop - box.clientHeight / 2 + el.clientHeight / 2, behavior: smooth ? 'smooth' : 'auto' })
-	}
-	// 切到播放列表时直接定位当前歌曲；之后手动滑动不再自动滚（靠右下角定位按钮）
-	useEffect(() => {
-		if (tab === 'playlist') requestAnimationFrame(() => locateCurrent(false))
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [tab])
 
 	useEffect(() => {
 		initMusicEngine()
@@ -96,7 +90,23 @@ export default function MusicPage() {
 		return uid
 	}
 	// 长列表拖拽：pointer 直改 transform，松手提交一次（见 use-pointer-reorder）
-	const startDrag = usePointerReorder({ listRef: listBoxRef, onReorder: reorderBrowseList })
+	const [dragIndex, setDragIndex] = useState<number | null>(null)
+	const startDrag = usePointerReorder({ listRef: listBoxRef, onReorder: reorderBrowseList, count: browseList.length, pitch: ROW_PITCH, onDragIndexChange: setDragIndex })
+	// 虚拟列表：789 首只渲染可见区+缓冲；拖拽行钉住不卸载（非搜索时位置=原始索引）
+	const { indices, totalHeight } = useVirtualList({ listRef: listBoxRef, count: filtered.length, pitch: ROW_PITCH, pinnedIndex: searching ? null : dragIndex })
+	// 定位当前歌曲（虚拟列表按行高算位置）；浏览的不是播放队列时不定位
+	const locateCurrent = (smooth = true) => {
+		const box = listBoxRef.current
+		if (!box || !browsingQueue) return
+		const pos = filtered.findIndex(({ i }) => i === current)
+		if (pos < 0) return
+		box.scrollTo({ top: Math.max(0, pos * ROW_PITCH - box.clientHeight / 2 + ROW_PITCH / 2), behavior: smooth ? 'smooth' : 'auto' })
+	}
+	// 切到播放列表时直接定位当前歌曲；之后手动滑动不再自动滚（靠右下角定位按钮）
+	useEffect(() => {
+		if (tab === 'playlist') requestAnimationFrame(() => locateCurrent(false))
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [tab])
 	const handleSelectSong = useCallback((i: number) => playBrowseSong(i), [])
 	const eng = () => getMusicEngine()
 	const seekLyric = useCallback((ms: number) => {
@@ -297,14 +307,19 @@ export default function MusicPage() {
 													/>
 												</div>
 											</div>
-											<div ref={listBoxRef} className='custom-scrollbar am-noselect relative flex-1 overflow-y-auto px-4 pb-4' onDragStart={e => e.preventDefault()}>
+											<div ref={listBoxRef} className='custom-scrollbar am-noselect music-playlist-scroll relative flex-1 overflow-y-auto px-4 pb-4' onDragStart={e => e.preventDefault()}>
 												{filtered.length === 0 ? (
 													<div className='border-neu-border/70 text-neu-text-muted music-subpanel rounded-2xl border border-dashed bg-black/[0.02] px-4 py-8 text-center text-sm'>没有找到匹配的歌曲</div>
 												) : (
-													<ul className='space-y-3'>
-														{filtered.map(({ song, i }) => (
-															<PlaylistRow key={rowKey(song)} song={song} index={i} active={isCurrent(i)} playing={isCurrent(i) && playing} draggable={!searching} onSelect={handleSelectSong} onDragStart={startDrag} />
-														))}
+													<ul className='relative' style={{ height: totalHeight }}>
+														{indices.map(pos => {
+															const { song, i } = filtered[pos]
+															return (
+																<div key={rowKey(song)} className='absolute right-0 left-0' style={{ top: pos * ROW_PITCH, height: ROW_PITCH, zIndex: dragIndex === i ? 20 : undefined }}>
+																	<PlaylistRow song={song} index={i} active={isCurrent(i)} playing={isCurrent(i) && playing} draggable={!searching} onSelect={handleSelectSong} onDragStart={startDrag} />
+																</div>
+															)
+														})}
 													</ul>
 												)}
 											</div>
@@ -436,13 +451,14 @@ const PlaylistRow = memo(function PlaylistRow({ song, index, active, playing, dr
 		<li
 			data-current={active || undefined}
 			data-drag-row={draggable || undefined}
-			className={`group am-noselect music-item music-playlist-row relative flex items-center gap-1 rounded-2xl border p-3 transition-colors hover:bg-black/5 ${active ? 'border-neu-border bg-black/5' : 'border-transparent'}`}>
+			data-drag-index={index}
+			className={`group am-noselect music-item music-playlist-row relative flex h-[74px] items-center gap-1 rounded-2xl border p-3 hover:bg-black/5 ${active ? 'border-neu-border bg-black/5' : 'border-transparent'}`}>
 			<button type='button' onClick={() => onSelect(index)} className='flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left'>
 				<span className='text-neu-text-muted w-6 shrink-0 text-center font-mono text-sm font-bold'>{String(index + 1).padStart(2, '0')}</span>
 				<div className='border-neu-border/50 music-item relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border'>
 					{song.cover && (
 						// eslint-disable-next-line @next/next/no-img-element
-						<img src={song.cover} className='h-full w-full object-cover' alt='cover' loading='lazy' decoding='async' draggable={false} />
+						<img src={song.cover} className='h-full w-full object-cover' alt='cover' width={48} height={48} loading='lazy' decoding='async' draggable={false} />
 					)}
 					{active && playing && (
 						<div className='absolute inset-0 flex items-center justify-center bg-black/10'>
