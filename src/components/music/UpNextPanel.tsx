@@ -94,7 +94,7 @@ export default function UpNextPanel({
         className,
       )}
     >
-      <header className="flex items-center justify-between gap-2 px-5 pt-5 pb-3">
+      <header className="am-noselect flex items-center justify-between gap-2 px-5 pt-5 pb-3">
         <div>
           <h2 className="text-base font-extrabold tracking-wide">继续播放</h2>
           <p className="mt-0.5 text-[11px] text-white/45">来自{playlistName} · {songs.length} 首</p>
@@ -111,7 +111,7 @@ export default function UpNextPanel({
 
       {/* 歌单选择 */}
       {playlists && playlists.length > 0 && (
-        <div className="hide-scrollbar flex shrink-0 gap-2 overflow-x-auto px-5 pb-3">
+        <div className="am-noselect hide-scrollbar flex shrink-0 gap-2 overflow-x-auto px-5 pb-3">
           {playlists.map((pl) => (
             <button
               key={pl.id}
@@ -149,7 +149,7 @@ export default function UpNextPanel({
       </div>
 
       {/* 歌曲列表：拖拽排序照站点配置歌单列表（motion Reorder + 左侧手柄），搜索过滤时禁用拖拽 */}
-      <div ref={listRef} className="am-queue-list custom-music-scroll flex-1 overflow-y-auto px-3 pb-4">
+      <div ref={listRef} className="am-queue-list am-noselect custom-music-scroll flex-1 overflow-y-auto px-3 pb-4" onDragStart={e => e.preventDefault()}>
         {filtered.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-white/15 px-4 py-10 text-center text-sm text-white/40">
             没有找到匹配的歌曲
@@ -201,7 +201,7 @@ function SongRow({ song, isActive, draggable, onSelect }: SongRowProps) {
           onPointerDown={(e) => dragControls.start(e)}
           title="按住拖拽排序"
           aria-label="拖拽排序"
-          className="flex h-10 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-white/35 transition-colors hover:bg-white/10 hover:text-white/70 active:cursor-grabbing"
+          className="am-noselect flex h-10 w-6 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-md text-white/35 transition-colors hover:bg-white/10 hover:text-white/70 active:cursor-grabbing"
         >
           <GripVertical className="h-4 w-4" />
         </button>
@@ -230,7 +230,7 @@ function SongRow({ song, isActive, draggable, onSelect }: SongRowProps) {
     </>
   );
   const rowClass = cn(
-    "relative flex items-center gap-1 rounded-xl border-b border-white/10 px-1.5 py-3.5 transition-colors",
+    "am-noselect relative flex items-center gap-1 rounded-xl border-b border-white/10 px-1.5 py-3.5 transition-colors",
     isActive ? "bg-white/10" : "hover:bg-white/5",
   );
   if (!draggable) {

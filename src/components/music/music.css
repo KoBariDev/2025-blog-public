@@ -1113,7 +1113,7 @@ body.am-fullscreen-open footer {
   transition: transform 150ms ease, color 150ms ease, text-shadow 150ms ease, opacity 150ms ease;
   transform-origin: center center;
 }
-.music-player-widget .lyric-active .lyric-line-inner { transform: scale(1.12); }
+.music-player-widget .lyric-active .lyric-line-inner { transform: scale(1.1); }
 .music-player-widget .lyric-active {
   color: var(--neu-accent) !important;
   opacity: 1 !important;
@@ -1149,3 +1149,29 @@ input:-webkit-autofill { -webkit-text-fill-color: var(--color-primary); transiti
 .am-player-root input[type='search']::placeholder,
 .am-player-root input[type='text']::placeholder { color: rgb(255 255 255 / 0.4); -webkit-text-fill-color: rgb(255 255 255 / 0.4); }
 .am-player-root input:-webkit-autofill { -webkit-text-fill-color: #fff; }
+
+/* 拖拽区域禁选词：iPad Safari 拖动排序不触发文本选择/长按菜单 */
+.am-noselect, .am-noselect * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.am-noselect img { -webkit-user-drag: none; pointer-events: none; }
+
+/* 非全屏歌词 tab：逐字渐进填充 + 距离渐隐 */
+.music-player-widget .lyric-line { transition: opacity 500ms ease; will-change: opacity; }
+.music-player-widget .lyric-line-inner {
+  transition: transform 550ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.music-player-widget .lyric-word {
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .music-player-widget .lyric-line,
+  .music-player-widget .lyric-line-inner { transition: none; }
+}
