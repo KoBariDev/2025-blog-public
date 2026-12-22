@@ -1,0 +1,104 @@
+/* Giscus theme: glass-spring — generated from blog theme tokens, do not edit colors by hand */
+main {
+  --color-prettylights-syntax-comment: #6e7781;
+  --color-prettylights-syntax-constant: #0550ae;
+  --color-prettylights-syntax-entity: #8250df;
+  --color-prettylights-syntax-storage-modifier-import: #cf222e;
+  --color-prettylights-syntax-entity-tag: #cf222e;
+  --color-prettylights-syntax-keyword: #cf222e;
+  --color-prettylights-syntax-string: #0a3069;
+  --color-prettylights-syntax-variable: #953800;
+  --color-prettylights-syntax-brackethighlighter-unmatched: #f85149;
+  --color-prettylights-syntax-invalid-illegal-text: #f0f6fc;
+  --color-prettylights-syntax-invalid-illegal-bg: #8e1519;
+  --color-prettylights-syntax-carriage-return-text: #f0f6fc;
+  --color-prettylights-syntax-carriage-return-bg: #b62324;
+  --color-prettylights-syntax-string-regexp: #0a3069;
+  --color-prettylights-syntax-markup-list: #3b2300;
+  --color-prettylights-syntax-markup-heading: #0550ae;
+  --color-prettylights-syntax-markup-italic: #334f52;
+  --color-prettylights-syntax-markup-bold: #334f52;
+  --color-prettylights-syntax-markup-deleted-text: #ffdcd7;
+  --color-prettylights-syntax-markup-deleted-bg: #67060c;
+  --color-prettylights-syntax-markup-inserted-text: #aff5b4;
+  --color-prettylights-syntax-markup-inserted-bg: #033a16;
+  --color-prettylights-syntax-markup-changed-text: #ffdfb6;
+  --color-prettylights-syntax-markup-changed-bg: #5a1e02;
+  --color-prettylights-syntax-markup-ignored-text: #c9d1d9;
+  --color-prettylights-syntax-markup-ignored-bg: #1158c7;
+  --color-prettylights-syntax-meta-diff-range: #d2a8ff;
+  --color-prettylights-syntax-brackethighlighter-angle: #8b949e;
+  --color-prettylights-syntax-sublimelinter-gutter-mark: #484f58;
+  --color-prettylights-syntax-constant-other-reference-link: #0a3069;
+
+  --color-fg-default: #334f52;
+  --color-fg-muted: #7b888e;
+  --color-fg-subtle: #7b888e;
+  --color-canvas-default: transparent;
+  --color-canvas-overlay: rgba(255,255,255,0.55);
+  --color-canvas-inset: rgba(255,255,255,0.55);
+  --color-canvas-subtle: rgba(255,255,255,0.55);
+  --color-border-default: rgba(51,79,82,0.16);
+  --color-border-muted: rgba(51,79,82,0.16);
+  --color-neutral-muted: rgba(51,79,82,0.16);
+  --color-accent-fg: #35bfab;
+  --color-accent-emphasis: #35bfab;
+  --color-accent-muted: rgba(51,79,82,0.16);
+  --color-accent-subtle: rgba(255,255,255,0.55);
+  --color-success-fg: #35bfab;
+  --color-attention-fg: #1fc9e7;
+  --color-attention-muted: rgba(51,79,82,0.16);
+  --color-attention-subtle: rgba(255,255,255,0.55);
+  --color-danger-fg: #cf222e;
+  --color-danger-muted: rgba(207, 34, 46, 0.4);
+  --color-danger-subtle: rgba(207, 34, 46, 0.1);
+  --color-primer-shadow-inset: 0 0 transparent;
+
+  --color-btn-text: #334f52;
+  --color-btn-bg: rgba(255,255,255,0.55);
+  --color-btn-border: rgba(51,79,82,0.16);
+  --color-btn-shadow: 0 0 transparent;
+  --color-btn-inset-shadow: 0 0 transparent;
+  --color-btn-hover-bg: rgba(255,255,255,0.55);
+  --color-btn-hover-border: #35bfab;
+  --color-btn-active-bg: rgba(255,255,255,0.55);
+  --color-btn-active-border: #35bfab;
+  --color-btn-selected-bg: rgba(255,255,255,0.55);
+  --color-btn-primary-text: #ffffff;
+  --color-btn-primary-bg: #35bfab;
+  --color-btn-primary-border: #35bfab;
+  --color-btn-primary-shadow: 0 0 transparent;
+  --color-btn-primary-inset-shadow: 0 0 transparent;
+  --color-btn-primary-hover-bg: #35bfab;
+  --color-btn-primary-hover-border: #35bfab;
+  --color-btn-primary-selected-bg: #35bfab;
+  --color-btn-primary-disabled-text: #7b888e;
+  --color-btn-primary-disabled-bg: rgba(255,255,255,0.55);
+  --color-btn-primary-disabled-border: rgba(51,79,82,0.16);
+
+  --color-action-list-item-default-hover-bg: rgba(255,255,255,0.55);
+  --color-segmented-control-bg: rgba(255,255,255,0.55);
+  --color-segmented-control-button-bg: transparent;
+  --color-segmented-control-button-selected-border: rgba(51,79,82,0.16);
+  --color-social-reaction-bg-hover: rgba(255,255,255,0.55);
+  --color-social-reaction-bg-reacted: rgba(255,255,255,0.55);
+}
+
+main .gsc-comment-box,
+main .gsc-comment > div,
+main .gsc-reply-box,
+main .gsc-reactions-menu .gsc-reactions-popover {
+  border-radius: 24px !important;
+}
+main .gsc-comment-box-textarea,
+main .gsc-comment-box-preview,
+main .gsc-comment-content .highlight pre {
+  border-radius: 24px !important;
+}
+main .gsc-comment-box-tabs button,
+main .btn {
+  border-radius: 9999px !important;
+}
+main .gsc-homepage-bg {
+  background-color: transparent;
+}

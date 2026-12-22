@@ -41,10 +41,12 @@ export const DARK_SETTINGS_VARS = {
 } as React.CSSProperties
 
 export const FEATURE_SWITCHES: Array<{
-	key: 'clockShowSeconds' | 'summaryInContent' | 'hideEditButton' | 'isCachePem'
+	key: 'clockShowSeconds' | 'summaryInContent' | 'hideEditButton' | 'isCachePem' | 'commentsEnabled'
 	label: string
 	desc: string
+	defaultValue?: boolean
 }> = [
+	{ key: 'commentsEnabled', label: '文章评论', desc: '文章页底部显示 Giscus 评论区（GitHub 登录）', defaultValue: true },
 	{ key: 'clockShowSeconds', label: '时钟显示秒数', desc: '在首页时钟卡片中显示实时秒针数字' },
 	{ key: 'summaryInContent', label: '正文顶部显示摘要', desc: '开启后在文章正文标题下方展示摘要，而非侧边栏' },
 	{ key: 'hideEditButton', label: '隐藏页面编辑按钮', desc: '保持界面纯净，可通过 Ctrl/⌘ + , 快捷键进入编辑' },

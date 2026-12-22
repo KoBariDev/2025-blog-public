@@ -9,6 +9,7 @@ import { useMarkdownRender } from '@/hooks/use-markdown-render'
 import { useReadingFocus } from '@/hooks/use-reading-focus'
 import { useSize } from '@/hooks/use-size'
 import { BlogSidebar } from '@/components/blog-sidebar'
+import { GiscusComments } from '@/components/giscus-comments'
 import { getActiveThemeId, useConfigStore } from '@/stores/config-store'
 import type { BlogAttachment } from '@/app/blog/types'
 import { prefetchBlog } from '@/lib/load-blog'
@@ -30,6 +31,7 @@ type BlogPreviewProps = {
 	attachments?: BlogAttachment[]
 	prevPost?: AdjacentPost | null
 	nextPost?: AdjacentPost | null
+	comments?: boolean
 }
 
 function calcReadingStats(markdown: string) {
@@ -56,7 +58,8 @@ export function BlogPreview({
 	slug,
 	attachments,
 	prevPost,
-	nextPost
+	nextPost,
+	comments
 }: BlogPreviewProps) {
 	const { maxSM: isMobile } = useSize()
 	const { content, toc, loading } = useMarkdownRender(markdown)
@@ -189,6 +192,8 @@ export function BlogPreview({
 								)}
 							</nav>
 						)}
+
+						{comments && slug && <GiscusComments slug={slug} />}
 					</div>
 				</motion.article>
 
