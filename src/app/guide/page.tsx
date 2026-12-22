@@ -63,7 +63,7 @@ export default function GuidePage() {
 				<div className='flex items-center justify-between'>
 					<Link
 						href='/about'
-						className='text-secondary hover:text-primary inline-flex items-center gap-1.5 rounded-full border bg-white/60 px-3.5 py-1.5 text-xs backdrop-blur-sm transition-colors hover:bg-white/85'>
+						className='text-secondary hover:text-primary inline-flex items-center gap-1.5 rounded-full border bg-card px-3.5 py-1.5 text-xs backdrop-blur-sm transition-colors hover:bg-card hover:brightness-105'>
 						<ArrowLeft className='h-3.5 w-3.5' />
 						返回关于本站
 					</Link>
@@ -82,7 +82,7 @@ export default function GuidePage() {
 							<BookOpen className='h-3.5 w-3.5' />
 							2025 Blog 配置指南
 						</span>
-						<span className='text-secondary rounded-full border bg-white/60 px-3 py-1 text-xs'>零后端 · 纯静态 · GitHub 驱动</span>
+						<span className='text-secondary rounded-full border bg-card px-3 py-1 text-xs'>零后端 · 纯静态 · GitHub 驱动</span>
 					</div>
 
 					<h1 className='text-primary mt-4 text-3xl font-bold tracking-tight max-sm:text-2xl'>5 分钟拥有属于你自己的 2025 Blog</h1>
@@ -102,7 +102,7 @@ export default function GuidePage() {
 							href='https://github.com/YYsuni/2025-blog-public'
 							target='_blank'
 							rel='noreferrer'
-							className='text-primary inline-flex items-center gap-2 rounded-xl border bg-white/75 px-4 py-2 text-sm font-medium transition-colors hover:bg-white'>
+							className='text-primary inline-flex items-center gap-2 rounded-xl border bg-card px-4 py-2 text-sm font-medium transition-colors hover:bg-card hover:brightness-105'>
 							<GithubSVG className='h-4 w-4' />
 							GitHub 仓库
 							<ExternalLink className='text-secondary h-3.5 w-3.5' />
@@ -111,7 +111,7 @@ export default function GuidePage() {
 							href='https://qm.qq.com/q/spdpenr4k2'
 							target='_blank'
 							rel='noreferrer'
-							className='text-primary inline-flex items-center gap-2 rounded-xl border bg-white/75 px-4 py-2 text-sm font-medium transition-colors hover:bg-white'>
+							className='text-primary inline-flex items-center gap-2 rounded-xl border bg-card px-4 py-2 text-sm font-medium transition-colors hover:bg-card hover:brightness-105'>
 							<MessageCircle className='text-brand h-4 w-4' />
 							加入互助 QQ 群
 						</a>
@@ -142,7 +142,7 @@ export default function GuidePage() {
 				{/* Quick Navigation Bar */}
 				<nav
 					aria-label='配置步骤导航'
-					className='sticky top-4 z-20 flex items-center justify-between gap-2 rounded-2xl border bg-white/80 p-2 shadow-sm backdrop-blur-md'>
+					className='sticky top-4 z-20 flex items-center justify-between gap-2 rounded-2xl border bg-card p-2 shadow-sm backdrop-blur-md'>
 					<div className='flex min-w-0 items-center gap-1.5 overflow-x-auto scrollbar-none'>
 						{SECTIONS.map(section => {
 							const isDone = completed.includes(section.id)
@@ -174,7 +174,7 @@ export default function GuidePage() {
 					<button
 						type='button'
 						onClick={toggleExpandAll}
-						className='text-secondary hover:text-primary flex shrink-0 items-center gap-1 rounded-xl border border-black/8 bg-white/75 px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-white'>
+						className='text-secondary hover:text-primary flex shrink-0 items-center gap-1 rounded-xl border border-border bg-card px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-card hover:brightness-105'>
 						{allExpanded ? <ChevronsDownUp className='h-3.5 w-3.5' /> : <ChevronsUpDown className='h-3.5 w-3.5' />}
 						<span className='max-sm:hidden'>{allExpanded ? '全部折叠' : '全部展开'}</span>
 					</button>

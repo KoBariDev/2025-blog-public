@@ -24,7 +24,7 @@ export function UsageSteps({ expandedIds, onToggleExpand }: UsageStepsProps) {
 				expanded={expandedIds.includes('usage')}
 				onToggleExpand={() => onToggleExpand('usage')}>
 				<div className='grid gap-4 sm:grid-cols-3'>
-					<div className='rounded-2xl border border-black/8 bg-white/65 p-4'>
+					<div className='rounded-2xl border border-border bg-card p-4'>
 						<div className='bg-brand/12 text-brand mb-3 flex h-9 w-9 items-center justify-center rounded-xl'>
 							<Trash2 className='h-4 w-4' />
 						</div>
@@ -38,7 +38,7 @@ export function UsageSteps({ expandedIds, onToggleExpand }: UsageStepsProps) {
 						</p>
 					</div>
 
-					<div className='rounded-2xl border border-black/8 bg-white/65 p-4'>
+					<div className='rounded-2xl border border-border bg-card p-4'>
 						<div className='bg-brand/12 text-brand mb-3 flex h-9 w-9 items-center justify-center rounded-xl'>
 							<Settings2 className='h-4 w-4' />
 						</div>
@@ -48,7 +48,7 @@ export function UsageSteps({ expandedIds, onToggleExpand }: UsageStepsProps) {
 						</p>
 					</div>
 
-					<div className='rounded-2xl border border-black/8 bg-white/65 p-4'>
+					<div className='rounded-2xl border border-border bg-card p-4'>
 						<div className='bg-brand/12 text-brand mb-3 flex h-9 w-9 items-center justify-center rounded-xl'>
 							<PenLine className='h-4 w-4' />
 						</div>
@@ -63,7 +63,7 @@ export function UsageSteps({ expandedIds, onToggleExpand }: UsageStepsProps) {
 					</div>
 				</div>
 
-				<div className='text-secondary rounded-2xl border border-black/8 bg-white/60 px-4 py-3 text-xs leading-relaxed'>
+				<div className='text-secondary rounded-2xl border border-border bg-card px-4 py-3 text-xs leading-relaxed'>
 					<strong className='text-primary'>效率小贴士：</strong>任意页面按{' '}
 					<code className='rounded bg-black/5 px-1.5 py-0.5 font-mono'>Ctrl / ⌘ + K</code> 可呼出全局命令面板，快速搜索文章或跳转到碎碎念（
 					<Link href='/snippets' className='text-brand hover:underline'>/snippets</Link>）、相册（
@@ -92,7 +92,7 @@ export function UsageSteps({ expandedIds, onToggleExpand }: UsageStepsProps) {
 					</p>
 					<div className='grid gap-2 sm:grid-cols-2'>
 						{AI_PROMPTS.map(prompt => (
-							<div key={prompt} className='flex items-start justify-between gap-2 rounded-xl border border-black/8 bg-white/80 p-3 text-xs leading-relaxed'>
+							<div key={prompt} className='flex items-start justify-between gap-2 rounded-xl border border-border bg-card p-3 text-xs leading-relaxed'>
 								<span className='text-primary'>{prompt}</span>
 							</div>
 						))}
@@ -147,7 +147,7 @@ export function UsageSteps({ expandedIds, onToggleExpand }: UsageStepsProps) {
 				expanded={expandedIds.includes('community')}
 				onToggleExpand={() => onToggleExpand('community')}>
 				<div className='grid gap-4 sm:grid-cols-2'>
-					<div className='flex flex-col justify-between rounded-2xl border border-black/8 bg-white/65 p-5'>
+					<div className='flex flex-col justify-between rounded-2xl border border-border bg-card p-5'>
 						<div>
 							<div className='text-primary flex items-center gap-2 text-sm font-semibold'>
 								<MessageCircle className='text-brand h-4 w-4' />
@@ -167,7 +167,7 @@ export function UsageSteps({ expandedIds, onToggleExpand }: UsageStepsProps) {
 						</a>
 					</div>
 
-					<div className='flex flex-col justify-between rounded-2xl border border-black/8 bg-white/65 p-5'>
+					<div className='flex flex-col justify-between rounded-2xl border border-border bg-card p-5'>
 						<div>
 							<div className='text-primary flex items-center gap-2 text-sm font-semibold'>
 								<Wrench className='text-brand h-4 w-4' />
@@ -180,14 +180,14 @@ export function UsageSteps({ expandedIds, onToggleExpand }: UsageStepsProps) {
 						<div className='mt-4 flex flex-wrap gap-2'>
 							<Link
 								href='/bloggers'
-								className='text-primary inline-flex items-center gap-1.5 rounded-xl border bg-white/85 px-3.5 py-2 text-xs font-medium transition-colors hover:bg-white'>
+								className='text-primary inline-flex items-center gap-1.5 rounded-xl border bg-card px-3.5 py-2 text-xs font-medium transition-colors hover:bg-card hover:brightness-105'>
 								逛逛优秀博客
 							</Link>
 							<a
 								href='https://github.com/YYsuni/2025-blog-public/pulls'
 								target='_blank'
 								rel='noreferrer'
-								className='text-primary inline-flex items-center gap-1.5 rounded-xl border bg-white/85 px-3.5 py-2 text-xs font-medium transition-colors hover:bg-white'>
+								className='text-primary inline-flex items-center gap-1.5 rounded-xl border bg-card px-3.5 py-2 text-xs font-medium transition-colors hover:bg-card hover:brightness-105'>
 								提交友链 PR
 								<ExternalLink className='text-secondary h-3 w-3' />
 							</a>
@@ -195,7 +195,7 @@ export function UsageSteps({ expandedIds, onToggleExpand }: UsageStepsProps) {
 					</div>
 				</div>
 
-				<blockquote className='border-brand/50 text-secondary rounded-r-2xl border-l-4 bg-white/55 px-5 py-4 text-sm leading-relaxed'>
+				<blockquote className='border-brand/50 text-secondary rounded-r-2xl border-l-4 bg-card px-5 py-4 text-sm leading-relaxed'>
 					希望越来越多的非程序员朋友加入 Blogger 行列，Web Blog 还是很好玩的，属于你自己的小世界。
 					<br />
 					<strong className='text-primary'>游戏资产不一定属于你，你只有使用权；但这个 Blog 的网站、内容、仓库一定是属于你的。</strong>

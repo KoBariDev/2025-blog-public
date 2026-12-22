@@ -49,7 +49,7 @@ export function StepSection({
 						onToggleExpand()
 					}
 				}}
-				className='flex cursor-pointer items-center justify-between gap-4 p-6 transition-colors hover:bg-white/30 max-sm:p-5'>
+				className='flex cursor-pointer items-center justify-between gap-4 p-6 transition-colors hover:bg-card hover:brightness-105 max-sm:p-5'>
 				<div className='flex min-w-0 items-start gap-3.5'>
 					<div className='bg-brand/15 text-brand flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl'>
 						{icon}
@@ -73,7 +73,7 @@ export function StepSection({
 								'flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
 								completed
 									? 'border-brand/30 bg-brand/15 text-brand'
-									: 'text-secondary hover:text-primary border-black/10 bg-white/70 hover:bg-white'
+									: 'text-secondary hover:text-primary border-border bg-card hover:bg-card hover:brightness-105'
 							)}>
 							{completed ? <CheckCircle2 className='h-3.5 w-3.5' /> : <Circle className='h-3.5 w-3.5' />}
 							<span className='max-sm:hidden'>{completed ? '已完成' : '标记完成'}</span>
@@ -82,7 +82,7 @@ export function StepSection({
 
 					<span
 						className={cn(
-							'text-secondary flex h-8 w-8 items-center justify-center rounded-full border border-black/8 bg-white/60 transition-transform duration-200',
+							'text-secondary flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card transition-transform duration-200',
 							expanded && 'rotate-180'
 						)}>
 						<ChevronDown className='h-4 w-4' />
