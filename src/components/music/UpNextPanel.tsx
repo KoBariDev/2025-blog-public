@@ -1,7 +1,11 @@
 'use client'
 
-import { memo, useCallback, useEffect, useMemo, useRef } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePointerReorder } from "./use-pointer-reorder";
+import { useVirtualList } from "./use-virtual-list";
+
+/** 行占高：行高 84 + 间距 4，虚拟列表与拖拽共用 */
+const ROW_PITCH = 88;
 import { GripVertical } from "lucide-react";
 import { matchesSongQuery, type AppleMusicPlaylist, type AppleMusicSong } from "./lrc";
 import { CloseIcon, SearchIcon } from "./icons";
@@ -59,19 +63,19 @@ export default function UpNextPanel({
     return uid;
   };
 
-  // 列表（关闭后）重新打开时，自动定位到当前播放的歌曲，避免每次都从第一首开始找
+  // 列表（关闭后）重新打开时，自动定位到当前播放的歌曲（虚拟列表按行高算位置）
   useEffect(() => {
     const list = listRef.current;
-    if (!list) return;
-    const current = list.querySelector<HTMLElement>('[data-current="true"]');
-    if (!current) return;
-    const listRect = list.getBoundingClientRect();
-    const itemRect = current.getBoundingClientRect();
-    list.scrollTop += itemRect.top + itemRect.height / 2 - (listRect.top + listRect.height / 2);
+    if (!list || currentIndex < 0) return;
+    list.scrollTop = Math.max(0, currentIndex * ROW_PITCH - list.clientHeight / 2 + ROW_PITCH / 2);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // 长列表拖拽：pointer 直改 transform，松手提交一次（见 use-pointer-reorder）
-  const startDrag = usePointerReorder({ listRef, onReorder });
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const startDrag = usePointerReorder({ listRef, onReorder, count: songs.length, pitch: ROW_PITCH, onDragIndexChange: setDragIndex });
+  // 虚拟列表：789 首只渲染可见区+缓冲；拖拽行钉住不卸载（非搜索时位置=原始索引）
+  const { indices, totalHeight } = useVirtualList({ listRef, count: filtered.length, pitch: ROW_PITCH, pinnedIndex: searching ? null : dragIndex });
   const selectSongRef = useRef(onSelectSong);
   selectSongRef.current = onSelectSong;
   const handleSelect = useCallback((index: number) => selectSongRef.current(index), []);
@@ -144,18 +148,26 @@ export default function UpNextPanel({
             没有找到匹配的歌曲
           </div>
         ) : (
-          <ul className="space-y-1">
-            {filtered.map(({ song, originalIndex }) => (
-              <SongRow
-                key={rowKey(song)}
-                song={song}
-                index={originalIndex}
-                isActive={isCurrentSong(originalIndex)}
-                draggable={!searching}
-                onSelect={handleSelect}
-                onDragStart={startDrag}
-              />
-            ))}
+          <ul className="relative" style={{ height: totalHeight }}>
+            {indices.map((pos) => {
+              const { song, originalIndex } = filtered[pos];
+              return (
+                <div
+                  key={rowKey(song)}
+                  className="absolute right-0 left-0"
+                  style={{ top: pos * ROW_PITCH, height: ROW_PITCH, zIndex: dragIndex === originalIndex ? 20 : undefined }}
+                >
+                  <SongRow
+                    song={song}
+                    index={originalIndex}
+                    isActive={isCurrentSong(originalIndex)}
+                    draggable={!searching}
+                    onSelect={handleSelect}
+                    onDragStart={startDrag}
+                  />
+                </div>
+              );
+            })}
           </ul>
         )}
       </div>
@@ -178,8 +190,9 @@ const SongRow = memo(function SongRow({ song, index, isActive, draggable, onSele
     <li
       data-current={isActive ? "true" : "false"}
       data-drag-row={draggable || undefined}
+      data-drag-index={index}
       className={cn(
-        "am-noselect am-queue-row relative flex items-center gap-1 rounded-xl border-b border-white/10 px-1.5 py-3.5",
+        "am-noselect am-queue-row relative flex h-[84px] items-center gap-1 rounded-xl border-b border-white/10 px-1.5 py-3.5",
         isActive ? "bg-white/10" : "hover:bg-white/5",
       )}
     >
