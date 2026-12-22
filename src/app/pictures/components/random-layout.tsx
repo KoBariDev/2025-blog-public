@@ -303,9 +303,11 @@ function PolaroidCard({
 				)}>
 				{/* Photo frame */}
 				<div className='relative aspect-4/3 w-full overflow-hidden rounded-xl bg-black/5'>
+					{/* 散落卡片绝对定位+互相重叠，Safari 的 lazy 触发不可靠，窗口内直接 eager */}
 					<SafeImage
 						src={item.url}
 						alt={item.description || 'picture'}
+						eager
 						className='pointer-events-none h-full w-full object-cover'
 					/>
 
