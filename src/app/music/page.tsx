@@ -297,7 +297,7 @@ export default function MusicPage() {
 													/>
 												</div>
 											</div>
-											<div ref={listBoxRef} className='custom-scrollbar am-noselect relative flex-1 overflow-y-auto px-4 pb-4' onDragStart={e => e.preventDefault()}>
+											<div ref={listBoxRef} className='custom-scrollbar am-noselect music-playlist-scroll relative flex-1 overflow-y-auto px-4 pb-4' onDragStart={e => e.preventDefault()}>
 												{filtered.length === 0 ? (
 													<div className='border-neu-border/70 text-neu-text-muted music-subpanel rounded-2xl border border-dashed bg-black/[0.02] px-4 py-8 text-center text-sm'>没有找到匹配的歌曲</div>
 												) : (
@@ -436,13 +436,13 @@ const PlaylistRow = memo(function PlaylistRow({ song, index, active, playing, dr
 		<li
 			data-current={active || undefined}
 			data-drag-row={draggable || undefined}
-			className={`group am-noselect music-item music-playlist-row relative flex items-center gap-1 rounded-2xl border p-3 transition-colors hover:bg-black/5 ${active ? 'border-neu-border bg-black/5' : 'border-transparent'}`}>
+			className={`group am-noselect music-item music-playlist-row relative flex items-center gap-1 rounded-2xl border p-3 hover:bg-black/5 ${active ? 'border-neu-border bg-black/5' : 'border-transparent'}`}>
 			<button type='button' onClick={() => onSelect(index)} className='flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left'>
 				<span className='text-neu-text-muted w-6 shrink-0 text-center font-mono text-sm font-bold'>{String(index + 1).padStart(2, '0')}</span>
 				<div className='border-neu-border/50 music-item relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border'>
 					{song.cover && (
 						// eslint-disable-next-line @next/next/no-img-element
-						<img src={song.cover} className='h-full w-full object-cover' alt='cover' loading='lazy' decoding='async' draggable={false} />
+						<img src={song.cover} className='h-full w-full object-cover' alt='cover' width={48} height={48} loading='lazy' decoding='async' draggable={false} />
 					)}
 					{active && playing && (
 						<div className='absolute inset-0 flex items-center justify-center bg-black/10'>

@@ -179,7 +179,7 @@ const SongRow = memo(function SongRow({ song, index, isActive, draggable, onSele
       data-current={isActive ? "true" : "false"}
       data-drag-row={draggable || undefined}
       className={cn(
-        "am-noselect am-queue-row relative flex items-center gap-1 rounded-xl border-b border-white/10 px-1.5 py-3.5 transition-colors",
+        "am-noselect am-queue-row relative flex items-center gap-1 rounded-xl border-b border-white/10 px-1.5 py-3.5",
         isActive ? "bg-white/10" : "hover:bg-white/5",
       )}
     >
@@ -190,7 +190,7 @@ const SongRow = memo(function SongRow({ song, index, isActive, draggable, onSele
       >
         <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-white/10">
           {song.cover ? (
-            <img src={song.cover} alt="" aria-hidden loading="lazy" decoding="async" className="h-full w-full object-cover" draggable={false} />
+            <img src={song.cover} alt="" aria-hidden width={56} height={56} loading="lazy" decoding="async" className="h-full w-full object-cover" draggable={false} />
           ) : (
             <span className="block h-full w-full bg-white/5" />
           )}
