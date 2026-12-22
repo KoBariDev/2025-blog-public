@@ -22,8 +22,9 @@ type CardLayout = {
 
 const OFFSET_STORAGE_PREFIX = 'picture-desk-offset-'
 
-/** 散落视图同时渲染上限：再多就分批轮换，避免上百张可拖卡片一起挂载卡死 */
-const SCATTER_PAGE_SIZE = 15
+/** 散落视图同时渲染上限：桌面/iPad 30 张、手机 15 张，再多就分批轮换，避免上百张可拖卡片一起挂载卡死 */
+const SCATTER_PAGE_SIZE_DESKTOP = 30
+const SCATTER_PAGE_SIZE_MOBILE = 15
 /** 入场分批挂载：每批张数与间隔 */
 const SCATTER_MOUNT_BATCH = 5
 const SCATTER_MOUNT_INTERVAL_MS = 110
@@ -360,20 +361,21 @@ export const RandomLayout = ({ items, isEditMode = false, onOpenIndex, onDeleteS
 	const [pageOffset, setPageOffset] = useState(0)
 	const [mountedCount, setMountedCount] = useState(SCATTER_MOUNT_BATCH)
 	const topZRef = useRef(20)
+	const pageSize = viewport.width > 0 && viewport.width < 640 ? SCATTER_PAGE_SIZE_MOBILE : SCATTER_PAGE_SIZE_DESKTOP
 
 	// 当前批次（轮换窗口）：items 变化时回到第一批
 	const pageItems = useMemo(() => {
-		if (items.length <= SCATTER_PAGE_SIZE) return items.map((item, index) => ({ item, index }))
+		if (items.length <= pageSize) return items.map((item, index) => ({ item, index }))
 		const start = pageOffset % items.length
-		return Array.from({ length: SCATTER_PAGE_SIZE }, (_, i) => {
+		return Array.from({ length: pageSize }, (_, i) => {
 			const index = (start + i) % items.length
 			return { item: items[index], index }
 		})
-	}, [items, pageOffset])
+	}, [items, pageOffset, pageSize])
 
 	useEffect(() => {
 		setPageOffset(0)
-	}, [items])
+	}, [items, pageSize])
 
 	// 分批入场：先挂一批，间隔追加，直到本批全挂完
 	useEffect(() => {
@@ -480,16 +482,16 @@ export const RandomLayout = ({ items, isEditMode = false, onOpenIndex, onDeleteS
 					<RotateCcw className='h-3.5 w-3.5 shrink-0' />
 					<span>复位</span>
 				</button>
-				{items.length > SCATTER_PAGE_SIZE && (
+				{items.length > pageSize && (
 					<>
 						<span className='bg-border h-3.5 w-px shrink-0' />
 						<button
 							type='button'
-							onClick={() => setPageOffset(prev => prev + SCATTER_PAGE_SIZE)}
+							onClick={() => setPageOffset(prev => prev + pageSize)}
 							className='text-primary hover:bg-brand/15 flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors sm:px-3.5'>
 							<Layers className='h-3.5 w-3.5 shrink-0' />
 							<span className='tabular-nums'>
-								换一批 {Math.min(pageOffset + SCATTER_PAGE_SIZE, items.length)}/{items.length}
+								换一批 {Math.min(pageOffset + pageSize, items.length)}/{items.length}
 							</span>
 						</button>
 					</>
