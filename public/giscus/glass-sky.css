@@ -84,20 +84,34 @@ main {
   --color-social-reaction-bg-reacted: rgba(255,255,255,0.6);
 }
 
+/* Radius hierarchy: outer follows theme, inner inset one step, buttons pill */
 main .gsc-comment-box,
 main .gsc-comment > div,
 main .gsc-reply-box,
-main .gsc-reactions-menu .gsc-reactions-popover {
+main .gsc-reply > div {
   border-radius: 24px !important;
 }
 main .gsc-comment-box-textarea,
 main .gsc-comment-box-preview,
+main .gsc-reply-box textarea,
 main .gsc-comment-content .highlight pre {
-  border-radius: 24px !important;
+  border-radius: 16px !important;
 }
-main .gsc-comment-box-tabs button,
-main .btn {
+/* Detach the markdown hint bar so the textarea keeps four rounded corners */
+main .gsc-comment-box-textarea-extras {
+  border: 0 !important;
+  background: transparent !important;
+}
+main .gsc-comment-box-tabs button {
   border-radius: 9999px !important;
+}
+main .btn,
+main .gsc-reactions-button,
+main .gsc-social-reaction-summary-item {
+  border-radius: 9999px !important;
+}
+main .gsc-reactions-menu .gsc-reactions-popover {
+  border-radius: 16px !important;
 }
 main .gsc-homepage-bg {
   background-color: transparent;

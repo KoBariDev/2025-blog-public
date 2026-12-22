@@ -7,7 +7,8 @@ import { getThemePreset } from '@/config/themes'
 const GISCUS_ORIGIN = 'https://giscus.app'
 
 function themeUrl(themeId?: string | null) {
-	const file = `${getThemePreset(themeId).id}.css`
+	// 版本号破 jsDelivr / 浏览器对主题 CSS 的缓存，改 CSS 时递增
+	const file = `${getThemePreset(themeId).id}.css?v=2`
 	// Vercel 预览有登录保护，giscus 服务器抓不到 CSS，改走 jsDelivr 读分支文件；正式站用自身 origin
 	if (window.location.hostname.endsWith('vercel.app')) {
 		return `https://cdn.jsdelivr.net/gh/kobaridev/2025-blog-public@feat/giscus-comments/public/giscus/${file}`
