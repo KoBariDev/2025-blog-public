@@ -6,6 +6,7 @@ import { Images } from 'lucide-react'
 import initialList from './list.json'
 import { MasonryGallery } from './components/masonry-gallery'
 import UploadDialog from './components/upload-dialog'
+import AlbumDialog, { type AlbumDialogState } from './components/album-dialog'
 import { pushPictures } from './services/push-pictures'
 import type { ImageItem } from '../projects/components/image-upload-dialog'
 import { useRouter } from 'next/navigation'
@@ -24,6 +25,7 @@ export default function Page() {
 	const [pictures, setPictures] = useState<Picture[]>(initialData.pictures)
 	const [originalPictures, setOriginalPictures] = useState<Picture[]>(initialData.pictures)
 	const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false)
+	const [albumDialog, setAlbumDialog] = useState<AlbumDialogState>(null)
 	const [imageItems, setImageItems] = useState<Map<string, ImageItem>>(new Map())
 	const router = useRouter()
 
@@ -173,29 +175,16 @@ export default function Page() {
 	const albumOf = (picture: Picture) => picture.albumId ?? DEFAULT_ALBUM.id
 	const visiblePictures = pictures.filter(p => albumOf(p) === selectedAlbumId)
 
-	const handleAddAlbum = () => {
-		const name = window.prompt('新相册名称')?.trim()
-		if (!name) return
-		const album = { id: `album-${Date.now()}`, name }
-		setAlbums(prev => [...prev, album])
-		setSelectedAlbumId(album.id)
-	}
+	const handleAddAlbum = () => setAlbumDialog({ kind: 'create' })
 
 	const handleRenameAlbum = () => {
 		const album = albums.find(a => a.id === selectedAlbumId)
-		if (!album) return
-		const name = window.prompt('相册名称', album.name)?.trim()
-		if (!name) return
-		setAlbums(prev => prev.map(a => (a.id === album.id ? { ...a, name } : a)))
+		if (album) setAlbumDialog({ kind: 'rename', albumId: album.id, name: album.name })
 	}
 
 	const handleDeleteAlbum = () => {
 		const album = albums.find(a => a.id === selectedAlbumId)
-		if (!album || album.id === DEFAULT_ALBUM.id) return
-		if (!window.confirm(`删除相册「${album.name}」？其中图片将移入默认相册。`)) return
-		setPictures(prev => prev.map(p => (albumOf(p) === album.id ? { ...p, albumId: undefined } : p)))
-		setAlbums(prev => prev.filter(a => a.id !== album.id))
-		setSelectedAlbumId(DEFAULT_ALBUM.id)
+		if (album && album.id !== DEFAULT_ALBUM.id) setAlbumDialog({ kind: 'delete', albumId: album.id, name: album.name })
 	}
 
 	const chipClass = (active: boolean) =>
@@ -264,6 +253,23 @@ export default function Page() {
 					/>
 				}
 				extraEditActions={<EditToolbarActionButton onClick={() => setIsUploadDialogOpen(true)} label='上传' />}
+			/>
+
+			<AlbumDialog
+				state={albumDialog}
+				existingNames={albums.map(a => a.name)}
+				onClose={() => setAlbumDialog(null)}
+				onCreate={name => {
+					const album = { id: `album-${Date.now()}`, name }
+					setAlbums(prev => [...prev, album])
+					setSelectedAlbumId(album.id)
+				}}
+				onRename={(albumId, name) => setAlbums(prev => prev.map(a => (a.id === albumId ? { ...a, name } : a)))}
+				onDelete={albumId => {
+					setPictures(prev => prev.map(p => (albumOf(p) === albumId ? { ...p, albumId: undefined } : p)))
+					setAlbums(prev => prev.filter(a => a.id !== albumId))
+					setSelectedAlbumId(DEFAULT_ALBUM.id)
+				}}
 			/>
 
 			{isUploadDialogOpen && (
