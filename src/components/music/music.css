@@ -837,9 +837,11 @@ body.am-fullscreen-open footer {
     padding-inline: 0;
     font-weight: 700;
   }
+  /* 移动端行距 .65em（原 .5em）：上下位移感更强；当前句顶边对齐不变，
+   * padding 在 wrapper 内只会让文字略下移，不会被顶部渐隐遮住 */
   .am-player-grid.am-player-with-lyrics .amll-lyric-player .FmKaba_lyricLineWrapper {
-    padding-top: 0.5em;
-    padding-bottom: 0.5em;
+    padding-top: 0.65em;
+    padding-bottom: 0.65em;
   }
 
   /* 列表：面板内边距收紧，与页面左右边距对齐 */
@@ -1002,16 +1004,20 @@ body.am-fullscreen-open footer {
   max-width: 1200px;
   height: 100%;
   min-height: inherit;
-  /* 歌词从底部（音量条水平线处）平滑淡入，而不是被硬裁切 */
+  /* 上下对称的边缘渐隐（各 5em）：已唱行与待唱行同亮度保持可见，
+   * 只在容器最边缘平滑淡出，不被硬裁切。移动端当前句靠上对齐，
+   * 有自己的窄渐隐覆盖，不走这里 */
   -webkit-mask-image: linear-gradient(
     to bottom,
-    black 0%,
+    transparent 0,
+    black 5em,
     black calc(100% - 5em),
     transparent 100%
   );
   mask-image: linear-gradient(
     to bottom,
-    black 0%,
+    transparent 0,
+    black 5em,
     black calc(100% - 5em),
     transparent 100%
   );
@@ -1025,20 +1031,14 @@ body.am-fullscreen-open footer {
   font-weight: 600;
 }
 
-/* 加大歌词行上下行距：AMLL 默认每行 wrapper 纵向 padding 为 .4em，这里放大到 .75em */
+/* 加大歌词行上下行距：AMLL 默认每行 wrapper 纵向 padding 为 .4em，这里放大到 .95em，
+ * 行距越大，行切换时上下位移距离越长、动画感越强 */
 .am-player-root .amll-lyric-player .FmKaba_lyricLineWrapper {
-  padding-top: 0.75em;
-  padding-bottom: 0.75em;
+  padding-top: 0.95em;
+  padding-bottom: 0.95em;
 }
 
-/* 已唱行两段式淡出：
- * 第一段（变暗 + 上滑到位）由 AMLL core 用行内 opacity 原生驱动，切换立即可见；
- * 第二段（停顿后渐渐消失）由 .am-lyric-fade-out 类触发，
- * opacity: 0 !important 压过每帧写入的行内 opacity */
-.am-player-root .amll-lyric-player .FmKaba_lyricLineWrapper.am-lyric-fade-out {
-  opacity: 0 !important;
-  transition: opacity 0.6s ease 0.15s !important;
-}
+/* 已唱行不淡出隐藏：AMLL 原生按距离给上下行同样的亮度与轻微模糊，上下对称 */
 
 /* 队列中「正在播放」的均衡器小条 */
 @keyframes am-eq {
@@ -1108,17 +1108,6 @@ body.am-fullscreen-open footer {
   mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
 }
-.music-player-widget .lyric-line { transform-origin: center center; }
-.music-player-widget .lyric-line-inner {
-  transition: transform 150ms ease, color 150ms ease, text-shadow 150ms ease, opacity 150ms ease;
-  transform-origin: center center;
-}
-.music-player-widget .lyric-active .lyric-line-inner { transform: scale(1.12); }
-.music-player-widget .lyric-active {
-  color: var(--neu-accent) !important;
-  opacity: 1 !important;
-  text-shadow: 0 0 20px color-mix(in srgb, var(--neu-accent) 60%, transparent);
-}
 /* 页面里残留的写死灰/白/黑工具类，统一改走主题变量（深色主题下不再灰白突兀） */
 .music-player-widget .text-gray-400,
 .music-player-widget .text-gray-500,
@@ -1149,3 +1138,71 @@ input:-webkit-autofill { -webkit-text-fill-color: var(--color-primary); transiti
 .am-player-root input[type='search']::placeholder,
 .am-player-root input[type='text']::placeholder { color: rgb(255 255 255 / 0.4); -webkit-text-fill-color: rgb(255 255 255 / 0.4); }
 .am-player-root input:-webkit-autofill { -webkit-text-fill-color: #fff; }
+
+/* 拖拽区域禁选词：iPad Safari 拖动排序不触发文本选择/长按菜单 */
+.am-noselect, .am-noselect * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.am-noselect img { -webkit-user-drag: none; pointer-events: none; }
+
+/* 非全屏歌词 tab：与全屏同一套 AMLL LyricPlayer 动画，
+ * 只适配面板：跟随主题色（--amll-lp-color 在 LyricTab 里注入 --neu-text），
+ * 去掉 AMLL 默认的 plus-lighter 混合（浅色主题下会把文字冲淡/抖动） */
+.music-player-widget .lyric-tab-amll .amll-lyric-player {
+  mix-blend-mode: normal;
+  font-weight: 650;
+}
+/* 行距比全屏略收（面板高度有限）：AMLL 默认 .4em，全屏 .95em，这里 .7em */
+.music-player-widget .lyric-tab-amll .amll-lyric-player .FmKaba_lyricLineWrapper {
+  padding-top: 0.7em;
+  padding-bottom: 0.7em;
+}
+/* 非全屏歌词居中（全屏保持左对齐）：原文、译文都居中，
+ * 缩放原点改中心，避免居中文字缩放时横向漂移 */
+.music-player-widget .lyric-tab-amll .amll-lyric-player .FmKaba_lyricLine,
+.music-player-widget .lyric-tab-amll .amll-lyric-player .FmKaba_lyricMainLine,
+.music-player-widget .lyric-tab-amll .amll-lyric-player .FmKaba_lyricSubLine {
+  text-align: center;
+}
+.music-player-widget .lyric-tab-amll .amll-lyric-player .FmKaba_lyricLine {
+  transform-origin: center;
+}
+
+/* 歌词 tab 已唱高亮：AMLL 单色 + mask alpha 区分已唱/未唱，底色已是主题文字色，
+ * 已唱部分（mask alpha=1）叠 brand 色光晕，未唱 alpha 低、光晕几乎不可见；
+ * 未唱 alpha 从 AMLL 默认 .2 提到 .3，浅色主题下底色更可读 */
+.music-player-widget .lyric-tab-amll .amll-lyric-player .FmKaba_lyricLine {
+  --dark-mask-alpha: 0.3 !important;
+}
+.music-player-widget .lyric-tab-amll .amll-lyric-player .FmKaba_lyricMainLine > span {
+}
+
+/* 歌词行点击/悬停不要背景框（全屏 + 歌词 tab）：AMLL 用 CSS 变量控制 */
+.am-player-root, .lyric-tab-amll {
+  --amll-lp-hover-bg-color: transparent;
+}
+
+/* 长播放列表（全部音乐 789 首）：离屏行跳过渲染，滚动/拖拽不卡 */
+.am-queue-row { content-visibility: auto; contain-intrinsic-size: auto 85px; }
+.music-playlist-row { content-visibility: auto; contain-intrinsic-size: auto 74px; }
+
+/* tab 歌词等待圆点居中 */
+.lyric-tab-amll [class*='interludeDots'] {
+  left: 50% !important;
+  translate: -50% 0;
+}
+
+/* 全屏搜索框透明：压过主题 input 的 !important 深底（荷塘月色等） */
+html[data-theme] body .am-player-root.am-player-root input[type='text']:not([type='checkbox']):not([type='radio']):not([type='range']),
+html[data-theme] body .am-player-root.am-player-root input[type='search']:not([type='checkbox']):not([type='radio']):not([type='range']) {
+  background-color: transparent !important;
+  border-color: transparent !important;
+}
+html[data-theme] body .am-player-root.am-player-root input[type='text']:focus,
+html[data-theme] body .am-player-root.am-player-root input[type='search']:focus {
+  background-color: transparent !important;
+  border-color: transparent !important;
+}

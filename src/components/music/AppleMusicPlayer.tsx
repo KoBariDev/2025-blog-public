@@ -9,7 +9,7 @@ import {
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { LyricPlayer, BackgroundRender, type LyricPlayerRef } from "@applemusic-like-lyrics/react";
-import type { LyricLine, OptimizeLyricOptions } from "@applemusic-like-lyrics/core";
+import type { LyricLine } from "@applemusic-like-lyrics/core";
 import "@applemusic-like-lyrics/core/style.css";
 
 import {
@@ -17,6 +17,11 @@ import {
   durationMsOf,
   fetchLyricLines,
   highResCoverOf,
+  LYRIC_OPTIMIZE_OPTIONS,
+  LYRIC_POS_X_SPRING as POS_X_SPRING,
+  LYRIC_POS_Y_SPRING as POS_Y_SPRING,
+  LYRIC_SCALE_SPRING as SCALE_SPRING,
+  snapLyricToTime,
   type AppleMusicPlaylist,
   type AppleMusicSong,
 } from "./lrc";
@@ -67,29 +72,12 @@ interface AppleMusicPlayerProps {
 
 const FALLBACK_COVER = "/favicon.png";
 
-/* 以下对象必须以「模块级常量」形式定义：
- * amll-react 的 LyricPlayer 内部 effect 依赖这些 props 的引用，
- * 若在组件内每次渲染新建对象字面量，会反复触发 setLyricLines()/重设弹簧，
- * 导致歌词布局被持续重建，产生疯狂抖动。 */
-
-const LYRIC_OPTIMIZE_OPTIONS: OptimizeLyricOptions = {
-  normalizeSpaces: true,
-  resetLineTimestamps: true,
-  cleanUnintentionalOverlaps: true,
-  tryAdvanceStartTime: true,
-};
+/* LYRIC_STYLE 必须是模块级常量（原因见 lrc.ts 共享配置注释） */
 
 const LYRIC_STYLE = {
   "--amll-lp-color": "var(--am-lp-fg)",
   "--amll-lp-font-size": "clamp(28px, min(3.2vw, 5.6vh), 72px)",
 } as CSSProperties;
-
-const POS_X_SPRING = { mass: 1, damping: 20, stiffness: 140, soft: false };
-const POS_Y_SPRING = { mass: 1, damping: 16, stiffness: 120, soft: false };
-const SCALE_SPRING = { mass: 1, damping: 14, stiffness: 110, soft: false };
-
-/* 已唱行两段式：先变暗滑到上方，停顿这么久之后再渐渐淡出 */
-const LYRIC_FADE_HOLD_MS = 600;
 
 /* 移动端歌词视图：无操作这么久后自动隐藏下方播放控制（参考 Apple Music 歌词页） */
 const CONTROLS_HIDE_MS = 4000;
@@ -152,6 +140,9 @@ export default function AppleMusicPlayer({
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState<"all" | "one" | "off">("all");
   const [volume, setVolume] = useState(1);
+  /* 音量拖拽中的最新值：拖动时只写 audio.volume，松手才 setVolume，
+   * 避免每次 pointermove 重渲染整个播放器（歌词/列表）拖慢滑块 */
+  const volumeDragRef = useRef<number | null>(null);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
 
@@ -315,21 +306,8 @@ export default function AppleMusicPlayer({
           amll.setCurrentTime(ms);
         }
 
-        // 已唱行两段式淡出：core 会自动把已唱行先变暗(.2)滑到上方并保持可见；
-        // 这里在行唱完停顿 LYRIC_FADE_HOLD_MS 之后给该行加类，让 CSS 强制淡出（!important 压过行内 opacity）
-        const groups = (amll as unknown as {
-          currentLyricGroups?: { element: HTMLElement; endTime: number }[];
-        }).currentLyricGroups;
-        if (Array.isArray(groups)) {
-          for (const g of groups) {
-            if (g && g.element && Number.isFinite(g.endTime)) {
-              g.element.classList.toggle(
-                "am-lyric-fade-out",
-                ms >= g.endTime + LYRIC_FADE_HOLD_MS,
-              );
-            }
-          }
-        }
+        // 已唱行不隐藏：保持 AMLL 原生呈现，与下方待唱行同样的亮度，
+        // 只按距离轻微模糊，上下对称（不要再加淡出类把已唱行藏掉）
       }
 
       // 节流更新播放时间显示
@@ -454,7 +432,9 @@ export default function AppleMusicPlayer({
     const eng = getEngine();
     if (!eng?.audio || !Number.isFinite(sec)) return;
     eng.audio.currentTime = Math.max(0, sec);
-    lyricPlayerRef.current?.lyricPlayer?.setCurrentTime(Math.max(0, Math.round(sec * 1000)), true);
+    /* 点击歌词直接定位：绕过弹簧长距离滚动，立即落到目标行 */
+    snapLyricToTime(lyricPlayerRef.current?.lyricPlayer, sec * 1000);
+    lastSentTimeRef.current = Math.max(0, Math.round(sec * 1000));
     setTime(sec);
   }, []);
 
@@ -765,6 +745,9 @@ export default function AppleMusicPlayer({
               }}
               onSeekEnd={() => {
                 draggingRef.current = false;
+                /* 拖完进度条直接定位歌词，不等弹簧长距离滚动 */
+                const eng = getEngine();
+                if (eng?.audio) snapLyricToTime(lyricPlayerRef.current?.lyricPlayer, eng.audio.currentTime * 1000);
               }}
             />
             <div className="mt-1.5 flex items-center justify-between text-[11px] font-bold text-[var(--am-fg)]/80 tabular-nums">
@@ -856,7 +839,13 @@ export default function AppleMusicPlayer({
                 const eng = getEngine();
                 if (eng?.audio) {
                   eng.audio.volume = r;
-                  setVolume(r);
+                  volumeDragRef.current = r;
+                }
+              }}
+              onSeekEnd={() => {
+                if (volumeDragRef.current !== null) {
+                  setVolume(volumeDragRef.current);
+                  volumeDragRef.current = null;
                 }
               }}
             />
