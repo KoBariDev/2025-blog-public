@@ -1194,3 +1194,15 @@ input:-webkit-autofill { -webkit-text-fill-color: var(--color-primary); transiti
   left: 50% !important;
   translate: -50% 0;
 }
+
+/* 全屏搜索框透明：压过主题 input 的 !important 深底（荷塘月色等） */
+html[data-theme] .am-player-root input[type='text'],
+html[data-theme] .am-player-root input[type='search'] {
+  background-color: transparent !important;
+  border-color: transparent !important;
+}
+html[data-theme] .am-player-root input[type='text']:focus,
+html[data-theme] .am-player-root input[type='search']:focus {
+  background-color: transparent !important;
+  border-color: transparent !important;
+}
