@@ -385,7 +385,7 @@ export default function AvatarStage() {
 							type='button'
 							onClick={() => trigger(item)}
 							className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
-								active ? 'bg-brand shadow-xs text-white' : 'text-secondary hover:text-primary hover:bg-white/70'
+								active ? 'bg-brand shadow-xs text-white' : 'text-secondary hover:text-primary hover:bg-card'
 							}`}>
 							{item.label}
 						</button>
@@ -396,7 +396,7 @@ export default function AvatarStage() {
 					onClick={toggleSound}
 					aria-label={soundOn ? '关闭音效' : '打开音效'}
 					title={soundOn ? '关闭音效' : '打开音效'}
-					className='text-secondary hover:text-primary rounded-full px-2.5 py-1.5 text-xs transition hover:bg-white/70'>
+					className='text-secondary hover:text-primary rounded-full px-2.5 py-1.5 text-xs transition hover:bg-card'>
 					{soundOn ? '🔊' : '🔇'}
 				</button>
 			</motion.div>

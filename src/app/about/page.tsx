@@ -79,14 +79,14 @@ export default function Page() {
 									<input
 										type='text'
 										placeholder='标题'
-										className='text-primary w-full rounded-xl border border-black/8 bg-white/60 px-4 py-3 text-xl font-bold'
+										className='text-primary w-full rounded-xl border border-border bg-card px-4 py-3 text-xl font-bold'
 										value={data.title}
 										onChange={e => setData({ ...data, title: e.target.value })}
 									/>
 									<input
 										type='text'
 										placeholder='一句话描述'
-										className='text-secondary w-full rounded-xl border border-black/8 bg-white/60 px-4 py-2.5 text-sm'
+										className='text-secondary w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm'
 										value={data.description}
 										onChange={e => setData({ ...data, description: e.target.value })}
 									/>
@@ -189,7 +189,7 @@ export default function Page() {
 												href='https://github.com/YYsuni/2025-blog-public'
 												target='_blank'
 												rel='noreferrer'
-												className='text-secondary hover:text-primary flex items-center justify-between rounded-xl border border-black/8 bg-white/55 px-4 py-2 text-xs transition-colors hover:bg-white/85'>
+												className='text-secondary hover:text-primary flex items-center justify-between rounded-xl border border-border bg-card px-4 py-2 text-xs transition hover:brightness-105'>
 												<span>查看开源仓库</span>
 												<ArrowUpRight className='h-3.5 w-3.5' />
 											</a>
@@ -225,19 +225,19 @@ export default function Page() {
 												href='https://qm.qq.com/q/spdpenr4k2'
 												target='_blank'
 												rel='noreferrer'
-												className='text-primary hover:text-brand flex items-center justify-between rounded-xl px-2.5 py-2 transition-colors hover:bg-white/60'>
+												className='text-primary hover:text-brand flex items-center justify-between rounded-xl px-2.5 py-2 transition-colors hover:bg-card'>
 												<span>非程序员互助 QQ 群</span>
 												<ArrowUpRight className='text-secondary h-3.5 w-3.5' />
 											</a>
 											<Link
 												href='/bloggers'
-												className='text-primary hover:text-brand flex items-center justify-between rounded-xl px-2.5 py-2 transition-colors hover:bg-white/60'>
+												className='text-primary hover:text-brand flex items-center justify-between rounded-xl px-2.5 py-2 transition-colors hover:bg-card'>
 												<span>逛逛优秀博客 / 友链</span>
 												<ArrowUpRight className='text-secondary h-3.5 w-3.5' />
 											</Link>
 											<Link
 												href='/blog'
-												className='text-primary hover:text-brand flex items-center justify-between rounded-xl px-2.5 py-2 transition-colors hover:bg-white/60'>
+												className='text-primary hover:text-brand flex items-center justify-between rounded-xl px-2.5 py-2 transition-colors hover:bg-card'>
 												<span>全部文章归档</span>
 												<ArrowUpRight className='text-secondary h-3.5 w-3.5' />
 											</Link>
@@ -259,7 +259,7 @@ export default function Page() {
 				onCancel={handleCancel}
 				onSave={() => handleSaveClick(persist)}
 				className='fixed top-4 right-6 z-10'
-				editButtonClassName='bg-white/60'
+				editButtonClassName='bg-card'
 				extraEditActions={
 					<EditToolbarActionButton
 						onClick={() => setIsPreviewMode(prev => !prev)}

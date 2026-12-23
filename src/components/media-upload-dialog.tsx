@@ -108,7 +108,7 @@ export default function MediaUploadDialog({
 						<div className='w-full border-t border-gray-300'></div>
 					</div>
 					<div className='relative flex justify-center text-sm'>
-						<span className='text-secondary rounded-lg bg-white px-4 py-1'>或</span>
+						<span className='text-secondary rounded-lg bg-card px-4 py-1'>或</span>
 					</div>
 				</div>
 
@@ -136,7 +136,7 @@ export default function MediaUploadDialog({
 					<button
 						type='button'
 						onClick={handleClose}
-						className='flex-1 rounded-lg border border-gray-300 bg-white px-6 py-2.5 transition-colors hover:bg-gray-50'>
+						className='flex-1 rounded-lg border border-border bg-card px-6 py-2.5 text-primary transition hover:brightness-105'>
 						取消
 					</button>
 				</div>

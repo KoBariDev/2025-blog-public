@@ -114,6 +114,13 @@ html[data-theme='lotus-moonlight'] {
 		color: #092f38;
 		box-shadow: none;
 	}
+	/* 薄荷 brand 底配白字看不清，凡 bg-brand + text-white 组合统一深字 */
+	.bg-brand.text-white {
+		color: #092f38;
+	}
+	.music-play-btn svg {
+		color: #092f38;
+	}
 	.filter-pill:not(.filter-pill-active),
 	.nav-hover-pill,
 	.music-progress-track {

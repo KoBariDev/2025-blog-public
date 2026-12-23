@@ -46,8 +46,8 @@ export function TagInput({ tags, onChange }: TagInputProps) {
 	return (
 		<div className='relative'>
 			<div
-				className={`w-full rounded-xl border bg-white px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all ${
-					focused ? 'border-brand ring-brand/15 ring-3' : 'border-slate-200/90 hover:border-slate-300'
+				className={`w-full rounded-xl border bg-card px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all ${
+					focused ? 'border-brand ring-brand/15 ring-3' : 'border-border hover:border-brand/40'
 				}`}>
 				<div className='flex flex-wrap items-center gap-1.5'>
 					{tags.map((tag, index) => (
@@ -92,7 +92,7 @@ export function TagInput({ tags, onChange }: TagInputProps) {
 			</div>
 
 			{focused && suggestedTags.length > 0 && (
-				<div className='absolute right-0 left-0 top-full z-30 mt-1.5 flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white/96 p-2 shadow-xl backdrop-blur-xl'>
+				<div className='absolute right-0 left-0 top-full z-30 mt-1.5 flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-article p-2 shadow-xl backdrop-blur-xl'>
 					<span className='text-secondary text-[11px]'>常用：</span>
 					{suggestedTags.map(tag => (
 						<button

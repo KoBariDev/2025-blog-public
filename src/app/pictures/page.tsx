@@ -244,7 +244,7 @@ export default function Page() {
 				onEdit={enterEditMode}
 				onCancel={handleCancel}
 				onSave={() => handleSaveClick(persist)}
-				editButtonClassName='bg-white/60'
+				editButtonClassName='bg-card'
 				leadingEditActions={
 					<EditToolbarActionButton
 						onClick={() => router.push('/image-toolbox')}

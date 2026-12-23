@@ -19,7 +19,7 @@ export function WidthPicker({ value, onChange }: { value: number | null; onChang
 	return (
 		<div className='flex items-center gap-2'>
 			<span className='text-secondary text-xs'>最大宽度</span>
-			<div className='flex items-center rounded-xl bg-white/60 p-1'>
+			<div className='flex items-center rounded-xl bg-card p-1'>
 				<button
 					className={chip(!custom && value === null)}
 					onClick={() => {

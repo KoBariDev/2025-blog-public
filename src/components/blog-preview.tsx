@@ -167,7 +167,7 @@ export function BlogPreview({
 									<Link
 										href={`/blog/${prevPost.slug}`}
 										onMouseEnter={() => prefetchBlog(prevPost.slug)}
-										className='group flex items-center gap-3 rounded-xl border border-black/5 bg-white/50 px-4 py-3 transition-colors hover:bg-white/85'>
+										className='group flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 transition hover:brightness-105'>
 										<ArrowLeft className='text-secondary group-hover:text-brand h-4 w-4 shrink-0 transition-transform group-hover:-translate-x-0.5' />
 										<div className='min-w-0 flex-1'>
 											<div className='text-secondary text-xs'>上一篇</div>
@@ -182,7 +182,7 @@ export function BlogPreview({
 									<Link
 										href={`/blog/${nextPost.slug}`}
 										onMouseEnter={() => prefetchBlog(nextPost.slug)}
-										className='group flex items-center gap-3 rounded-xl border border-black/5 bg-white/50 px-4 py-3 text-right transition-colors hover:bg-white/85'>
+										className='group flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-right transition hover:brightness-105'>
 										<div className='min-w-0 flex-1'>
 											<div className='text-secondary text-xs'>下一篇</div>
 											<div className='group-hover:text-brand truncate text-sm font-medium transition-colors'>{nextPost.title}</div>

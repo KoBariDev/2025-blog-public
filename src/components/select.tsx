@@ -118,10 +118,10 @@ export function Select({ value, onChange, options, className, disabled, placehol
 				onClick={() => !disabled && setOpen(prev => !prev)}
 				disabled={disabled}
 				className={cn(
-					'text-primary relative flex items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white px-3.5 py-2 text-xs shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all outline-none',
-					'hover:border-slate-300',
+					'text-primary relative flex items-center justify-between gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-xs shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all outline-none',
+					'hover:border-brand/40',
 					open && 'border-brand ring-brand/15 ring-3',
-					disabled && 'cursor-not-allowed bg-slate-50 opacity-60',
+					disabled && 'cursor-not-allowed opacity-60',
 					className
 				)}>
 				<span className='flex-1 truncate text-left'>{selectedOption?.label ?? placeholder}</span>
@@ -139,7 +139,7 @@ export function Select({ value, onChange, options, className, disabled, placehol
 								animate={{ opacity: 1, y: 0, scale: 1 }}
 								exit={{ opacity: 0, y: position.openUp ? 6 : -6, scale: 0.97 }}
 								transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
-								className='fixed z-[120] overflow-hidden rounded-xl border border-slate-200/90 bg-white/96 shadow-xl backdrop-blur-xl'
+								className='fixed z-[120] overflow-hidden rounded-xl border border-border bg-article shadow-xl backdrop-blur-xl'
 								style={{
 									top: `${position.top}px`,
 									left: `${position.left}px`,
