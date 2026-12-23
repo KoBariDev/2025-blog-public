@@ -4,6 +4,7 @@ import path from 'node:path'
 import siteContent from '@/config/site-content.json'
 import blogIndex from '@/../public/blogs/index.json'
 import type { BlogIndexItem } from '@/app/blog/types'
+import { buildRssHtmlPage } from '@/lib/rss-page'
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://blog.131714.xyz'
 const FEED_PATH = '/rss.xml'
@@ -86,17 +87,59 @@ const serializeItem = (item: BlogIndexItem): string => {
 		</item>`.trim()
 }
 
-export const dynamic = 'force-static'
-export const revalidate = false
+// 内容协商要读 Accept 头，必须 dynamic；响应带 Vary: Accept，
+// 且 max-age=0 强制回源校验，避免 CDN 把 HTML 发给订阅器（或反之）。
+export const dynamic = 'force-dynamic'
 
-export function GET(): Response {
+const CACHE_HEADERS = {
+	'Cache-Control': 'public, max-age=0, must-revalidate',
+	Vary: 'Accept'
+}
+
+/**
+ * 浏览器直开时 Accept 含 text/html，给美化页（iOS Safari 不应用 XSLT，
+ * 光靠 xml-stylesheet 在那边没效果）；订阅器 Accept 是 xml 类或通配，给原 XML。
+ * ?format=html / ?format=xml 可强制指定，方便调试和兜底。
+ */
+const wantsHtml = (request: Request): boolean => {
+	const format = new URL(request.url).searchParams.get('format')
+	if (format === 'html') return true
+	if (format === 'xml') return false
+	const accept = request.headers.get('accept') ?? ''
+	return accept.split(',').some(part => {
+		const [type, ...params] = part.trim().split(';')
+		if (type.trim().toLowerCase() !== 'text/html') return false
+		const q = params.map(p => p.trim()).find(p => p.startsWith('q='))
+		return !q || Number.parseFloat(q.slice(2)) > 0
+	})
+}
+
+export function GET(request: Request): Response {
 	const title = siteContent.meta?.title || '2025 Blog'
 	const description = siteContent.meta?.description || 'Latest updates from 2025 Blog'
+	const visible = blogs.filter(item => item?.slug)
 
-	const items = blogs
-		.filter(item => item?.slug)
-		.map(serializeItem)
-		.join('')
+	if (wantsHtml(request)) {
+		const html = buildRssHtmlPage({
+			siteTitle: title,
+			description,
+			feedUrl: FEED_URL,
+			siteUrl: SITE_ORIGIN,
+			items: visible.map(item => ({
+				title: item.title || item.slug,
+				link: `${SITE_ORIGIN}/blog/${item.slug}`,
+				date: item.date,
+				tags: (item.tags || []).filter(Boolean),
+				summary: item.summary,
+				cover: item.cover ? (/^https?:\/\//.test(item.cover) ? item.cover : `${SITE_ORIGIN}${item.cover}`) : undefined
+			}))
+		})
+		return new Response(html, {
+			headers: { 'Content-Type': 'text/html; charset=utf-8', ...CACHE_HEADERS }
+		})
+	}
+
+	const items = visible.map(serializeItem).join('')
 
 	const rss = `<?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/rss.xsl"?>
@@ -115,9 +158,6 @@ export function GET(): Response {
 </rss>`
 
 	return new Response(rss, {
-		headers: {
-			'Content-Type': 'application/rss+xml; charset=utf-8',
-			'Cache-Control': 'public, max-age=0, must-revalidate'
-		}
+		headers: { 'Content-Type': 'application/rss+xml; charset=utf-8', ...CACHE_HEADERS }
 	})
 }
