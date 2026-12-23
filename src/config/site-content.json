@@ -84,9 +84,9 @@
 	"socialButtons": [
 		{
 			"id": "juejin",
-			"type": "wechat",
-			"value": "/images/social-buttons/9d36bde7650f223c.jpeg",
-			"label": "稀土掘金",
+			"type": "x",
+			"value": "https://x.com/xzz_ya",
+			"label": "",
 			"order": 1
 		},
 		{
