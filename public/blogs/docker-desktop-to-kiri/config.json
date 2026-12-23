@@ -1,0 +1,12 @@
+{
+  "title": "从 Docker Desktop 迁移到 Kiri：Linux 上的轻量替代",
+  "tags": [
+    "Docker",
+    "Kiri",
+    "oxker"
+  ],
+  "date": "2026-12-23T21:00",
+  "summary": "在 Ubuntu 上把四个长期运行的容器从 Docker Desktop 迁移到 Rust 写的 Kiri：无虚拟机、原生内核运行，记录 save/load 迁移、容器重建、补丁镜像固化和彻底删除 Docker Desktop 的全过程，顺带安利好友推荐的 oxker 终端容器管理。",
+  "cover": "https://img.131714.xyz/file/blog/Article/kiri/el1FFjHL.webp",
+  "hidden": false
+}
