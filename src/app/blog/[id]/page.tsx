@@ -135,7 +135,7 @@ export default function Page() {
 				whileTap={{ scale: 0.95 }}
 				onClick={handleEdit}
 				title='快捷键 E 快速编辑'
-				className='absolute top-4 right-6 rounded-xl border bg-white/60 px-6 py-2 text-sm backdrop-blur-sm transition-colors hover:bg-white/80 max-sm:hidden'>
+				className='absolute top-4 right-6 rounded-xl border border-border bg-card px-6 py-2 text-sm backdrop-blur-sm transition hover:brightness-105 max-sm:hidden'>
 				编辑
 			</motion.button>
 

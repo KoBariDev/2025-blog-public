@@ -126,10 +126,10 @@ export function DateTimePicker({ value, onChange, placeholder = '选择日期时
 				disabled={disabled}
 				onClick={() => !disabled && setOpen(prev => !prev)}
 				className={cn(
-					'text-primary flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white px-3.5 py-2 text-sm shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all outline-none',
-					'hover:border-slate-300',
+					'text-primary flex w-full items-center justify-between gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-sm shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all outline-none',
+					'hover:border-brand/40',
 					open && 'border-brand ring-brand/15 ring-3',
-					disabled && 'cursor-not-allowed bg-slate-50 opacity-60',
+					disabled && 'cursor-not-allowed opacity-60',
 					className
 				)}>
 				<span className={cn('truncate text-left', !displayLabel && 'text-secondary/65')}>{displayLabel || placeholder}</span>
@@ -151,7 +151,7 @@ export function DateTimePicker({ value, onChange, placeholder = '选择日期时
 									left: `${coords.left}px`,
 									width: 288
 								}}
-								className='fixed z-[120] rounded-2xl border border-slate-200/90 bg-white/96 p-3.5 shadow-xl backdrop-blur-xl'>
+								className='fixed z-[120] rounded-2xl border border-border bg-article p-3.5 shadow-xl backdrop-blur-xl'>
 								{/* Month header */}
 								<div className='mb-2.5 flex items-center justify-between'>
 									<button
@@ -209,7 +209,7 @@ export function DateTimePicker({ value, onChange, placeholder = '选择日期时
 								</div>
 
 								{/* Time row & quick actions */}
-								<div className='mt-3 flex items-center justify-between gap-2 border-t border-black/6 pt-2.5'>
+								<div className='mt-3 flex items-center justify-between gap-2 border-t border-border pt-2.5'>
 									<div className='flex items-center gap-1.5'>
 										<Clock className='text-secondary h-3.5 w-3.5' />
 										<input
@@ -219,7 +219,7 @@ export function DateTimePicker({ value, onChange, placeholder = '选择日期时
 											value={String(parsed.hour()).padStart(2, '0')}
 											onChange={e => handleTimeChange('hour', e.target.value)}
 											aria-label='小时'
-											className='no-spinner text-primary focus:border-brand/60 w-10 rounded-lg border border-black/8 bg-white/80 py-1 text-center font-mono text-xs outline-none'
+											className='no-spinner text-primary focus:border-brand/60 w-10 rounded-lg border border-border bg-card py-1 text-center font-mono text-xs outline-none'
 										/>
 										<span className='text-secondary text-xs'>:</span>
 										<input
@@ -229,7 +229,7 @@ export function DateTimePicker({ value, onChange, placeholder = '选择日期时
 											value={String(parsed.minute()).padStart(2, '0')}
 											onChange={e => handleTimeChange('minute', e.target.value)}
 											aria-label='分钟'
-											className='no-spinner text-primary focus:border-brand/60 w-10 rounded-lg border border-black/8 bg-white/80 py-1 text-center font-mono text-xs outline-none'
+											className='no-spinner text-primary focus:border-brand/60 w-10 rounded-lg border border-border bg-card py-1 text-center font-mono text-xs outline-none'
 										/>
 									</div>
 

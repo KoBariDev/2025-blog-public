@@ -45,7 +45,7 @@ export function EditToolbar({
 						whileTap={{ scale: 0.95 }}
 						onClick={onCancel}
 						disabled={isSaving}
-						className='rounded-xl border bg-white/60 px-6 py-2 text-sm'>
+						className='rounded-xl border border-border bg-card px-6 py-2 text-sm'>
 						取消
 					</motion.button>
 					{extraEditActions}
@@ -60,7 +60,7 @@ export function EditToolbar({
 						whileTap={{ scale: 0.95 }}
 						onClick={onEdit}
 						className={cn(
-							'bg-card rounded-xl border px-6 py-2 text-sm backdrop-blur-sm transition-colors hover:bg-white/80',
+							'bg-card rounded-xl border px-6 py-2 text-sm backdrop-blur-sm transition hover:brightness-105',
 							editButtonClassName
 						)}>
 						编辑
@@ -88,7 +88,7 @@ export function EditToolbarActionButton({
 			whileTap={{ scale: 0.95 }}
 			onClick={onClick}
 			disabled={disabled}
-			className={cn('rounded-xl border bg-white/60 px-6 py-2 text-sm', className)}>
+			className={cn('rounded-xl border border-border bg-card px-6 py-2 text-sm', className)}>
 			{label}
 		</motion.button>
 	)

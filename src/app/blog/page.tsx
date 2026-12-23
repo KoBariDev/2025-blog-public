@@ -185,7 +185,7 @@ export default function BlogPage() {
 											className={cn(
 												'group flex min-h-10 items-center gap-3 py-3 transition-colors',
 												editMode && 'rounded-lg px-2',
-												editMode && (isSelected ? 'bg-brand/5' : 'hover:bg-white/60')
+												editMode && (isSelected ? 'bg-brand/5' : 'hover:bg-card')
 											)}>
 											{editMode && (
 												<span
@@ -238,12 +238,12 @@ export default function BlogPage() {
 			<div className='absolute top-4 right-6 flex items-center gap-3 max-sm:hidden'>
 				{editMode ? (
 					<>
-						<button onClick={exitEditMode} disabled={saving} className='rounded-xl border bg-white/60 px-5 py-2 text-sm'>
+						<button onClick={exitEditMode} disabled={saving} className='rounded-xl border border-border bg-card px-5 py-2 text-sm'>
 							取消
 						</button>
 						<button
 							onClick={() => toggleSelect(editableItems.map(it => it.slug), !allSelected)}
-							className='rounded-xl border bg-white/60 px-4 py-2 text-sm hover:bg-white/80'>
+							className='rounded-xl border border-border bg-card px-4 py-2 text-sm transition hover:brightness-105'>
 							{allSelected ? '取消全选' : '全选'}
 						</button>
 						<button
@@ -263,7 +263,7 @@ export default function BlogPage() {
 								setEditableItems(items)
 								setEditMode(true)
 							}}
-							className='bg-card rounded-xl border px-6 py-2 text-sm backdrop-blur-sm hover:bg-white/80'>
+							className='bg-card rounded-xl border px-6 py-2 text-sm backdrop-blur-sm transition hover:brightness-105'>
 							编辑
 						</button>
 					)

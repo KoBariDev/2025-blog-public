@@ -181,8 +181,8 @@ export function CommandPalette() {
 						animate={{ opacity: 1, scale: 1, y: 0 }}
 						exit={{ opacity: 0, scale: 0.97, y: -6 }}
 						transition={{ duration: 0.16, ease: 'easeOut' }}
-						className='w-full max-w-[560px] overflow-hidden rounded-2xl border border-white/80 bg-white/88 shadow-2xl backdrop-blur-xl'>
-						<div className='flex items-center gap-3 border-b border-black/5 px-4 py-3.5'>
+						className='w-full max-w-[560px] overflow-hidden rounded-2xl border border-border bg-article shadow-2xl backdrop-blur-xl'>
+						<div className='flex items-center gap-3 border-b border-border px-4 py-3.5'>
 							<Search className='text-secondary h-4 w-4 shrink-0' />
 							<input
 								ref={inputRef}
@@ -193,7 +193,7 @@ export function CommandPalette() {
 								placeholder='搜索文章标题、标签、摘要，或跳转页面...'
 								className='text-primary placeholder:text-secondary/70 w-full bg-transparent text-sm outline-none'
 							/>
-							<kbd className='text-secondary hidden shrink-0 rounded-md border border-black/10 bg-black/[0.03] px-1.5 py-0.5 font-mono text-[11px] sm:inline-block'>
+							<kbd className='text-secondary hidden shrink-0 rounded-md border border-border bg-card px-1.5 py-0.5 font-mono text-[11px] sm:inline-block'>
 								ESC
 							</kbd>
 						</div>
@@ -259,7 +259,7 @@ export function CommandPalette() {
 							)}
 						</div>
 
-						<div className='text-secondary flex items-center justify-between border-t border-black/5 px-4 py-2 text-[11px]'>
+						<div className='text-secondary flex items-center justify-between border-t border-border px-4 py-2 text-[11px]'>
 							<div className='flex items-center gap-3'>
 								<span>↑↓ 选择</span>
 								<span>↵ 打开</span>

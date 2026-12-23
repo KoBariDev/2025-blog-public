@@ -207,7 +207,7 @@ export default function Page() {
 					className='card relative flex flex-wrap items-center gap-x-6 gap-y-4'>
 					<div className='flex items-center gap-2'>
 						<span className='text-secondary text-xs'>格式</span>
-						<div className='flex rounded-xl bg-white/60 p-1'>
+						<div className='flex rounded-xl bg-card p-1'>
 							{FORMATS.map(f => (
 								<button
 									key={f.value}
@@ -247,9 +247,9 @@ export default function Page() {
 					transition={{ delay: INIT_DELAY }}
 					onClick={() => inputRef.current?.click()}
 					className={cn(
-						'card relative flex w-full items-center justify-center gap-3 border-2 border-dashed text-center transition-colors hover:border-brand/40 hover:bg-white/80',
+						'card relative flex w-full items-center justify-center gap-3 border-2 border-dashed text-center transition-colors hover:border-brand/40 hover:brightness-105',
 						items.length ? 'py-4' : 'flex-col py-14',
-						dragging && 'border-brand bg-white/80'
+						dragging && 'border-brand brightness-105'
 					)}>
 					<ImagePlus className={cn('text-brand', items.length ? 'h-5 w-5' : 'h-10 w-10')} />
 					<div>
@@ -314,7 +314,7 @@ export default function Page() {
 											onClick={() => done && setCompareId(it.id)}
 											disabled={!done}
 											title={done ? '点击对比' : undefined}
-											className='h-12 w-12 shrink-0 overflow-hidden rounded-lg border bg-white/60 enabled:cursor-zoom-in'>
+											className='h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-border bg-card enabled:cursor-zoom-in'>
 											<img src={it.preview} alt={it.file.name} className='h-full w-full object-cover' />
 										</button>
 
@@ -367,8 +367,8 @@ export default function Page() {
 			</div>
 
 			{dragging && (
-				<div className='pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-white/40 backdrop-blur-sm'>
-					<div className='border-brand text-brand rounded-2xl border-2 border-dashed bg-white/80 px-10 py-8 text-base font-medium'>松开以添加图片</div>
+				<div className='pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-card/40 backdrop-blur-sm'>
+					<div className='border-brand text-brand rounded-2xl border-2 border-dashed bg-card px-10 py-8 text-base font-medium'>松开以添加图片</div>
 				</div>
 			)}
 

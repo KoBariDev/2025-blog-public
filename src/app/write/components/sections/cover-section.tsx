@@ -85,7 +85,7 @@ export function CoverSection() {
 				{!!coverPreviewUrl ? (
 					<img src={coverPreviewUrl} alt='cover preview' className='h-full w-full rounded-2xl object-cover' />
 				) : (
-					<div className='grid h-full w-full cursor-pointer place-items-center transition-colors hover:bg-white/60' onClick={handleClickUpload}>
+					<div className='grid h-full w-full cursor-pointer place-items-center transition-colors hover:bg-card' onClick={handleClickUpload}>
 						<span className='text-sm leading-none text-neutral-400'>点击或拖入图片上传封面</span>
 					</div>
 				)}

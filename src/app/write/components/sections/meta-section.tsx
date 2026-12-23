@@ -37,7 +37,7 @@ export function MetaSection() {
 				<DateTimePicker value={form.date} onChange={date => updateForm({ date })} />
 			</div>
 
-			<div className='flex items-center justify-between gap-3 rounded-xl border border-black/5 bg-white/50 px-3.5 py-2.5'>
+			<div className='flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5'>
 				<div>
 					<div className='text-primary text-xs font-medium'>隐藏文章</div>
 					<div className='text-secondary text-[11px]'>仅导入密钥后可见</div>

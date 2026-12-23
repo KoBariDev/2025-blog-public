@@ -155,7 +155,7 @@ function TimelineEntryCard({
 									onChange={e => setDraftDesc(e.target.value)}
 									placeholder='写点配文...'
 									rows={3}
-									className='border-border text-primary w-full resize-none rounded-xl border bg-white/75 px-3 py-2 text-sm leading-relaxed focus:outline-none'
+									className='border-border text-primary w-full resize-none rounded-xl border bg-card px-3 py-2 text-sm leading-relaxed focus:outline-none'
 								/>
 								<div className='flex justify-end gap-1.5'>
 									<button
