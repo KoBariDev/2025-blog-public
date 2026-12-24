@@ -23,7 +23,7 @@ export default function HiCard() {
 	const bamboo = getActiveThemeId(siteContent) === 'bamboo-ink'
 	const greeting = getGreeting(new Date().getHours())
 	const styles = cardStyles.hiCard
-	const username = siteContent.meta.username || 'Suni'
+	const username = siteContent.meta.username || 'Xiaozhang'
 
 	const x = center.x - styles.width / 2
 	const y = center.y - styles.height / 2
