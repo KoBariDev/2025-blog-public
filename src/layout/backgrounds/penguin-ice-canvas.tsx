@@ -148,7 +148,7 @@ interface Footprint {
  * 行为：散步 / 滑行 / 待机表情 / 转圈 / 打盹冒 Zzz / 偶尔跟着鼠标跑一段，
  * 走过的地方留下会淡掉的雪地脚印，偶尔自己冒泡说话，点击也会回应。
  */
-function RoamingPenguin() {
+export function RoamingPenguin({ lines = LINES }: { lines?: string[] } = {}) {
 	const wrapRef = useRef<HTMLDivElement>(null)
 	const [frame, setFrame] = useState<PenguinFrame>('front')
 	const [bubble, setBubble] = useState('')
@@ -159,7 +159,7 @@ function RoamingPenguin() {
 	const printId = useRef(0)
 
 	const say = (line?: string) => {
-		setBubble(line ?? LINES[Math.floor(Math.random() * LINES.length)])
+		setBubble(line ?? lines[Math.floor(Math.random() * lines.length)])
 		if (bubbleTimer.current) clearTimeout(bubbleTimer.current)
 		bubbleTimer.current = setTimeout(() => setBubble(''), 2400)
 	}

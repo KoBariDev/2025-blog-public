@@ -1,4 +1,4 @@
-export type ThemeId = 'glass-sky' | 'glass-spring' | 'lotus-moonlight' | 'monochrome-grid' | 'bamboo-ink' | 'penguin-ice'
+export type ThemeId = 'glass-sky' | 'glass-spring' | 'lotus-moonlight' | 'monochrome-grid' | 'bamboo-ink' | 'penguin-ice' | 'liquid-glass'
 
 export interface ThemeTokens {
 	colorBrand: string
@@ -28,7 +28,7 @@ export interface ThemePreset {
 		muted: string
 		accent: string
 		accent2: string
-		style: 'lotus' | 'monochrome' | 'bamboo' | 'glass-sky' | 'glass-spring' | 'penguin'
+		style: 'lotus' | 'monochrome' | 'bamboo' | 'glass-sky' | 'glass-spring' | 'penguin' | 'liquid'
 	}
 }
 
@@ -198,6 +198,33 @@ export const THEME_PRESETS: ThemePreset[] = [
 			accent: '#3d9be9',
 			accent2: '#ffb7d5',
 			style: 'penguin'
+		}
+	},
+	{
+		id: 'liquid-glass',
+		name: '液态玻璃',
+		subtitle: '极光色块在玻璃下缓慢流动，镜面边缘高光随指针游走，凑企鹅照常巡逻',
+		tag: '折射 · 高光',
+		backgroundColors: ['#64d2ff', '#bf5af2', '#ff6482', '#ffd60a', '#30d158'],
+		tokens: {
+			colorBrand: '#0071e3',
+			colorBrandSecondary: '#bf5af2',
+			colorPrimary: '#17233b',
+			colorSecondary: '#4d5f78',
+			colorBg: '#dfe9f5',
+			colorBorder: 'rgba(255, 255, 255, 0.65)',
+			colorCard: 'rgba(255, 255, 255, 0.42)',
+			colorArticle: 'rgba(255, 255, 255, 0.74)'
+		},
+		preview: {
+			bg: '#dfe9f5',
+			card: 'rgba(255,255,255,0.5)',
+			border: 'rgba(255,255,255,0.85)',
+			text: '#17233b',
+			muted: '#4d5f78',
+			accent: '#0071e3',
+			accent2: '#bf5af2',
+			style: 'liquid'
 		}
 	}
 

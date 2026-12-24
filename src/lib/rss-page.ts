@@ -15,7 +15,8 @@ const THEME_RADIUS: Record<ThemeId, string> = {
 	'lotus-moonlight': '22px 7px',
 	'monochrome-grid': '6px',
 	'bamboo-ink': '3px',
-	'penguin-ice': '28px'
+	'penguin-ice': '28px',
+	'liquid-glass': '32px'
 }
 
 // brand 底上的文字色：浅色 brand（荷塘薄荷/晴空/春暖/企鹅冰蓝）用深字，深色 brand 用白字
@@ -25,7 +26,8 @@ const THEME_ON_BRAND: Record<ThemeId, string> = {
 	'lotus-moonlight': '#092f38',
 	'monochrome-grid': '#ffffff',
 	'bamboo-ink': '#ffffff',
-	'penguin-ice': '#0d3550'
+	'penguin-ice': '#0d3550',
+	'liquid-glass': '#ffffff'
 }
 
 const themeVars = THEME_PRESETS.map(preset => {

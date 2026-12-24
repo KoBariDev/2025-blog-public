@@ -150,6 +150,44 @@ function ThemeMiniature({ preset }: { preset: ThemePreset }) {
 		)
 	}
 
+	if (preview.style === 'liquid') {
+		return (
+			<div
+				className='relative h-32 w-full overflow-hidden border-b border-white/60 p-3.5'
+				style={{
+					background:
+						'radial-gradient(circle at 16% 8%, rgba(100,210,255,0.85), transparent 52%), radial-gradient(circle at 88% 12%, rgba(191,90,242,0.75), transparent 52%), radial-gradient(circle at 52% 96%, rgba(255,100,130,0.65), transparent 55%), radial-gradient(circle at 92% 92%, rgba(255,214,10,0.6), transparent 50%), linear-gradient(160deg, #cfe6fb, #fdeef4)'
+				}}>
+				<div className='relative grid h-full grid-cols-12 gap-2.5'>
+					<div
+						className='col-span-5 flex flex-col justify-between rounded-[20px] border p-2.5 backdrop-blur-md'
+						style={{
+							backgroundColor: preview.card,
+							borderColor: preview.border,
+							boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.95), 0 8px 20px rgba(38,74,130,0.18)'
+						}}>
+						<span className='text-[11px] leading-none'>🐧</span>
+						<div className='space-y-1'>
+							<div className='h-1.5 w-full rounded-full' style={{ backgroundColor: preview.muted, opacity: 0.4 }} />
+							<div className='h-1.5 w-3/4 rounded-full' style={{ background: `linear-gradient(90deg, ${preview.accent}, ${preview.accent2})` }} />
+						</div>
+					</div>
+					<div
+						className='col-span-7 flex flex-col justify-center gap-1.5 rounded-[20px] border p-2.5 backdrop-blur-md'
+						style={{
+							background: 'linear-gradient(168deg, rgba(255,255,255,0.65), rgba(255,255,255,0.22) 55%)',
+							borderColor: preview.border,
+							boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.95), 0 8px 20px rgba(38,74,130,0.18)'
+						}}>
+						<div className='h-2 w-16 rounded-full' style={{ backgroundColor: preview.text, opacity: 0.85 }} />
+						<div className='h-1.5 w-20 rounded-full' style={{ background: `linear-gradient(90deg, ${preview.accent}, ${preview.accent2})` }} />
+						<div className='mt-1 h-4 w-14 rounded-full border border-white/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]' style={{ background: `linear-gradient(150deg, ${preview.accent}, ${preview.accent2})` }} />
+					</div>
+				</div>
+			</div>
+		)
+	}
+
 	// Classic glass-sky & glass-spring
 	return (
 		<div

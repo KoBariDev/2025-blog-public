@@ -4,6 +4,7 @@
 @import './themes/monochrome-grid.css';
 @import './themes/bamboo-ink.css';
 @import './themes/penguin-ice.css';
+@import './themes/liquid-glass.css';
 @import './article.css';
 
 @plugin 'tailwindcss-animate';
