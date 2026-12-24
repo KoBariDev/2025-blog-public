@@ -5,11 +5,13 @@ import { createPortal } from 'react-dom'
 import { useRouter, usePathname } from 'next/navigation'
 import Card from '@/components/card'
 import { useCenterStore } from '@/hooks/use-center'
-import { useConfigStore } from '@/stores/config-store'
+import { getActiveThemeId, useConfigStore } from '@/stores/config-store'
 import { CARD_SPACING } from '@/consts'
 import MusicSVG from '@/svgs/music.svg'
 import PlaySVG from '@/svgs/play.svg'
-import { HomeDraggableLayer } from '../app/(home)/home-draggable-layer'
+import cardStyles from '@/config/card-styles.json'
+import MusicSparks from './music-sparks'
+import { useReducedMotion } from 'motion/react'
 import { Pause, Play } from 'lucide-react'
 import clsx from 'clsx'
 import { useSize } from '@/hooks/use-size'
@@ -26,7 +28,8 @@ export default function MusicCard() {
 	const pathname = usePathname()
 	const router = useRouter()
 	const center = useCenterStore()
-	const { cardStyles } = useConfigStore()
+	const bamboo = useConfigStore(state => getActiveThemeId(state.siteContent) === 'bamboo-ink')
+	const reducedMotion = useReducedMotion()
 	const styles = cardStyles.musicCard
 	const hiCardStyles = cardStyles.hiCard
 	const clockCardStyles = cardStyles.clockCard
@@ -73,8 +76,8 @@ export default function MusicCard() {
 
 		// 首页默认位置（可拖拽布局）
 		return {
-			x: styles.offsetX !== null ? center.x + styles.offsetX : center.x + CARD_SPACING + hiCardStyles.width / 2 - styles.offset,
-			y: styles.offsetY !== null ? center.y + styles.offsetY : center.y - clockCardStyles.offset + CARD_SPACING + calendarCardStyles.height + CARD_SPACING
+			x: center.x + CARD_SPACING + hiCardStyles.width / 2 - styles.offset,
+			y: center.y - clockCardStyles.offset + CARD_SPACING + calendarCardStyles.height + CARD_SPACING
 		}
 	}, [isHomePage, center, styles, hiCardStyles, clockCardStyles, calendarCardStyles])
 
@@ -121,36 +124,39 @@ export default function MusicCard() {
 	}
 
 	const content = (
-		<HomeDraggableLayer cardKey='musicCard' x={x} y={y} width={styles.width} height={styles.height}>
-			<Card
-				order={styles.order}
-				width={maxSM ? hiCardStyles.width : styles.width}
-				height={styles.height}
-				x={x}
-				y={y}
-				className={clsx('flex cursor-pointer items-center gap-3', !isHomePage || (maxSM && !portalNode) ? 'fixed z-50' : 'max-sm:static')}>
-				<div className='flex w-full items-center gap-3' onClick={() => router.push('/music')} title='打开音乐页'>
-					{now?.cover ? (
-						// eslint-disable-next-line @next/next/no-img-element
-						<img src={now.cover} alt='' className={clsx('h-10 w-10 shrink-0 rounded-full object-cover', isPlaying && 'animate-[spin_8s_linear_infinite]')} />
-					) : (
-						<MusicSVG className='h-8 w-8 shrink-0' />
-					)}
+		<Card
+			order={styles.order}
+			width={maxSM ? hiCardStyles.width : styles.width}
+			height={styles.height}
+			x={x}
+			y={y}
+			className={clsx('home-music flex cursor-pointer items-center gap-3', !isHomePage || (maxSM && !portalNode) ? 'fixed z-50' : 'max-sm:static')}>
+			<div className='flex w-full items-center gap-3' onClick={() => router.push('/music')} title='打开音乐页'>
+				{now?.cover ? (
+					// eslint-disable-next-line @next/next/no-img-element
+					<img src={now.cover} alt='' className={clsx('h-10 w-10 shrink-0 rounded-full object-cover', isPlaying && 'animate-[spin_8s_linear_infinite]')} />
+				) : (
+					<MusicSVG className='h-8 w-8 shrink-0' />
+				)}
 
-					<div className='min-w-0 flex-1'>
-						<div className='text-secondary truncate text-sm'>{now ? `${now.title} · ${now.artist}` : '音乐'}</div>
+				<div className='min-w-0 flex-1'>
+					<div className='text-secondary truncate text-sm'>{now ? `${now.title} · ${now.artist}` : '音乐'}</div>
 
-						<div className='music-progress-track mt-1 h-2 rounded-full bg-white/60'>
-							<div className='bg-linear h-full rounded-full transition-all duration-300' style={{ width: `${progress}%` }} />
+					<div className='music-progress-track mt-1 h-2 rounded-full bg-white/60'>
+						<div className='bg-linear relative h-full rounded-full transition-all duration-300' style={{ width: `${progress}%` }}>
+							{bamboo && isPlaying && !reducedMotion && <MusicSparks />}
 						</div>
 					</div>
-
-					<button onClick={togglePlayPause} className='music-play-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white transition-all hover:opacity-85' aria-label={isPlaying ? '暂停' : '播放'}>
-						{isPlaying ? <Pause className='text-brand h-4 w-4' /> : <PlaySVG className='text-brand ml-1 h-4 w-4' />}
-					</button>
 				</div>
-			</Card>
-		</HomeDraggableLayer>
+
+				<button
+					onClick={togglePlayPause}
+					className='music-play-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white transition-all hover:opacity-85'
+					aria-label={isPlaying ? '暂停' : '播放'}>
+					{isPlaying ? <Pause className='text-brand h-4 w-4' /> : <PlaySVG className='text-brand ml-1 h-4 w-4' />}
+				</button>
+			</div>
+		</Card>
 	)
 
 	if (portalNode && maxSM && isHomePage) {
