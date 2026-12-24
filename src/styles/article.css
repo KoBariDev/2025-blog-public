@@ -184,15 +184,28 @@
 	transform: scale(0.95);
 }
 
-/* Images */
+/* Images: full text width, click to enlarge (MarkdownImage lightbox) */
 .prose img {
-	max-width: 40%;
+	display: block;
+	max-width: 100%;
 	margin: 1.5em auto;
 	height: auto;
-	border-radius: 12px;
-	border: 1px solid rgba(0, 0, 0, 0.1);
+	border-radius: 16px;
+	border: 1px solid var(--color-border);
+}
 
-	@apply max-sm:max-w-full;
+/* Radius follows each theme's inner tier */
+html[data-theme='lotus-moonlight'] .prose img {
+	border-radius: 15px 4px;
+}
+html[data-theme='monochrome-grid'] .prose img {
+	border-radius: 6px;
+}
+html[data-theme='bamboo-ink'] .prose img {
+	border-radius: 8px;
+}
+html[data-theme='penguin-ice'] .prose img {
+	border-radius: 20px;
 }
 
 /* Blockquote */
