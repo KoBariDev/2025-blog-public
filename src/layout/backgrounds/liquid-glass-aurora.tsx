@@ -11,16 +11,16 @@ const BLOBS = [
 			height: '52vw',
 			left: '-14vw',
 			top: '-20vh',
-			background: 'radial-gradient(circle, rgba(100,210,255,0.85), rgba(100,210,255,0) 68%)'
+			background: 'radial-gradient(circle, rgba(64,196,255,0.95), rgba(64,196,255,0) 68%)'
 		}
 	},
 	{
 		className: 'lg-blob-b',
-		style: { width: '46vw', height: '46vw', right: '-12vw', top: '-14vh', background: 'radial-gradient(circle, rgba(191,90,242,0.72), rgba(191,90,242,0) 68%)' }
+		style: { width: '46vw', height: '46vw', right: '-12vw', top: '-14vh', background: 'radial-gradient(circle, rgba(191,90,242,0.85), rgba(191,90,242,0) 68%)' }
 	},
 	{
 		className: 'lg-blob-c',
-		style: { width: '40vw', height: '40vw', left: '24vw', top: '34vh', background: 'radial-gradient(circle, rgba(255,100,130,0.62), rgba(255,100,130,0) 68%)' }
+		style: { width: '40vw', height: '40vw', left: '24vw', top: '34vh', background: 'radial-gradient(circle, rgba(255,84,120,0.75), rgba(255,84,120,0) 68%)' }
 	},
 	{
 		className: 'lg-blob-d',
@@ -29,12 +29,12 @@ const BLOBS = [
 			height: '38vw',
 			right: '6vw',
 			bottom: '-18vh',
-			background: 'radial-gradient(circle, rgba(255,214,10,0.58), rgba(255,214,10,0) 68%)'
+			background: 'radial-gradient(circle, rgba(255,204,0,0.7), rgba(255,204,0,0) 68%)'
 		}
 	},
 	{
 		className: 'lg-blob-e',
-		style: { width: '42vw', height: '42vw', left: '-10vw', bottom: '-22vh', background: 'radial-gradient(circle, rgba(48,209,88,0.6), rgba(48,209,88,0) 68%)' }
+		style: { width: '42vw', height: '42vw', left: '-10vw', bottom: '-22vh', background: 'radial-gradient(circle, rgba(40,205,90,0.75), rgba(40,205,90,0) 68%)' }
 	}
 ] as const
 

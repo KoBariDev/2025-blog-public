@@ -210,18 +210,18 @@ export const THEME_PRESETS: ThemePreset[] = [
 			colorBrand: '#0071e3',
 			colorBrandSecondary: '#bf5af2',
 			colorPrimary: '#17233b',
-			colorSecondary: '#4d5f78',
+			colorSecondary: '#3f5069',
 			colorBg: '#dfe9f5',
-			colorBorder: 'rgba(255, 255, 255, 0.65)',
-			colorCard: 'rgba(255, 255, 255, 0.42)',
-			colorArticle: 'rgba(255, 255, 255, 0.74)'
+			colorBorder: 'rgba(255, 255, 255, 0.75)',
+			colorCard: 'rgba(255, 255, 255, 0.3)',
+			colorArticle: 'rgba(255, 255, 255, 0.55)'
 		},
 		preview: {
 			bg: '#dfe9f5',
-			card: 'rgba(255,255,255,0.5)',
-			border: 'rgba(255,255,255,0.85)',
+			card: 'rgba(255,255,255,0.34)',
+			border: 'rgba(255,255,255,0.9)',
 			text: '#17233b',
-			muted: '#4d5f78',
+			muted: '#3f5069',
 			accent: '#0071e3',
 			accent2: '#bf5af2',
 			style: 'liquid'
