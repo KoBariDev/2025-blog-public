@@ -48,7 +48,7 @@ export default function Page() {
 	}
 
 	const avatarUrl = getAvatarUrl(siteContent)
-	const siteTitle = siteContent.meta.title || 'YYsuni'
+	const siteTitle = siteContent.meta.title || 'Xiaozhang'
 
 	return (
 		<>
@@ -134,13 +134,13 @@ export default function Page() {
 
 									<div className='flex shrink-0 items-center gap-3 self-start sm:self-center'>
 										<a
-											href='https://github.com/YYsuni/2025-blog-public'
+											href='https://github.com/kobaridev/2025-blog-public'
 											target='_blank'
 											rel='noreferrer'
 											aria-label='GitHub 仓库'
 											title='GitHub 仓库'
-											className='bg-card hover:border-brand/40 flex h-[50px] w-[50px] items-center justify-center rounded-full border transition-transform hover:scale-105'>
-											<GithubSVG />
+											className='text-primary bg-card hover:border-brand/40 flex h-[50px] w-[50px] items-center justify-center rounded-full border border-border transition-transform hover:scale-105'>
+											<GithubSVG className='h-6 w-6' />
 										</a>
 										<LikeButton slug='open-source' delay={0} />
 									</div>
@@ -186,7 +186,7 @@ export default function Page() {
 												<ArrowUpRight className='h-4 w-4' />
 											</Link>
 											<a
-												href='https://github.com/YYsuni/2025-blog-public'
+												href='https://github.com/kobaridev/2025-blog-public'
 												target='_blank'
 												rel='noreferrer'
 												className='text-secondary hover:text-primary flex items-center justify-between rounded-xl border border-border bg-card px-4 py-2 text-xs transition hover:brightness-105'>

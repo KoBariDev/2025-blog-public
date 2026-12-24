@@ -99,7 +99,7 @@ export default function GuidePage() {
 							开始部署
 						</button>
 						<a
-							href='https://github.com/YYsuni/2025-blog-public'
+							href='https://github.com/kobaridev/2025-blog-public'
 							target='_blank'
 							rel='noreferrer'
 							className='text-primary inline-flex items-center gap-2 rounded-xl border bg-card px-4 py-2 text-sm font-medium transition-colors hover:bg-card hover:brightness-105'>
