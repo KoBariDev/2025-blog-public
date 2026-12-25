@@ -1,10 +1,11 @@
 /**
  * 抓取音乐歌单静态快照到 public/music.json
- * 用法：pnpm fetch:music 本地手动跑，抓完把 public/music.json 提交进仓库；
- * 不挂构建钩子，避免拖慢部署构建。
- * 按 src/config/site-content.json 的 music 配置逐个歌单慢速拉
- * （单线程顺序、间隔 1.5s，避免触发 API 限速）；失败的歌单保留旧快照数据。
- * 内容与旧快照相同则不写文件。失败的歌单保留旧快照。
+ * 用法：构建时 prebuild 自动跑，单线程顺序抓全部歌单、间隔 0.5s
+ * （14 个请求远低于 API 60/min 限速，不并发避免触发限制），
+ * 新增歌单和已有歌单内容变化都同步，只在有变化时写文件；
+ * 手动跑：pnpm fetch:music，抓完提交 music.json。
+ * 按 src/config/site-content.json 的 music 配置拉取；
+ * 失败的歌单保留旧快照数据，不阻断构建。
  */
 import { readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -16,7 +17,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
 
 async function main() {
 	const config = JSON.parse(await readFile(join(ROOT, 'src', 'config', 'site-content.json'), 'utf8'))
-	const API = config.music?.api || 'https://music.kobari.de5.net/api'
+	const api = config.music?.api || 'https://music.kobari.de5.net/api'
 	const playlists = (config.music?.playlists || []).filter(pl => pl.id && pl.id !== 'all')
 
 	let old = { playlists: {} }
@@ -24,12 +25,12 @@ async function main() {
 		old = JSON.parse(await readFile(OUT, 'utf8'))
 	} catch {}
 
-	console.log(`[fetch:music] 开始抓取 ${playlists.length} 个歌单（${API}）`)
+	console.log(`[fetch:music] 顺序抓取 ${playlists.length} 个歌单（间隔 0.5s，${api}）`)
 	const next = {}
 	const updated = []
-	for (const pl of playlists) {
+	for (const [i, pl] of playlists.entries()) {
 		try {
-			const res = await fetch(`${API}?server=${pl.server ?? 'netease'}&type=playlist&id=${pl.id}`, {
+			const res = await fetch(`${api}?server=${pl.server ?? 'netease'}&type=playlist&id=${pl.id}`, {
 				signal: AbortSignal.timeout(15000)
 			})
 			if (!res.ok) throw new Error(String(res.status))
@@ -53,7 +54,7 @@ async function main() {
 			if (old.playlists?.[pl.id]) next[pl.id] = old.playlists[pl.id]
 			console.warn(`[fetch:music] ${pl.name}: 抓取失败(${e.message})，保留旧快照 ${next[pl.id]?.length ?? 0} 首`)
 		}
-		await sleep(1500)
+		if (i < playlists.length - 1) await sleep(500)
 	}
 
 	if (JSON.stringify(next) === JSON.stringify(old.playlists ?? {})) {
