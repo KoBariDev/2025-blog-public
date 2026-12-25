@@ -11,7 +11,7 @@ import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table
 import { useWriteStore } from '../stores/write-store'
 import { INIT_DELAY } from '@/consts'
 import { ResolvedImage } from '../extensions/resolved-image'
-import { convertPastedMarkdown, pasteIntoMarkdownParens } from '../extensions/markdown-inline'
+import { convertPastedMarkdown, emptyLinkInputRule, pasteIntoMarkdownParens } from '../extensions/markdown-inline'
 import { extractFirstH1, normalizeLeadingH1 } from '../lib/md-title'
 import type { ImageItem } from '../types'
 import { EditorToolbar, setLink } from './editor-toolbar'
@@ -30,7 +30,13 @@ function looksLikeMarkdown(text: string) {
 
 // Link 的 inclusive 默认跟随 autolink(true),转换后继续打字会把新字也带上链接标记;
 // 关掉 inclusive,链接标记不向后延伸(autolink 插件本身不受影响)
-const NonInclusiveLink = Link.extend({ inclusive: false })
+const NonInclusiveLink = Link.extend({
+	inclusive: false,
+	// 内置 markdownLinks 要求链接文字非空,补一条 [](url) 用 URL 作文字的规则
+	addInputRules() {
+		return [...(this.parent?.() ?? []), emptyLinkInputRule(this.type)]
+	}
+})
 
 function insertMarkdownAt(editor: Editor, markdown: string, pos?: number) {
 	const target = pos ?? editor.state.selection.from
