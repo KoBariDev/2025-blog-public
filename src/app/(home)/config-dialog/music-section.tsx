@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Reorder, useDragControls } from 'motion/react'
 import { GripVertical, Plus, Trash2 } from 'lucide-react'
 import type { SiteContent } from '@/stores/config-store'
@@ -95,18 +95,28 @@ export function MusicSection({ formData, setFormData }: MusicSectionProps) {
 	const updatePlaylist = (i: number, patch: Partial<PlaylistConfig>) =>
 		update({ playlists: playlists.map((p, j) => (j === i ? { ...p, ...patch } : p)) })
 
-	const handleAddPlaylist = () => update({ playlists: [...playlists, { id: '', name: '', server: 'netease' }] })
-
-	// 拖拽需要稳定 key：按对象身份分配 uid（编辑时对象会换新，但不在拖拽中）
-	const uidMap = useRef(new WeakMap<PlaylistConfig, number>())
+	// 行 key 必须与歌单对象身份无关：编辑时 updatePlaylist 会生成新对象，
+	// 若按对象身份分配 key，行会重挂载、输入框失焦（iPad 上打一个字键盘就消失）。
+	// 用与 playlists 平行的 uid 数组标识行，增删/拖拽时同步维护，编辑时不变。
 	const uidSeq = useRef(0)
-	const rowKey = (pl: PlaylistConfig) => {
-		let uid = uidMap.current.get(pl)
-		if (uid === undefined) {
-			uid = ++uidSeq.current
-			uidMap.current.set(pl, uid)
-		}
-		return uid
+	const nextUid = () => ++uidSeq.current
+	const [rowUids, setRowUids] = useState<number[]>(() => playlists.map(() => nextUid()))
+	// playlists 被外部重置（长度变化）时对齐 uid，避免错位
+	if (rowUids.length !== playlists.length) {
+		setRowUids(prev => playlists.map((_, i) => prev[i] ?? nextUid()))
+	}
+
+	const handleAddPlaylist = () => {
+		setRowUids(prev => [...prev, nextUid()])
+		update({ playlists: [...playlists, { id: '', name: '', server: 'netease' }] })
+	}
+	const handleRemovePlaylist = (i: number) => {
+		setRowUids(prev => prev.filter((_, j) => j !== i))
+		update({ playlists: playlists.filter((_, j) => j !== i) })
+	}
+	const handleReorder = (reordered: PlaylistConfig[]) => {
+		setRowUids(reordered.map(pl => rowUids[playlists.indexOf(pl)]))
+		update({ playlists: reordered })
 	}
 
 	return (
@@ -143,13 +153,13 @@ export function MusicSection({ formData, setFormData }: MusicSectionProps) {
 						</button>
 					</div>
 				) : (
-					<Reorder.Group axis='y' values={playlists} onReorder={reordered => update({ playlists: reordered })} className='mt-3 space-y-2'>
+					<Reorder.Group axis='y' values={playlists} onReorder={handleReorder} className='mt-3 space-y-2'>
 						{playlists.map((pl, i) => (
 							<PlaylistRow
-								key={rowKey(pl)}
+								key={rowUids[i]}
 								playlist={pl}
 								onUpdate={patch => updatePlaylist(i, patch)}
-								onRemove={() => update({ playlists: playlists.filter((_, j) => j !== i) })}
+								onRemove={() => handleRemovePlaylist(i)}
 							/>
 						))}
 					</Reorder.Group>
