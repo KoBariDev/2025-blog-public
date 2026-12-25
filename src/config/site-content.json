@@ -129,24 +129,9 @@
 				"server": "netease"
 			},
 			{
-				"id": "7039749142",
-				"name": "周杰伦",
-				"server": "tencent"
-			},
-			{
-				"id": "17959800111",
-				"name": "宇多田光",
-				"server": "netease"
-			},
-			{
-				"id": "9827307583",
+				"id": "bn2WkZLe",
 				"name": "IU",
-				"server": "tencent"
-			},
-			{
-				"id": "7559655733",
-				"name": "王力宏",
-				"server": "tencent"
+				"server": "netease"
 			},
 			{
 				"id": "17966019560",
@@ -154,8 +139,8 @@
 				"server": "netease"
 			},
 			{
-				"id": "18378675150",
-				"name": "邓紫棋",
+				"id": "17959800111",
+				"name": "宇多田光",
 				"server": "netease"
 			},
 			{
@@ -164,18 +149,18 @@
 				"server": "netease"
 			},
 			{
-				"id": "17957661244",
-				"name": "孙燕姿",
-				"server": "netease"
-			},
-			{
 				"id": "17957179525",
 				"name": "LiSA",
 				"server": "netease"
 			},
 			{
-				"id": "17965996101",
-				"name": "陈奕迅",
+				"id": "18378675150",
+				"name": "邓紫棋",
+				"server": "netease"
+			},
+			{
+				"id": "17957661244",
+				"name": "孙燕姿",
 				"server": "netease"
 			},
 			{
@@ -184,14 +169,29 @@
 				"server": "netease"
 			},
 			{
+				"id": "17966003938",
+				"name": "毛不易",
+				"server": "netease"
+			},
+			{
+				"id": "17965996101",
+				"name": "陈奕迅",
+				"server": "netease"
+			},
+			{
 				"id": "17966068374",
 				"name": "李荣浩",
 				"server": "netease"
 			},
 			{
-				"id": "17966003938",
-				"name": "毛不易",
-				"server": "netease"
+				"id": "7039749142",
+				"name": "周杰伦",
+				"server": "tencent"
+			},
+			{
+				"id": "7559655733",
+				"name": "王力宏",
+				"server": "tencent"
 			}
 		]
 	},
