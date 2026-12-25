@@ -4,7 +4,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { fetchLyricLines, matchesSongQuery } from '@/components/music/lrc'
 import type { LyricLine } from '@applemusic-like-lyrics/core'
-import { getPlaylists, apiSearch, browsePlaylist, playBrowseSong, reorderBrowseList, getMusicEngine, initMusicEngine, useMusicStore } from '@/stores/music-store'
+import { getPlaylists, apiSearch, browsePlaylist, playBrowseSong, reorderBrowseList, getMusicEngine, initMusicEngine, refreshMusicLibrary, useMusicStore } from '@/stores/music-store'
 import { usePointerReorder } from '@/components/music/use-pointer-reorder'
 import { useVirtualList } from '@/components/music/use-virtual-list'
 
@@ -48,6 +48,8 @@ export default function MusicPage() {
 
 	useEffect(() => {
 		initMusicEngine()
+		// 配置新增加的歌单不在静态快照/缓存里，进音乐页后台拉取并合并进全部音乐
+		void refreshMusicLibrary()
 	}, [])
 
 	const now = list[current]

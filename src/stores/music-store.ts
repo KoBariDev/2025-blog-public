@@ -37,11 +37,19 @@ const DEFAULT_PLAYLISTS: AppleMusicPlaylist[] = [
 
 /** 歌单配置来自站点配置（config-dialog 音乐配置），无配置时用默认值；全部音乐为虚拟合并项 */
 export function getPlaylists(): AppleMusicPlaylist[] {
-	const configured = useConfigStore.getState().siteContent.music?.playlists?.filter(p => p.id && p.name)
-	if (!configured?.length) return DEFAULT_PLAYLISTS
+	const raw = useConfigStore.getState().siteContent.music?.playlists
+	// 配置里明确是空数组 = 用户删光了歌单，不能回退默认歌单把删掉的又变回来；
+	// 只有完全没配过（undefined）才用默认值
+	if (!raw) return DEFAULT_PLAYLISTS
+	const configured = raw.filter(p => p.id && p.name)
 	return [{ id: 'all', name: '全部音乐' }, ...configured.map(p => ({ ...p, server: p.server === 'tencent' ? ('tencent' as const) : ('netease' as const) }))]
 }
 export const PLAYLISTS = DEFAULT_PLAYLISTS
+
+/** 音乐配置指纹：API 地址 + 歌单 id/来源/顺序，变化即触发同步（改名不算） */
+function musicConfigSignature(): string {
+	return [apiBase(), ...getPlaylists().filter(pl => pl.id !== 'all').map(pl => `${pl.id}:${pl.server ?? 'netease'}`)].join('\n')
+}
 
 export type RepeatMode = 'all' | 'one' | 'off'
 
@@ -277,11 +285,9 @@ async function loadStaticSnapshot(): Promise<boolean> {
 				useMusicStore.setState(s => ({ counts: { ...s.counts, [pl.id]: songs.length } }))
 			}
 		}
-		const all = mergeAll()
-		if (all.length && !cache['all']) {
-			cache['all'] = all
-			useMusicStore.setState(s => ({ counts: { ...s.counts, all: all.length } }))
-		}
+		// 快照填完后按配置顺序重建全部音乐：新歌单可能已先从 API 进缓存，
+		// 不能因为 cache['all'] 已存在就保留没有它的旧合并结果
+		syncAllFromCache()
 		return true
 	} catch {
 		return false
@@ -303,37 +309,152 @@ function mergeAll(): AppleMusicSong[] {
 	return merged
 }
 
+/** 把一份新列表写入缓存/计数/浏览列表；正是播放队列时按 title|artist 保持当前歌曲位置，不打断播放 */
+function applyFreshList(id: string, fresh: AppleMusicSong[]) {
+	if (!engine) return
+	cache[id] = fresh
+	useMusicStore.setState(s => ({
+		counts: { ...s.counts, [id]: fresh.length },
+		...(s.browsePlaylistId === id ? { browseList: fresh } : {})
+	}))
+	if (engine.activePlaylistId === id) {
+		const cur = engine.playlist[engine.currentIndex]
+		const idx = cur ? fresh.findIndex(s => songKey(s) === songKey(cur)) : -1
+		engine.playlist = fresh
+		engine.currentIndex = idx >= 0 ? idx : Math.min(engine.currentIndex, Math.max(fresh.length - 1, 0))
+		if (idx >= 0) {
+			if (audioSongIndex >= 0) audioSongIndex = idx
+			if (pendingSeek !== null) pendingSeekIndex = idx
+		} else if (cur) {
+			// 当前歌被删：audio 还在播它，但进度不能记到顶替上来的歌头上
+			audioSongIndex = -2
+			pendingSeek = null
+			pendingSeekIndex = -1
+		}
+		syncStore()
+		emit('ryuchan:music:playlistchange')
+		persist(true)
+	}
+}
+
+const sameList = (a: AppleMusicSong[], b: AppleMusicSong[]) =>
+	a.length === b.length &&
+	a.every((s, i) => songKey(s) === songKey(b[i]) && s.url === b[i].url && s.cover === b[i].cover && s.lrc === b[i].lrc && s.songmid === b[i].songmid)
+
+/** 每个歌单最近一次成功从 API 拉取的时间，防重复请求打爆自建 API 的限流 */
+const lastFetchAt: Record<string, number> = {}
+
+/**
+ * 清掉已从配置删除的歌单的缓存/计数：不清理的话删掉的歌单的歌会残留在
+ * 全部音乐里，之后同 id 重新添加还会先展示旧缓存。
+ * 正在浏览的歌单被删则切回全部音乐；正在播放的队列不打断，播完自然按新列表走。
+ */
+function pruneRemovedPlaylists() {
+	const ids = new Set(getPlaylists().map(pl => pl.id))
+	let pruned = false
+	for (const id of Object.keys(cache)) {
+		if (id !== 'all' && id !== 'search' && !ids.has(id)) {
+			delete cache[id]
+			delete lastFetchAt[id]
+			pruned = true
+		}
+	}
+	const { counts, browsePlaylistId } = useMusicStore.getState()
+	const staleCounts = Object.keys(counts).filter(id => id !== 'all' && id !== 'search' && !ids.has(id))
+	if (pruned || staleCounts.length) {
+		const nextCounts = { ...counts }
+		for (const id of staleCounts) delete nextCounts[id]
+		useMusicStore.setState({ counts: nextCounts })
+	}
+	if (browsePlaylistId !== 'all' && browsePlaylistId !== 'search' && !ids.has(browsePlaylistId)) {
+		useMusicStore.setState({ browsePlaylistId: 'all', browseList: cache['all'] ?? [] })
+	}
+}
+
+/**
+ * 按配置歌单顺序用缓存重建「全部音乐」：新歌单的歌落在它配置位置的段里，
+ * 不能保留旧合并顺序把新歌沉底，也不能因为合并被跳过而一直缺歌；
+ * 删除歌单/歌曲同样靠这次重建同步出去，不能把旧列表的歌保留回来。
+ * 唯一例外：还有歌单没进缓存且重建结果为空时先保留旧列表，避免加载中途闪空。
+ */
+function syncAllFromCache() {
+	pruneRemovedPlaylists()
+	const merged = mergeAll()
+	const old = cache['all'] ?? []
+	const hasUncached = getPlaylists().some(pl => pl.id !== 'all' && !cache[pl.id])
+	if (!merged.length && hasUncached && old.length) return
+	if (!sameList(merged, old)) applyFreshList('all', merged)
+	else if (cache['all'] === undefined) applyFreshList('all', merged)
+}
+
 /**
  * 后台刷新一个歌单：检测到变化（新增/删除/字段变化）才更新缓存；
  * 若正是当前播放列表，增量合并并按 title|artist 保持当前歌曲位置，不打断播放。
  */
-async function refreshPlaylist(id: string) {
+async function refreshPlaylist(id: string, force = false) {
 	if (!engine) return
-	try {
-		const fresh = id === 'all' ? await fetchPlaylistSongs('all') : await fetchSongs('playlist', id, getPlaylists().find(p => p.id === id)?.server)
-		const old = cache[id] ?? []
-		const changed = fresh.length !== old.length || fresh.some((s, i) => songKey(s) !== songKey(old[i]) || s.url !== old[i].url)
-		if (!changed) return
-		cache[id] = fresh
-		useMusicStore.setState(s => ({
-			counts: { ...s.counts, [id]: fresh.length },
-			...(s.browsePlaylistId === id ? { browseList: fresh } : {})
-		}))
-		if (engine.activePlaylistId === id) {
-			const cur = engine.playlist[engine.currentIndex]
-			const idx = cur ? fresh.findIndex(s => songKey(s) === songKey(cur)) : -1
-			engine.playlist = fresh
-			engine.currentIndex = idx >= 0 ? idx : Math.min(engine.currentIndex, Math.max(fresh.length - 1, 0))
-			if (idx >= 0) {
-				if (audioSongIndex >= 0) audioSongIndex = idx
-				if (pendingSeek !== null) pendingSeekIndex = idx
-			}
-			syncStore()
-			emit('ryuchan:music:playlistchange')
-			persist(true)
+	if (id === 'all') {
+		// 全部音乐没有自己的 API：逐个歌单拉新再重建。
+		// 旧实现走缓存拼装，点开全部音乐永远拉不到歌单里新增/删除的歌
+		for (const pl of getPlaylists()) {
+			if (pl.id !== 'all') await refreshPlaylist(pl.id, force)
 		}
+		syncAllFromCache()
+		return
+	}
+	// 已缓存且刚拉过就跳过 API（显式点开歌单时放宽到 10 秒），但合并不能跳过：
+	// 歌单可能已在缓存里（如先点开新歌单），而全部音乐还是没有它的旧合并结果
+	const cooldown = force ? 10_000 : 60_000
+	if (cache[id] && Date.now() - (lastFetchAt[id] ?? 0) < cooldown) {
+		syncAllFromCache()
+		return
+	}
+	try {
+		const fresh = await fetchSongs('playlist', id, getPlaylists().find(p => p.id === id)?.server)
+		lastFetchAt[id] = Date.now()
+		// 空歌单也要落缓存/计数，否则每次刷新都当没缓存重试、计数一直是省略号
+		if (cache[id] === undefined || !sameList(fresh, cache[id])) applyFreshList(id, fresh)
+		syncAllFromCache()
 	} catch {
 		/* API 不可用时保留静态快照 */
+	}
+}
+
+let libraryRefreshing = false
+let libraryRefreshQueued = false
+let libraryRefreshAt = 0
+
+/**
+ * 后台逐个调 API 刷新全部歌单（单线程顺序拉，不打断播放）。
+ * 引擎是单例，配置里新增加的歌单不会自己进缓存：打开音乐页时调用本函数，
+ * 没缓存的歌单立即拉取并合并进全部音乐；整轮刷新 60 秒冷却防重复请求。
+ */
+export async function refreshMusicLibrary() {
+	initMusicEngine()
+	if (!engine) return
+	if (libraryRefreshing) {
+		libraryRefreshQueued = true
+		return
+	}
+	libraryRefreshing = true
+	try {
+		do {
+			libraryRefreshQueued = false
+			// 新增歌单没缓存立即拉；删除歌单先清理，全部音乐随即同步
+			pruneRemovedPlaylists()
+			const missing = getPlaylists().filter(pl => pl.id !== 'all' && !cache[pl.id])
+			for (const pl of missing) await refreshPlaylist(pl.id, true)
+			// 冷却只省整轮 API 请求，不省合并：顺序更改/删除每次都按配置重建
+			syncAllFromCache()
+			if (Date.now() - libraryRefreshAt < 60_000) continue
+			libraryRefreshAt = Date.now()
+			for (const pl of getPlaylists()) {
+				if (pl.id !== 'all') await refreshPlaylist(pl.id)
+			}
+			syncAllFromCache()
+		} while (libraryRefreshQueued)
+	} finally {
+		libraryRefreshing = false
 	}
 }
 
@@ -343,9 +464,17 @@ async function fetchPlaylistSongs(id: string): Promise<AppleMusicSong[]> {
 	const merged: AppleMusicSong[] = []
 	for (const pl of getPlaylists()) {
 		if (pl.id === 'all') continue
-		const songs = cache[pl.id] ?? (await fetchSongs('playlist', pl.id, pl.server))
-		cache[pl.id] = songs
-		useMusicStore.setState(s => ({ counts: { ...s.counts, [pl.id]: songs.length } }))
+		let songs = cache[pl.id]
+		if (!songs) {
+			songs = await fetchSongs('playlist', pl.id, pl.server)
+			lastFetchAt[pl.id] = Date.now()
+			// 走 applyFreshList：正浏览/播放这个歌单时列表和队列一并同步
+			if (engine) applyFreshList(pl.id, songs)
+			else {
+				cache[pl.id] = songs
+				useMusicStore.setState(s => ({ counts: { ...s.counts, [pl.id]: songs.length } }))
+			}
+		}
 		for (const song of songs) {
 			const key = `${song.title}|${song.artist}`
 			if (!seen.has(key)) {
@@ -360,20 +489,27 @@ async function fetchPlaylistSongs(id: string): Promise<AppleMusicSong[]> {
 /** 切换浏览歌单：只换列表展示，不切歌、不自动播放，正在播放的继续播 */
 export async function browsePlaylist(id: string) {
 	initMusicEngine()
+	// 点开全部音乐先按配置顺序重建，避免展示没有新歌单的旧合并列表
+	if (id === 'all') syncAllFromCache()
 	useMusicStore.setState({ browsePlaylistId: id })
 	const cached = cache[id]
 	if (cached) {
 		useMusicStore.setState({ browseList: cached })
-		void refreshPlaylist(id)
+		// 显式点开即强制拉新（10 秒防抖）：歌单新增/删除的歌立刻同步，
+		// 点全部音乐则逐个歌单拉新后重建
+		void refreshPlaylist(id, true)
 		return
 	}
 	try {
 		const songs = await fetchPlaylistSongs(id)
+		if (id !== 'all') lastFetchAt[id] = Date.now()
 		cache[id] = songs
 		useMusicStore.setState(s => ({
 			counts: { ...s.counts, [id]: songs.length },
 			...(s.browsePlaylistId === id ? { browseList: songs } : {})
 		}))
+		// 新歌单第一次拉回来，它的歌同时进全部音乐
+		if (id !== 'all') syncAllFromCache()
 	} catch {
 		/* API 不可用时保持当前浏览列表 */
 	}
@@ -388,6 +524,8 @@ let playAllShufflePending = false
  */
 export async function playAllShuffle() {
 	initMusicEngine()
+	// 配置新增加的歌单后台拉取合并，不阻塞起播
+	void refreshMusicLibrary()
 	if (!engine || playAllShufflePending || !engine.audio.paused) return
 	if (engine.activePlaylistId === 'all' && engine.isShuffle) {
 		engine.togglePlay()
@@ -459,6 +597,8 @@ export function reorderBrowseList(fromIndex: number, toIndex: number) {
 		const songs = [...engine.playlist]
 		cache[browsePlaylistId] = songs
 		useMusicStore.setState({ browseList: songs })
+		// 单歌单内拖拽顺序同步进全部音乐对应段（全部音乐本身拖拽只动它自己）
+		if (browsePlaylistId !== 'all' && browsePlaylistId !== 'search') syncAllFromCache()
 		return
 	}
 	const songs = [...browseList]
@@ -466,6 +606,7 @@ export function reorderBrowseList(fromIndex: number, toIndex: number) {
 	songs.splice(toIndex, 0, moved)
 	cache[browsePlaylistId] = songs
 	useMusicStore.setState({ browseList: songs })
+	if (browsePlaylistId !== 'all' && browsePlaylistId !== 'search') syncAllFromCache()
 }
 
 export function getMusicEngine(): MusicEngine | null {
@@ -630,6 +771,38 @@ export function initMusicEngine() {
 	}
 	engine = eng
 	setupMediaSessionHandlers(eng)
+
+	// 站点配置保存/预览后同会话同步：新增歌单拉取合并、删除歌单清理、
+	// 顺序更改按新顺序重建全部音乐、换源的歌单失效缓存重拉。
+	// 防抖合并连续编辑，避免打字改 id 时反复请求
+	let configSignature = musicConfigSignature()
+	let configSyncTimer: ReturnType<typeof setTimeout> | null = null
+	useConfigStore.subscribe(() => {
+		const signature = musicConfigSignature()
+		if (signature === configSignature) return
+		const prevLines = configSignature.split('\n')
+		const prevServers = new Map(prevLines.slice(1).map(line => line.split(':') as [string, string]))
+		const apiChanged = prevLines[0] !== signature.split('\n')[0]
+		configSignature = signature
+		if (configSyncTimer) clearTimeout(configSyncTimer)
+		configSyncTimer = setTimeout(() => {
+			if (apiChanged) {
+				for (const id of Object.keys(cache)) if (id !== 'search') delete cache[id]
+				for (const id of Object.keys(lastFetchAt)) delete lastFetchAt[id]
+			}
+			for (const pl of getPlaylists()) {
+				if (pl.id !== 'all' && prevServers.has(pl.id) && prevServers.get(pl.id) !== pl.server) {
+					delete cache[pl.id]
+					delete lastFetchAt[pl.id]
+				}
+			}
+			pruneRemovedPlaylists()
+			syncAllFromCache()
+			// 触发音乐页重渲染歌单 chips（顺序/名称变化不一定改 browseList）
+			useMusicStore.setState(s => ({ counts: { ...s.counts } }))
+			void refreshMusicLibrary()
+		}, 800)
+	})
 	;(window as unknown as { globalMusicPlayer?: MusicEngine }).globalMusicPlayer = eng
 
 	audio.addEventListener('play', () => {
@@ -719,10 +892,6 @@ export function initMusicEngine() {
 		}
 		useMusicStore.setState({ ready: true })
 		// 2) 后台逐个调 API 刷新，检测到变化（新歌增加等）增量更新，不打断播放
-		for (const pl of getPlaylists()) {
-			if (pl.id === 'all') continue
-			await refreshPlaylist(pl.id)
-		}
-		await refreshPlaylist('all')
+		await refreshMusicLibrary()
 	})()
 }
