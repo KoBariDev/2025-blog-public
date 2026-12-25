@@ -134,6 +134,16 @@
 				"server": "tencent"
 			},
 			{
+				"id": "17959800111",
+				"name": "宇多田光",
+				"server": "netease"
+			},
+			{
+				"id": "9827307583",
+				"name": "IU",
+				"server": "tencent"
+			},
+			{
 				"id": "7559655733",
 				"name": "王力宏",
 				"server": "tencent"
@@ -151,11 +161,6 @@
 			{
 				"id": "17957136689",
 				"name": "林俊杰",
-				"server": "netease"
-			},
-			{
-				"id": "17959800111",
-				"name": "宇多田光",
 				"server": "netease"
 			},
 			{
