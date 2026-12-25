@@ -4,6 +4,7 @@ import Image from '@tiptap/extension-image'
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react'
 import { cn } from '@/lib/utils'
 import { useWriteStore } from '../stores/write-store'
+import { imageInputRule } from './markdown-inline'
 
 function ResolvedImageView({ node, selected }: NodeViewProps) {
 	const images = useWriteStore(s => s.images)
@@ -34,6 +35,10 @@ function ResolvedImageView({ node, selected }: NodeViewProps) {
 export const ResolvedImage = Image.extend({
 	addNodeView() {
 		return ReactNodeViewRenderer(ResolvedImageView)
+	},
+	// 内置规则要求语法前是行首/空格,中文紧邻不触发;换成无前缀限制的规则
+	addInputRules() {
+		return [imageInputRule(this.type)]
 	}
 }).configure({
 	allowBase64: false

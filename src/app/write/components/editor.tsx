@@ -11,6 +11,7 @@ import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table
 import { useWriteStore } from '../stores/write-store'
 import { INIT_DELAY } from '@/consts'
 import { ResolvedImage } from '../extensions/resolved-image'
+import { convertPastedMarkdown, pasteIntoMarkdownParens } from '../extensions/markdown-inline'
 import { extractFirstH1, normalizeLeadingH1 } from '../lib/md-title'
 import type { ImageItem } from '../types'
 import { EditorToolbar, setLink } from './editor-toolbar'
@@ -50,6 +51,8 @@ export function WriteEditor() {
 			Link.configure({
 				openOnClick: false,
 				autolink: true,
+				// 逐字输入/粘贴 [文字](url) 即时转链接,正文中文紧邻也可
+				markdownLinks: true,
 				HTMLAttributes: {
 					class: 'text-blue-500 underline underline-offset-2'
 				}
@@ -110,13 +113,30 @@ export function WriteEditor() {
 				}
 
 				if (imageFiles.length === 0) {
-					// 粘贴的纯文本如果是 Markdown 语法,按 Markdown 解析而不是原样插入
 					const text = event.clipboardData?.getData('text/plain') ?? ''
 					const current = editorRef.current
-					if (!current || current.isActive('codeBlock') || !looksLikeMarkdown(text)) return false
+					if (!current || current.isActive('codeBlock')) return false
 
+					// 先打 ![]() / [文字]() 再往括号里粘 URL:不 autolink,凑齐立即转图片/链接
+					if (pasteIntoMarkdownParens(current, text)) {
+						event.preventDefault()
+						return true
+					}
+
+					if (!looksLikeMarkdown(text)) {
+						// 分段粘贴:先粘 [文字]( 再粘 url) 时单段都不像完整语法,
+						// 放行默认粘贴,插入后兜底检查光标前是否凑齐链接/图片语法
+						const pasteFrom = current.state.selection.from
+						setTimeout(() => convertPastedMarkdown(current, pasteFrom), 0)
+						return false
+					}
+
+					// 粘贴的纯文本如果是 Markdown 语法,按 Markdown 解析而不是原样插入
 					event.preventDefault()
+					const pasteFrom = current.state.selection.from
 					current.chain().focus().insertContent(text, { contentType: 'markdown' }).run()
+					// 这段可能与光标前的原文凑齐语法(如先粘 [文字]( 再粘含链接的一段)
+					setTimeout(() => convertPastedMarkdown(current, pasteFrom), 0)
 					return true
 				}
 
