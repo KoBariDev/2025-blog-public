@@ -184,14 +184,20 @@
 	transform: scale(0.95);
 }
 
-/* Images: full text width, click to enlarge (MarkdownImage lightbox) */
+/* Images: near full text width with side breathing room, click to enlarge (MarkdownImage lightbox) */
 .prose img {
 	display: block;
-	max-width: 100%;
+	max-width: calc(100% - 32px);
 	margin: 1.5em auto;
 	height: auto;
 	border-radius: 16px;
 	border: 1px solid var(--color-border);
+}
+
+@media (max-width: 640px) {
+	.prose img {
+		max-width: calc(100% - 24px);
+	}
 }
 
 /* Radius follows each theme's inner tier */
