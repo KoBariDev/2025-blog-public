@@ -1,10 +1,10 @@
 /**
  * 抓取音乐歌单静态快照到 public/music.json
- * 用法：pnpm fetch:music 手动跑；prebuild/prebuild:cf 挂构建，部署时自动抓，
- * 新歌随构建追加进快照（快照本身不回写仓库，下次构建重新抓）。
+ * 用法：pnpm fetch:music 本地手动跑，抓完把 public/music.json 提交进仓库；
+ * 不挂构建钩子，避免拖慢部署构建。
  * 按 src/config/site-content.json 的 music 配置逐个歌单慢速拉
  * （单线程顺序、间隔 1.5s，避免触发 API 限速）；失败的歌单保留旧快照数据。
- * 内容与旧快照相同则不写文件。任何失败都不阻断构建：保留旧快照、exit 0。
+ * 内容与旧快照相同则不写文件。失败的歌单保留旧快照。
  */
 import { readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -68,6 +68,5 @@ async function main() {
 try {
 	await main()
 } catch (e) {
-	// 挂在 prebuild 上：抓取任何失败都不能阻断部署，保留旧快照继续构建
-	console.warn(`[fetch:music] 抓取失败(${e.message})，保留旧快照，继续构建`)
+	console.warn(`[fetch:music] 抓取失败(${e.message})，保留旧快照`)
 }
