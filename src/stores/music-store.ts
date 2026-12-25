@@ -277,11 +277,9 @@ async function loadStaticSnapshot(): Promise<boolean> {
 				useMusicStore.setState(s => ({ counts: { ...s.counts, [pl.id]: songs.length } }))
 			}
 		}
-		const all = mergeAll()
-		if (all.length && !cache['all']) {
-			cache['all'] = all
-			useMusicStore.setState(s => ({ counts: { ...s.counts, all: all.length } }))
-		}
+		// 快照填完后按配置顺序重建全部音乐：新歌单可能已先从 API 进缓存，
+		// 不能因为 cache['all'] 已存在就保留没有它的旧合并结果
+		syncAllFromCache()
 		return true
 	} catch {
 		return false
@@ -330,16 +328,20 @@ const sameList = (a: AppleMusicSong[], b: AppleMusicSong[]) =>
 	a.length === b.length && a.every((s, i) => songKey(s) === songKey(b[i]) && s.url === b[i].url)
 
 /**
- * 单歌单变化后立刻用缓存重合并「全部音乐」：配置新增加的歌单不在静态快照里，
- * 它的歌拉回来后必须马上进全部音乐，不能等整轮刷新跑完。
- * 还有歌单没进缓存时重合并会丢歌，此时跳过，等它拉回来再合并。
+ * 按配置歌单顺序用缓存重建「全部音乐」：新歌单的歌落在它配置位置的段里，
+ * 不能保留旧合并顺序把新歌沉底，也不能因为合并被跳过而一直缺歌。
+ * 还有歌单没进缓存时，旧全部音乐里属于它们的歌先保留在末尾防丢，
+ * 等全部歌单进缓存后下一次重建即恢复纯配置顺序。
  */
 function syncAllFromCache() {
 	const merged = mergeAll()
 	const old = cache['all'] ?? []
 	const hasUncached = getPlaylists().some(pl => pl.id !== 'all' && !cache[pl.id])
-	if (hasUncached && merged.length < old.length) return
-	if (!sameList(merged, old)) applyFreshList('all', merged)
+	if (hasUncached && old.length) {
+		const seen = new Set(merged.map(songKey))
+		for (const song of old) if (!seen.has(songKey(song))) merged.push(song)
+	}
+	if (merged.length && !sameList(merged, old)) applyFreshList('all', merged)
 }
 
 /**
@@ -350,8 +352,9 @@ async function refreshPlaylist(id: string) {
 	if (!engine) return
 	try {
 		const fresh = id === 'all' ? await fetchPlaylistSongs('all') : await fetchSongs('playlist', id, getPlaylists().find(p => p.id === id)?.server)
-		if (sameList(fresh, cache[id] ?? [])) return
-		applyFreshList(id, fresh)
+		// 歌单本身没变化也要重建全部音乐：它可能已在缓存里（如先点开新歌单），
+		// 而全部音乐还是没有它的旧合并结果，提前 return 会让新歌一直缺席
+		if (!sameList(fresh, cache[id] ?? [])) applyFreshList(id, fresh)
 		if (id !== 'all') syncAllFromCache()
 	} catch {
 		/* API 不可用时保留静态快照 */
@@ -380,6 +383,8 @@ export async function refreshMusicLibrary() {
 			libraryRefreshQueued = false
 			const missing = getPlaylists().filter(pl => pl.id !== 'all' && !cache[pl.id])
 			for (const pl of missing) await refreshPlaylist(pl.id)
+			// 冷却只省整轮 API 请求，不省合并：全部音乐每次都按配置顺序重建
+			syncAllFromCache()
 			if (Date.now() - libraryRefreshAt < 60_000) continue
 			libraryRefreshAt = Date.now()
 			for (const pl of getPlaylists()) {
@@ -415,6 +420,8 @@ async function fetchPlaylistSongs(id: string): Promise<AppleMusicSong[]> {
 /** 切换浏览歌单：只换列表展示，不切歌、不自动播放，正在播放的继续播 */
 export async function browsePlaylist(id: string) {
 	initMusicEngine()
+	// 点开全部音乐先按配置顺序重建，避免展示没有新歌单的旧合并列表
+	if (id === 'all') syncAllFromCache()
 	useMusicStore.setState({ browsePlaylistId: id })
 	const cached = cache[id]
 	if (cached) {
