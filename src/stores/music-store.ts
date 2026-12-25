@@ -303,6 +303,45 @@ function mergeAll(): AppleMusicSong[] {
 	return merged
 }
 
+/** 把一份新列表写入缓存/计数/浏览列表；正是播放队列时按 title|artist 保持当前歌曲位置，不打断播放 */
+function applyFreshList(id: string, fresh: AppleMusicSong[]) {
+	if (!engine) return
+	cache[id] = fresh
+	useMusicStore.setState(s => ({
+		counts: { ...s.counts, [id]: fresh.length },
+		...(s.browsePlaylistId === id ? { browseList: fresh } : {})
+	}))
+	if (engine.activePlaylistId === id) {
+		const cur = engine.playlist[engine.currentIndex]
+		const idx = cur ? fresh.findIndex(s => songKey(s) === songKey(cur)) : -1
+		engine.playlist = fresh
+		engine.currentIndex = idx >= 0 ? idx : Math.min(engine.currentIndex, Math.max(fresh.length - 1, 0))
+		if (idx >= 0) {
+			if (audioSongIndex >= 0) audioSongIndex = idx
+			if (pendingSeek !== null) pendingSeekIndex = idx
+		}
+		syncStore()
+		emit('ryuchan:music:playlistchange')
+		persist(true)
+	}
+}
+
+const sameList = (a: AppleMusicSong[], b: AppleMusicSong[]) =>
+	a.length === b.length && a.every((s, i) => songKey(s) === songKey(b[i]) && s.url === b[i].url)
+
+/**
+ * 单歌单变化后立刻用缓存重合并「全部音乐」：配置新增加的歌单不在静态快照里，
+ * 它的歌拉回来后必须马上进全部音乐，不能等整轮刷新跑完。
+ * 还有歌单没进缓存时重合并会丢歌，此时跳过，等它拉回来再合并。
+ */
+function syncAllFromCache() {
+	const merged = mergeAll()
+	const old = cache['all'] ?? []
+	const hasUncached = getPlaylists().some(pl => pl.id !== 'all' && !cache[pl.id])
+	if (hasUncached && merged.length < old.length) return
+	if (!sameList(merged, old)) applyFreshList('all', merged)
+}
+
 /**
  * 后台刷新一个歌单：检测到变化（新增/删除/字段变化）才更新缓存；
  * 若正是当前播放列表，增量合并并按 title|artist 保持当前歌曲位置，不打断播放。
@@ -311,29 +350,45 @@ async function refreshPlaylist(id: string) {
 	if (!engine) return
 	try {
 		const fresh = id === 'all' ? await fetchPlaylistSongs('all') : await fetchSongs('playlist', id, getPlaylists().find(p => p.id === id)?.server)
-		const old = cache[id] ?? []
-		const changed = fresh.length !== old.length || fresh.some((s, i) => songKey(s) !== songKey(old[i]) || s.url !== old[i].url)
-		if (!changed) return
-		cache[id] = fresh
-		useMusicStore.setState(s => ({
-			counts: { ...s.counts, [id]: fresh.length },
-			...(s.browsePlaylistId === id ? { browseList: fresh } : {})
-		}))
-		if (engine.activePlaylistId === id) {
-			const cur = engine.playlist[engine.currentIndex]
-			const idx = cur ? fresh.findIndex(s => songKey(s) === songKey(cur)) : -1
-			engine.playlist = fresh
-			engine.currentIndex = idx >= 0 ? idx : Math.min(engine.currentIndex, Math.max(fresh.length - 1, 0))
-			if (idx >= 0) {
-				if (audioSongIndex >= 0) audioSongIndex = idx
-				if (pendingSeek !== null) pendingSeekIndex = idx
-			}
-			syncStore()
-			emit('ryuchan:music:playlistchange')
-			persist(true)
-		}
+		if (sameList(fresh, cache[id] ?? [])) return
+		applyFreshList(id, fresh)
+		if (id !== 'all') syncAllFromCache()
 	} catch {
 		/* API 不可用时保留静态快照 */
+	}
+}
+
+let libraryRefreshing = false
+let libraryRefreshQueued = false
+let libraryRefreshAt = 0
+
+/**
+ * 后台逐个调 API 刷新全部歌单（单线程顺序拉，不打断播放）。
+ * 引擎是单例，配置里新增加的歌单不会自己进缓存：打开音乐页时调用本函数，
+ * 没缓存的歌单立即拉取并合并进全部音乐；整轮刷新 60 秒冷却防重复请求。
+ */
+export async function refreshMusicLibrary() {
+	initMusicEngine()
+	if (!engine) return
+	if (libraryRefreshing) {
+		libraryRefreshQueued = true
+		return
+	}
+	libraryRefreshing = true
+	try {
+		do {
+			libraryRefreshQueued = false
+			const missing = getPlaylists().filter(pl => pl.id !== 'all' && !cache[pl.id])
+			for (const pl of missing) await refreshPlaylist(pl.id)
+			if (Date.now() - libraryRefreshAt < 60_000) continue
+			libraryRefreshAt = Date.now()
+			for (const pl of getPlaylists()) {
+				if (pl.id !== 'all') await refreshPlaylist(pl.id)
+			}
+			await refreshPlaylist('all')
+		} while (libraryRefreshQueued)
+	} finally {
+		libraryRefreshing = false
 	}
 }
 
@@ -374,6 +429,8 @@ export async function browsePlaylist(id: string) {
 			counts: { ...s.counts, [id]: songs.length },
 			...(s.browsePlaylistId === id ? { browseList: songs } : {})
 		}))
+		// 新歌单第一次拉回来，它的歌同时进全部音乐
+		if (id !== 'all') syncAllFromCache()
 	} catch {
 		/* API 不可用时保持当前浏览列表 */
 	}
@@ -388,6 +445,8 @@ let playAllShufflePending = false
  */
 export async function playAllShuffle() {
 	initMusicEngine()
+	// 配置新增加的歌单后台拉取合并，不阻塞起播
+	void refreshMusicLibrary()
 	if (!engine || playAllShufflePending || !engine.audio.paused) return
 	if (engine.activePlaylistId === 'all' && engine.isShuffle) {
 		engine.togglePlay()
@@ -719,10 +778,6 @@ export function initMusicEngine() {
 		}
 		useMusicStore.setState({ ready: true })
 		// 2) 后台逐个调 API 刷新，检测到变化（新歌增加等）增量更新，不打断播放
-		for (const pl of getPlaylists()) {
-			if (pl.id === 'all') continue
-			await refreshPlaylist(pl.id)
-		}
-		await refreshPlaylist('all')
+		await refreshMusicLibrary()
 	})()
 }
