@@ -1,0 +1,11 @@
+{
+  "title": "IDSheet：把证件照排满一整张相纸，照片不离开你的设备",
+  "tags": [
+    "证件照",
+    "排版"
+  ],
+  "date": "2026-12-22T15:01",
+  "summary": "上传一张证件照，排满整张相纸直接打印——全程在浏览器本地处理，不上传服务器",
+  "cover": "https://github.com/KoBariDev/IDSheet/blob/main/cover.png?raw=true",
+  "hidden": false
+}
