@@ -149,14 +149,23 @@ export function pasteIntoMarkdownParens(editor: Editor, text: string): boolean {
 
 	const parentText = $from.parent.textBetween(0, $from.parent.content.size, undefined, '￼')
 	const before = parentText.slice(0, $from.parentOffset)
-	const after = parentText.slice($to.parentOffset)
-	// 光标前以 ]( 或 ](部分URL 结尾,且光标后是闭合括号
-	if (!/!?\[[^\]\n]*\]\([^)\n]*$/.test(before) || !/^[^)\n]*\)/.test(after)) return false
+	// 光标前以 ]( 或 ](部分URL 结尾即可:闭合括号可能还没打
+	// (先打 [文字]( 再粘 URL、最后补 ) 的顺序),此时也不能让 URL 被 autolink,
+	// 纯文本插入后等用户打 ) 时由输入规则干净转换
+	const open = /!?\[[^\]\n]*\]\([^)\s\n]*$/.exec(before)
+	if (!open) return false
 	const codeType = state.schema.marks.code
 	if (codeType && ($from.nodeBefore?.marks.some(m => m.type === codeType) || $to.nodeAfter?.marks.some(m => m.type === codeType))) return false
 
 	const pasteFrom = $from.pos
 	const tr = state.tr.insertText(url, $from.pos, $to.pos)
+	// 语法区间内若已有 autolink 标记(部分 URL 先被链接化),一并清掉,
+	// 插入的 URL 也不能继承光标处的链接标记
+	const linkType = state.schema.marks.link
+	if (linkType) {
+		tr.removeMark($from.start() + open.index, $from.pos + url.length, linkType)
+		tr.removeStoredMark(linkType)
+	}
 	tr.setMeta('preventAutolink', true)
 	editor.view.dispatch(tr)
 	convertPastedMarkdown(editor, pasteFrom)

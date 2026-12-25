@@ -28,6 +28,10 @@ function looksLikeMarkdown(text: string) {
 	return MARKDOWN_PATTERN.test(text)
 }
 
+// Link 的 inclusive 默认跟随 autolink(true),转换后继续打字会把新字也带上链接标记;
+// 关掉 inclusive,链接标记不向后延伸(autolink 插件本身不受影响)
+const NonInclusiveLink = Link.extend({ inclusive: false })
+
 function insertMarkdownAt(editor: Editor, markdown: string, pos?: number) {
 	const target = pos ?? editor.state.selection.from
 	editor.chain().focus().insertContentAt(target, markdown, { contentType: 'markdown' }).run()
@@ -48,7 +52,7 @@ export function WriteEditor() {
 				heading: { levels: [1, 2, 3, 4] },
 				link: false
 			}),
-			Link.configure({
+			NonInclusiveLink.configure({
 				openOnClick: false,
 				autolink: true,
 				// 逐字输入/粘贴 [文字](url) 即时转链接,正文中文紧邻也可
