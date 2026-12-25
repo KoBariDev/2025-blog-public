@@ -184,15 +184,104 @@
 	transform: scale(0.95);
 }
 
-/* Images */
+/* Images: near full text width with side breathing room, click to enlarge (MarkdownImage lightbox) */
 .prose img {
-	max-width: 40%;
+	display: block;
+	max-width: calc(100% - 88px);
 	margin: 1.5em auto;
 	height: auto;
-	border-radius: 12px;
-	border: 1px solid rgba(0, 0, 0, 0.1);
+	border-radius: 16px;
+	border: 1px solid var(--color-border);
+}
 
-	@apply max-sm:max-w-full;
+@media (max-width: 640px) {
+	.prose img {
+		max-width: calc(100% - 48px);
+	}
+}
+
+/* Placeholder reserves space before load (skeleton + 3/2 ratio, corrected to the
+   natural ratio on load) so the article does not jump; image fades in */
+.prose .md-img {
+	position: relative;
+	display: block;
+	max-width: calc(100% - 88px);
+	margin: 1.5em auto;
+	aspect-ratio: 3 / 2;
+	overflow: hidden;
+	border-radius: 16px;
+	border: 1px solid var(--color-border);
+	background: color-mix(in srgb, var(--color-border) 35%, transparent);
+	transition: aspect-ratio 0.35s ease;
+}
+
+@media (max-width: 640px) {
+	.prose .md-img {
+		max-width: calc(100% - 48px);
+	}
+}
+
+.prose .md-img::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--color-card) 55%, transparent) 50%, transparent 70%);
+	transform: translateX(-100%);
+	animation: md-img-shimmer 1.4s ease-in-out infinite;
+}
+
+.prose .md-img[data-loaded='true']::after {
+	display: none;
+}
+
+@keyframes md-img-shimmer {
+	to {
+		transform: translateX(100%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.prose .md-img::after {
+		animation: none;
+	}
+}
+
+.prose .md-img img {
+	width: 100%;
+	height: 100%;
+	max-width: 100%;
+	margin: 0;
+	border: 0;
+	border-radius: 0;
+	object-fit: cover;
+	opacity: 0;
+	transition: opacity 0.45s ease;
+}
+
+.prose .md-img[data-loaded='true'] img {
+	opacity: 1;
+}
+
+.prose .md-img[data-loaded='true'] img:hover {
+	opacity: 0.92;
+}
+
+/* Radius follows each theme's inner tier */
+html[data-theme='lotus-moonlight'] .prose img,
+html[data-theme='lotus-moonlight'] .prose .md-img {
+	border-radius: 15px 4px;
+}
+html[data-theme='monochrome-grid'] .prose img,
+html[data-theme='monochrome-grid'] .prose .md-img {
+	border-radius: 6px;
+}
+html[data-theme='bamboo-ink'] .prose img,
+html[data-theme='bamboo-ink'] .prose .md-img {
+	border-radius: 8px;
+}
+html[data-theme='penguin-ice'] .prose img,
+html[data-theme='penguin-ice'] .prose .md-img {
+	border-radius: 20px;
 }
 
 /* Blockquote */
