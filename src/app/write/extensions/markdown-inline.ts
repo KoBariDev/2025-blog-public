@@ -1,5 +1,5 @@
 import { InputRule, type Editor } from '@tiptap/core'
-import type { NodeType } from '@tiptap/pm/model'
+import type { MarkType, NodeType } from '@tiptap/pm/model'
 import type { TextSelection } from '@tiptap/pm/state'
 
 /**
@@ -20,8 +20,10 @@ import type { TextSelection } from '@tiptap/pm/state'
 // url 允许一层平衡括号;可选引号标题
 const URL_PART = String.raw`((?:[^\s()]|\([^\s()]*\))+)(?:\s+["']([^"'\n]+)["'])?`
 const IMAGE_PATTERN = new RegExp(String.raw`!\[([^\]\n]*)\]\(${URL_PART}\)`, 'g')
-const LINK_PATTERN = new RegExp(String.raw`\[([^\[\]\n]+)\]\(${URL_PART}\)`, 'g')
+const LINK_PATTERN = new RegExp(String.raw`\[([^\[\]\n]*)\]\(${URL_PART}\)`, 'g')
 const IMAGE_TRAILING = new RegExp(String.raw`!\[([^\]\n]*)\]\(${URL_PART}\)$`)
+// 内置 markdownLinks 规则要求链接文字非空,[](url) 逐字输入不转换,这里补一条只管空文字的
+const EMPTY_LINK_TRAILING = new RegExp(String.raw`\[\s*\]\(${URL_PART}\)$`)
 
 /** 只放行常见安全协议与相对路径,挡 javascript: 等 */
 function isSafeUrl(url: string) {
@@ -43,7 +45,23 @@ export function imageInputRule(type: NodeType) {
 		handler: ({ state, range, match }) => {
 			const [, alt, src, title] = match
 			if (!isSafeUrl(src)) return null
-			state.tr.replaceWith(range.from, range.to, type.create({ src, alt: alt || null, title: title || null }))
+			state.tr.replaceWith(range.from, range.to, type.create({ src, alt: alt.trim() || null, title: title || null }))
+		}
+	})
+}
+
+/** 空链接文字输入规则:[](url) 用 URL 本身作链接文字;图片 ![](url) 不归它管 */
+export function emptyLinkInputRule(type: MarkType) {
+	return new InputRule({
+		find: EMPTY_LINK_TRAILING,
+		handler: ({ state, range, match }) => {
+			const [, url, title] = match
+			if (!isSafeUrl(url)) return null
+			// 前面是 ! 的是图片语法,交给图片规则
+			if (range.from > 0 && state.doc.textBetween(range.from - 1, range.from) === '!') return null
+			const tr = state.tr.replaceWith(range.from, range.to, state.schema.text(url, [type.create({ href: url, title: title || null })]))
+			tr.removeStoredMark(type)
+			tr.setMeta('preventAutolink', true)
 		}
 	})
 }
@@ -66,7 +84,7 @@ function findInlineMatches(text: string): InlineMatch[] {
 	}
 	for (const m of text.matchAll(LINK_PATTERN)) {
 		// 图片语法里的 [..](..) 已按图片处理,不要再当链接
-		if (text[m.index - 1] === '!' || isEscaped(text, m.index) || !m[1].trim() || !isSafeUrl(m[2])) continue
+		if (text[m.index - 1] === '!' || isEscaped(text, m.index) || !isSafeUrl(m[2])) continue
 		matches.push({ kind: 'link', start: m.index, end: m.index + m[0].length, text: m[1], url: m[2], title: m[3] ?? null })
 	}
 	return matches.sort((a, b) => a.start - b.start)
@@ -120,10 +138,11 @@ export function convertPastedMarkdown(editor: Editor, pasteFrom: number) {
 		if (match.kind === 'image') {
 			const imageType = state.schema.nodes.image
 			if (!imageType) continue
-			tr.replaceWith(from, to, imageType.create({ src: match.url, alt: match.text || null, title: match.title }))
+			tr.replaceWith(from, to, imageType.create({ src: match.url, alt: match.text.trim() || null, title: match.title }))
 		} else {
 			if (!linkType) continue
-			tr.replaceWith(from, to, state.schema.text(match.text, [linkType.create({ href: match.url, title: match.title })]))
+			// 空链接文字 [](url):用 URL 本身作链接文字
+			tr.replaceWith(from, to, state.schema.text(match.text.trim() ? match.text : match.url, [linkType.create({ href: match.url, title: match.title })]))
 			tr.removeStoredMark(linkType)
 			tr.setMeta('preventAutolink', true)
 		}
@@ -149,14 +168,23 @@ export function pasteIntoMarkdownParens(editor: Editor, text: string): boolean {
 
 	const parentText = $from.parent.textBetween(0, $from.parent.content.size, undefined, '￼')
 	const before = parentText.slice(0, $from.parentOffset)
-	const after = parentText.slice($to.parentOffset)
-	// 光标前以 ]( 或 ](部分URL 结尾,且光标后是闭合括号
-	if (!/!?\[[^\]\n]*\]\([^)\n]*$/.test(before) || !/^[^)\n]*\)/.test(after)) return false
+	// 光标前以 ]( 或 ](部分URL 结尾即可:闭合括号可能还没打
+	// (先打 [文字]( 再粘 URL、最后补 ) 的顺序),此时也不能让 URL 被 autolink,
+	// 纯文本插入后等用户打 ) 时由输入规则干净转换
+	const open = /!?\[[^\]\n]*\]\([^)\s\n]*$/.exec(before)
+	if (!open) return false
 	const codeType = state.schema.marks.code
 	if (codeType && ($from.nodeBefore?.marks.some(m => m.type === codeType) || $to.nodeAfter?.marks.some(m => m.type === codeType))) return false
 
 	const pasteFrom = $from.pos
 	const tr = state.tr.insertText(url, $from.pos, $to.pos)
+	// 语法区间内若已有 autolink 标记(部分 URL 先被链接化),一并清掉,
+	// 插入的 URL 也不能继承光标处的链接标记
+	const linkType = state.schema.marks.link
+	if (linkType) {
+		tr.removeMark($from.start() + open.index, $from.pos + url.length, linkType)
+		tr.removeStoredMark(linkType)
+	}
 	tr.setMeta('preventAutolink', true)
 	editor.view.dispatch(tr)
 	convertPastedMarkdown(editor, pasteFrom)
