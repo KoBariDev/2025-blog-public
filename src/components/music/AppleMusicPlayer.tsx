@@ -775,8 +775,7 @@ export default function AppleMusicPlayer({
                 shuffle ? "text-white" : "text-white/35 hover:text-white/70",
               )}
             >
-              <ShuffleIcon className="h-[19px] w-[19px]" strokeWidth={shuffle ? 3 : 2} />
-              {shuffle && <span className="absolute bottom-0 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-white" />}
+              <ShuffleIcon className={shuffle ? "h-[21px] w-[21px]" : "h-[19px] w-[19px]"} strokeWidth={shuffle ? 3 : 2} />
             </button>
 
             <button
@@ -821,8 +820,7 @@ export default function AppleMusicPlayer({
                 !shuffle ? "text-white" : "text-white/35 hover:text-white/70",
               )}
             >
-              <RepeatIcon className="h-[19px] w-[19px]" strokeWidth={!shuffle ? 3 : 2} />
-              {!shuffle && <span className="absolute bottom-0 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-white" />}
+              <RepeatIcon className={!shuffle ? "h-[21px] w-[21px]" : "h-[19px] w-[19px]"} strokeWidth={!shuffle ? 3 : 2} />
               {repeat === "one" && (
                 <span className="absolute right-3 top-0 grid h-4 w-4 place-items-center rounded-full bg-white text-[9px] font-black leading-none text-black shadow">
                   1

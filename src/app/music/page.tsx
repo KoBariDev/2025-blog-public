@@ -366,14 +366,13 @@ export default function MusicPage() {
 										aria-label='随机播放'
 										aria-pressed={shuffle}
 										title={shuffle ? '随机播放：开' : '随机播放'}>
-										<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth={shuffle ? 3 : 2} strokeLinecap='round' strokeLinejoin='round'>
+										<svg xmlns='http://www.w3.org/2000/svg' width={shuffle ? 16 : 14} height={shuffle ? 16 : 14} viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth={shuffle ? 3 : 2} strokeLinecap='round' strokeLinejoin='round'>
 											<path d='M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22' />
 											<path d='m18 2 4 4-4 4' />
 											<path d='M2 6h1.9c1.5 0 2.9.9 3.6 2.2' />
 											<path d='M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8' />
 											<path d='m18 14 4 4-4 4' />
 										</svg>
-										{shuffle && <span className='absolute bottom-0.5 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full' style={{ backgroundColor: 'var(--color-brand)' }} />}
 									</button>
 									<button onClick={() => eng()?.prevSong()} className='bg-neu-base shadow-neu-out flex h-10 w-10 cursor-pointer items-center justify-center rounded-full transition-transform hover:scale-105 active:scale-95' aria-label='上一首'>
 										<svg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' className='text-neu-text fill-current'>
@@ -410,14 +409,13 @@ export default function MusicPage() {
 										aria-label={repeat === 'all' ? '顺序播放' : '单曲循环'}
 										aria-pressed={!shuffle}
 										title={shuffle ? '点按切换到右侧模式' : repeat === 'all' ? '顺序播放（点按切换单曲循环）' : '单曲循环（点按切换顺序播放）'}>
-										<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth={!shuffle ? 3 : 2} strokeLinecap='round' strokeLinejoin='round'>
+										<svg xmlns='http://www.w3.org/2000/svg' width={!shuffle ? 16 : 14} height={!shuffle ? 16 : 14} viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth={!shuffle ? 3 : 2} strokeLinecap='round' strokeLinejoin='round'>
 											<path d='m17 2 4 4-4 4' />
 											<path d='M3 11v-1a4 4 0 0 1 4-4h14' />
 											<path d='m7 22-4-4 4-4' />
 											<path d='M21 13v1a4 4 0 0 1-4 4H3' />
 										</svg>
 										{repeat === 'one' && <span className='absolute -top-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-white text-[9px] font-black shadow' style={{ color: 'var(--color-brand)' }}>1</span>}
-										{!shuffle && <span className='absolute bottom-0.5 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full' style={{ backgroundColor: 'var(--color-brand)' }} />}
 									</button>
 								</div>
 								<div className='flex items-center gap-1.5 pt-1'>
