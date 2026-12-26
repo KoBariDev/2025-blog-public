@@ -51,7 +51,7 @@ function musicConfigSignature(): string {
 	return [apiBase(), ...getPlaylists().filter(pl => pl.id !== 'all').map(pl => `${pl.id}:${pl.server ?? 'netease'}`)].join('\n')
 }
 
-export type RepeatMode = 'all' | 'one' | 'off'
+export type RepeatMode = 'all' | 'one'
 
 /** 与全屏播放器 AppleMusicPlayer 约定的引擎接口（照搬自 RyuChan） */
 export interface MusicEngine {
@@ -540,7 +540,7 @@ export async function playAllShuffle() {
 		}
 		cache['all'] = songs
 		engine.isShuffle = true
-		// 随机与单曲互斥：单曲时回列表循环，顺序/列表循环保持
+		// 随机与单曲互斥：单曲时回顺序播放
 		if (engine.repeatMode === 'one') engine.repeatMode = 'all'
 		const cur = engine.playlist[engine.currentIndex]
 		const curIdx = cur && engine.audio.src ? songs.findIndex(s => songKey(s) === songKey(cur)) : -1
@@ -734,16 +734,8 @@ export function initMusicEngine() {
 				eng.loadSong(next, true)
 				return
 			}
-			const next = eng.currentIndex + 1
-			if (next >= eng.playlist.length) {
-				if (auto && eng.repeatMode === 'off') {
-					eng.isPlaying = false
-					syncStore()
-					emit('ryuchan:music:playchange')
-					return
-				}
-				eng.loadSong(0, true)
-			} else eng.loadSong(next, true)
+			// 顺序播放即列表循环：播完最后一首回到第一首
+			eng.loadSong((eng.currentIndex + 1) % eng.playlist.length, true)
 		},
 		toggleShuffle() {
 			// 随机与右侧模式恰好亮一个：开随机灭右侧，关随机右侧恢复高亮
@@ -757,13 +749,9 @@ export function initMusicEngine() {
 			// 随机开着时点右侧：先关随机、亮右侧当前模式，不顺带切档
 			if (eng.isShuffle) {
 				eng.isShuffle = false
-			} else if (eng.repeatMode === 'off') {
-				// 右侧三态共用：顺序(off) → 列表循环(all) → 单曲(one) → 顺序
-				eng.repeatMode = 'all'
-			} else if (eng.repeatMode === 'all') {
-				eng.repeatMode = 'one'
 			} else {
-				eng.repeatMode = 'off'
+				// 右侧两态：顺序播放(列表循环 all) ↔ 单曲循环(one)
+				eng.repeatMode = eng.repeatMode === 'all' ? 'one' : 'all'
 			}
 			syncStore()
 			emit('ryuchan:music:controlchange')
@@ -861,8 +849,8 @@ export function initMusicEngine() {
 	const saved = readPersisted()
 	if (saved) {
 		eng.isShuffle = !!saved.shuffle
-		eng.repeatMode = saved.repeat === 'one' || saved.repeat === 'off' ? saved.repeat : 'all'
-		// 旧存档可能随机+单曲同时开，归一化为列表循环
+		eng.repeatMode = saved.repeat === 'one' ? 'one' : 'all' // 旧存档 off/all 归一化为顺序播放
+		// 旧存档可能随机+单曲同时开，归一化为顺序播放
 		if (eng.isShuffle && eng.repeatMode === 'one') eng.repeatMode = 'all'
 		if (typeof saved.volume === 'number') audio.volume = Math.min(1, Math.max(0, saved.volume))
 		if (saved.time > 0) {

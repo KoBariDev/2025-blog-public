@@ -45,7 +45,7 @@ interface MusicEngine {
   currentIndex: number;
   isPlaying: boolean;
   isShuffle: boolean;
-  repeatMode: "all" | "one" | "off";
+  repeatMode: "all" | "one";
   activePlaylistId?: string;
   audio: HTMLAudioElement;
   loadSong: (index: number, autoPlay?: boolean) => void;
@@ -139,7 +139,7 @@ export default function AppleMusicPlayer({
   useEffect(() => { setSongs(list); }, [list]);
   const [playing, setPlaying] = useState(false);
   const [shuffle, setShuffle] = useState(false);
-  const [repeat, setRepeat] = useState<"all" | "one" | "off">("all");
+  const [repeat, setRepeat] = useState<"all" | "one">("all");
   const [volume, setVolume] = useState(1);
   /* 音量拖拽中的最新值：拖动时只写 audio.volume，松手才 setVolume，
    * 避免每次 pointermove 重渲染整个播放器（歌词/列表）拖慢滑块 */
@@ -815,9 +815,9 @@ export default function AppleMusicPlayer({
             <button
               type="button"
               onClick={toggleRepeat}
-              aria-label={repeat === "off" ? "顺序播放" : repeat === "all" ? "列表循环" : "单曲循环"}
+              aria-label={repeat === "all" ? "顺序播放" : "单曲循环"}
               aria-pressed={!shuffle}
-              title={shuffle ? "点按切换到右侧模式" : repeat === "off" ? "顺序播放（点按切换列表循环）" : repeat === "all" ? "列表循环（点按切换单曲循环）" : "单曲循环（点按切换顺序播放）"}
+              title={shuffle ? "点按切换到右侧模式" : repeat === "all" ? "顺序播放（点按切换单曲循环）" : "单曲循环（点按切换顺序播放）"}
               className={cn(
                 "relative grid h-9 w-16 place-items-center rounded-full transition-[background-color,color,transform] duration-150 hover:scale-105 active:scale-95",
                 !shuffle
@@ -825,7 +825,7 @@ export default function AppleMusicPlayer({
                   : "text-white/35 hover:bg-white/10 hover:text-white/70",
               )}
             >
-              {repeat === "off" ? <SequenceIcon className="h-[18px] w-[18px]" /> : <RepeatIcon className="h-[18px] w-[18px]" />}
+              {repeat === "all" ? <SequenceIcon className="h-[18px] w-[18px]" /> : <RepeatIcon className="h-[18px] w-[18px]" />}
               {repeat === "one" && (
                 <span className="absolute right-0 top-0 grid h-4 w-4 place-items-center rounded-full bg-black text-[9px] font-black leading-none text-white ring-1 ring-white/60">
                   1

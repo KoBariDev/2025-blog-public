@@ -406,10 +406,10 @@ export default function MusicPage() {
 										onClick={() => eng()?.toggleRepeat()}
 										className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-all active:scale-95 ${!shuffle ? 'shadow-lg' : 'text-neu-text-muted hover:bg-black/5 hover:text-neu-text'}`}
 										style={!shuffle ? { backgroundColor: 'var(--color-brand)', color: 'var(--color-bg)', boxShadow: '0 4px 16px color-mix(in srgb, var(--color-brand) 55%, transparent)' } : undefined}
-										aria-label={repeat === 'off' ? '顺序播放' : repeat === 'all' ? '列表循环' : '单曲循环'}
+										aria-label={repeat === 'all' ? '顺序播放' : '单曲循环'}
 										aria-pressed={!shuffle}
-										title={shuffle ? '点按切换到右侧模式' : repeat === 'off' ? '顺序播放（点按切换列表循环）' : repeat === 'all' ? '列表循环（点按切换单曲循环）' : '单曲循环（点按切换顺序播放）'}>
-										{repeat === 'off' ? (
+										title={shuffle ? '点按切换到右侧模式' : repeat === 'all' ? '顺序播放（点按切换单曲循环）' : '单曲循环（点按切换顺序播放）'}>
+										{repeat === 'all' ? (
 											<svg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
 												<path d='M3 5h12' />
 												<path d='M3 12h9' />
