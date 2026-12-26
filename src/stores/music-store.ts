@@ -618,12 +618,32 @@ export function getMusicEngine(): MusicEngine | null {
 function updateMediaSession(song: AppleMusicSong | undefined) {
 	if (typeof navigator === 'undefined' || !('mediaSession' in navigator) || !song) return
 	try {
+		// type 按扩展名推断，猜错类型桌面 Chrome 可能整份 metadata 不认；iOS 宽容所以手机正常
+		const ext = song.cover?.split('?')[0].split('.').pop()?.toLowerCase()
+		const type = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg'
 		navigator.mediaSession.metadata = new MediaMetadata({
 			title: song.title || '未知歌曲',
-			artist: song.artist || '',
+			artist: song.artist || '未知歌手',
 			album: 'Xiaozhang · 音乐',
-			artwork: song.cover ? [{ src: song.cover, sizes: '512x512', type: 'image/jpeg' }] : []
+			artwork: song.cover
+				? ['96x96', '192x192', '384x384', '512x512'].map(sizes => ({ src: song.cover, sizes, type }))
+				: []
 		})
+	} catch {}
+}
+
+/** 桌面 Chrome 靠 playbackState + positionState 维持系统媒体会话（MPRIS/GSMTC），缺了会回退页面标题 */
+function syncMediaSessionState(audio: HTMLAudioElement) {
+	if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return
+	try {
+		navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing'
+		if (Number.isFinite(audio.duration) && audio.duration > 0) {
+			navigator.mediaSession.setPositionState({
+				duration: audio.duration,
+				playbackRate: audio.playbackRate,
+				position: Math.min(audio.currentTime, audio.duration)
+			})
+		}
 	} catch {}
 }
 
@@ -637,6 +657,13 @@ function setupMediaSessionHandlers(eng: MusicEngine) {
 	ms.setActionHandler('seekto', details => {
 		if (details.seekTime != null) eng.audio.currentTime = details.seekTime
 	})
+	ms.setActionHandler('seekbackward', details => {
+		eng.audio.currentTime = Math.max(0, eng.audio.currentTime - (details.seekOffset ?? 10))
+	})
+	ms.setActionHandler('seekforward', details => {
+		eng.audio.currentTime = Math.min(eng.audio.duration || Infinity, eng.audio.currentTime + (details.seekOffset ?? 10))
+	})
+	ms.setActionHandler('stop', () => eng.audio.pause())
 }
 
 /** 在 Layout 里调用一次；重复调用无副作用 */
@@ -645,6 +672,8 @@ export function initMusicEngine() {
 
 	const audio = new Audio()
 	audio.preload = 'metadata'
+	audio.style.display = 'none'
+	document.body.appendChild(audio)
 	let loadToken = 0
 	let currentRawUrl = ''
 	let consecutiveFailures = 0
@@ -807,11 +836,14 @@ export function initMusicEngine() {
 
 	audio.addEventListener('play', () => {
 		eng.isPlaying = true
+		updateMediaSession(eng.playlist[eng.currentIndex])
+		syncMediaSessionState(audio)
 		syncStore()
 		emit('ryuchan:music:playchange')
 	})
 	audio.addEventListener('pause', () => {
 		eng.isPlaying = false
+		syncMediaSessionState(audio)
 		syncStore()
 		emit('ryuchan:music:playchange')
 		persist(true)
@@ -821,7 +853,10 @@ export function initMusicEngine() {
 		useMusicStore.setState({ time: audio.currentTime })
 		persist()
 	})
+	audio.addEventListener('seeked', () => syncMediaSessionState(audio))
+	audio.addEventListener('ratechange', () => syncMediaSessionState(audio))
 	audio.addEventListener('loadedmetadata', () => {
+		syncMediaSessionState(audio)
 		if (Number.isFinite(audio.duration)) useMusicStore.setState({ duration: audio.duration })
 		if (pendingSeek !== null && pendingSeekIndex === eng.currentIndex && Number.isFinite(audio.duration)) {
 			audio.currentTime = Math.min(pendingSeek, Math.max(audio.duration - 1, 0))
