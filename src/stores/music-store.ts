@@ -540,6 +540,7 @@ export async function playAllShuffle() {
 		}
 		cache['all'] = songs
 		engine.isShuffle = true
+		engine.repeatMode = 'off'
 		const cur = engine.playlist[engine.currentIndex]
 		const curIdx = cur && engine.audio.src ? songs.findIndex(s => songKey(s) === songKey(cur)) : -1
 		if (curIdx >= 0) {
@@ -744,13 +745,27 @@ export function initMusicEngine() {
 			} else eng.loadSong(next, true)
 		},
 		toggleShuffle() {
-			eng.isShuffle = !eng.isShuffle
+			// 互斥模式：随机开则关循环；随机关则回到顺序（列表循环）
+			if (eng.isShuffle) {
+				eng.isShuffle = false
+				eng.repeatMode = 'all'
+			} else {
+				eng.isShuffle = true
+				eng.repeatMode = 'off'
+			}
 			syncStore()
 			emit('ryuchan:music:controlchange')
 			persist(true)
 		},
 		toggleRepeat() {
-			eng.repeatMode = eng.repeatMode === 'all' ? 'one' : eng.repeatMode === 'one' ? 'off' : 'all'
+			// 互斥模式：单曲循环开则关随机；再点回到顺序（列表循环）
+			if (eng.repeatMode === 'one') {
+				eng.isShuffle = false
+				eng.repeatMode = 'all'
+			} else {
+				eng.isShuffle = false
+				eng.repeatMode = 'one'
+			}
 			syncStore()
 			emit('ryuchan:music:controlchange')
 			persist(true)
@@ -846,8 +861,16 @@ export function initMusicEngine() {
 	// 恢复上次状态：歌单/歌曲/进度/音量/随机/循环，恢复为暂停待播
 	const saved = readPersisted()
 	if (saved) {
-		eng.isShuffle = !!saved.shuffle
-		eng.repeatMode = saved.repeat ?? 'all'
+		if (saved.shuffle) {
+			eng.isShuffle = true
+			eng.repeatMode = 'off'
+		} else if (saved.repeat === 'one') {
+			eng.isShuffle = false
+			eng.repeatMode = 'one'
+		} else {
+			eng.isShuffle = false
+			eng.repeatMode = 'all'
+		}
 		if (typeof saved.volume === 'number') audio.volume = Math.min(1, Math.max(0, saved.volume))
 		if (saved.time > 0) {
 			pendingSeek = saved.time

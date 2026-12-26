@@ -365,7 +365,7 @@ export default function MusicPage() {
 										style={shuffle ? { backgroundColor: 'var(--color-brand)', color: 'var(--color-bg)', boxShadow: '0 4px 16px color-mix(in srgb, var(--color-brand) 55%, transparent)' } : undefined}
 										aria-label='随机播放'
 										aria-pressed={shuffle}
-										title={shuffle ? '随机播放：开' : '随机播放：关（顺序播放）'}>
+										title={shuffle ? '随机播放：开' : '随机播放'}>
 										<svg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
 											<path d='M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22' />
 											<path d='m18 2 4 4-4 4' />
@@ -404,11 +404,11 @@ export default function MusicPage() {
 									</button>
 									<button
 										onClick={() => eng()?.toggleRepeat()}
-										className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-all active:scale-95 ${repeat !== 'off' ? 'shadow-lg' : 'text-neu-text-muted hover:bg-black/5 hover:text-neu-text'}`}
-										style={repeat !== 'off' ? { backgroundColor: 'var(--color-brand)', color: 'var(--color-bg)', boxShadow: '0 4px 16px color-mix(in srgb, var(--color-brand) 55%, transparent)' } : undefined}
+										className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-all active:scale-95 ${repeat === 'one' ? 'shadow-lg' : 'text-neu-text-muted hover:bg-black/5 hover:text-neu-text'}`}
+										style={repeat === 'one' ? { backgroundColor: 'var(--color-brand)', color: 'var(--color-bg)', boxShadow: '0 4px 16px color-mix(in srgb, var(--color-brand) 55%, transparent)' } : undefined}
 										aria-label='循环模式'
-										aria-pressed={repeat !== 'off'}
-										title={repeat === 'one' ? '单曲循环' : repeat === 'all' ? '列表循环' : '顺序播放'}>
+										aria-pressed={repeat === 'one'}
+										title={repeat === 'one' ? '单曲循环：开' : '单曲循环：关（顺序播放）'}>
 										<svg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
 											<path d='m17 2 4 4-4 4' />
 											<path d='M3 11v-1a4 4 0 0 1 4-4h14' />

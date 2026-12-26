@@ -143,9 +143,10 @@ export default function ProgressBar({
       </div>
       <div
         className={cn(
-          "absolute top-1/2 -translate-y-1/2 -translate-x-1/2 rounded-full shadow-md group-hover:scale-125",
+          /* 小圆点平时隐藏，hover/聚焦/拖动时才出现；只过渡透明度与缩放，不碰位置以免拖动滞后 */
+          "absolute top-1/2 -translate-y-1/2 -translate-x-1/2 scale-50 rounded-full opacity-0 shadow-md transition-[opacity,transform] duration-150 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100",
           compact ? "h-3 w-3" : "h-3.5 w-3.5",
-          dragValue !== null && "scale-125",
+          dragValue !== null && "scale-125 opacity-100",
           disabled && "hidden",
         )}
         style={{
