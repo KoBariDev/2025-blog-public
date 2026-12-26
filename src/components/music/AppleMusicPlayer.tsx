@@ -816,11 +816,11 @@ export default function AppleMusicPlayer({
               type="button"
               onClick={toggleRepeat}
               aria-label={repeat === "off" ? "顺序播放" : repeat === "all" ? "列表循环" : "单曲循环"}
-              aria-pressed={repeat !== "off"}
-              title={repeat === "off" ? "顺序播放（点按切换列表循环）" : repeat === "all" ? "列表循环（点按切换单曲循环）" : "单曲循环（点按切换顺序播放）"}
+              aria-pressed={!shuffle}
+              title={shuffle ? "点按切换到右侧模式" : repeat === "off" ? "顺序播放（点按切换列表循环）" : repeat === "all" ? "列表循环（点按切换单曲循环）" : "单曲循环（点按切换顺序播放）"}
               className={cn(
                 "relative grid h-9 w-16 place-items-center rounded-full transition-[background-color,color,transform] duration-150 hover:scale-105 active:scale-95",
-                repeat !== "off"
+                !shuffle
                   ? "bg-white text-black shadow-[0_0_24px_rgba(255,255,255,0.55)]"
                   : "text-white/35 hover:bg-white/10 hover:text-white/70",
               )}

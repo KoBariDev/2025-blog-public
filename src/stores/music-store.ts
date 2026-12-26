@@ -746,7 +746,7 @@ export function initMusicEngine() {
 			} else eng.loadSong(next, true)
 		},
 		toggleShuffle() {
-			// 随机独立开关，只与单曲互斥：开随机时单曲回列表循环，顺序/列表循环保持
+			// 随机与右侧模式恰好亮一个：开随机灭右侧，关随机右侧恢复高亮
 			eng.isShuffle = !eng.isShuffle
 			if (eng.isShuffle && eng.repeatMode === 'one') eng.repeatMode = 'all'
 			syncStore()
@@ -754,11 +754,13 @@ export function initMusicEngine() {
 			persist(true)
 		},
 		toggleRepeat() {
-			// 右侧三态共用：顺序(off) → 列表循环(all) → 单曲(one) → 顺序
-			if (eng.repeatMode === 'off') {
+			// 随机开着时点右侧：先关随机、亮右侧当前模式，不顺带切档
+			if (eng.isShuffle) {
+				eng.isShuffle = false
+			} else if (eng.repeatMode === 'off') {
+				// 右侧三态共用：顺序(off) → 列表循环(all) → 单曲(one) → 顺序
 				eng.repeatMode = 'all'
 			} else if (eng.repeatMode === 'all') {
-				eng.isShuffle = false // 单曲与随机互斥
 				eng.repeatMode = 'one'
 			} else {
 				eng.repeatMode = 'off'
