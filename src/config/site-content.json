@@ -63,9 +63,13 @@
 		{
 			"id": "bamboo-ink",
 			"url": "/images/art/bamboo-lake.webp"
+		},
+		{
+			"id": "url-1798287061683",
+			"url": "https://img.131714.xyz/file/blog/banner/N6dTke9o.jpeg"
 		}
 	],
-	"currentArtImageId": "bamboo-ink",
+	"currentArtImageId": "url-1798287061683",
 	"backgroundImages": [
 		{
 			"id": "",
