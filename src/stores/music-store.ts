@@ -615,21 +615,37 @@ export function getMusicEngine(): MusicEngine | null {
 
 
 /** 系统媒体通知（锁屏/通知栏）：歌名、歌手、封面 + 播放控制 */
+let mediaSessionToken = 0
 function updateMediaSession(song: AppleMusicSong | undefined) {
 	if (typeof navigator === 'undefined' || !('mediaSession' in navigator) || !song) return
+	const token = ++mediaSessionToken
+	const base = {
+		title: song.title || '未知歌曲',
+		artist: song.artist || '未知歌手',
+		album: 'Xiaozhang · 音乐'
+	}
 	try {
-		// type 按扩展名推断，猜错类型桌面 Chrome 可能整份 metadata 不认；iOS 宽容所以手机正常
-		const ext = song.cover?.split('?')[0].split('.').pop()?.toLowerCase()
-		const type = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg'
-		navigator.mediaSession.metadata = new MediaMetadata({
-			title: song.title || '未知歌曲',
-			artist: song.artist || '未知歌手',
-			album: 'Xiaozhang · 音乐',
-			artwork: song.cover
-				? ['96x96', '192x192', '384x384', '512x512'].map(sizes => ({ src: song.cover, sizes, type }))
-				: []
-		})
-	} catch {}
+		// 先只设最小 metadata：封面是跨域大图（网易 1400px），Windows GSMTC
+		// 抓图失败/尺寸对不上时会整组丢弃回退页面标题，iOS 宽容所以手机正常
+		navigator.mediaSession.metadata = new MediaMetadata(base)
+	} catch {
+		return
+	}
+	if (!song.cover) return
+	// 网易封面用 CDN 缩略参数拿 512 图，声明尺寸与实际一致；QQ 封面本身 300
+	const isNeteaseCover = song.cover.includes('music.126.net')
+	const src = isNeteaseCover ? `${song.cover.split('?')[0]}?param=512y512` : song.cover
+	const img = new Image()
+	img.onload = () => {
+		if (token !== mediaSessionToken) return // 已切歌
+		try {
+			navigator.mediaSession.metadata = new MediaMetadata({
+				...base,
+				artwork: [{ src, sizes: isNeteaseCover ? '512x512' : '300x300', type: 'image/jpeg' }]
+			})
+		} catch {}
+	}
+	img.src = src
 }
 
 /** 桌面 Chrome 靠 playbackState + positionState 维持系统媒体会话（MPRIS/GSMTC），缺了会回退页面标题 */
@@ -840,6 +856,11 @@ export function initMusicEngine() {
 		syncMediaSessionState(audio)
 		syncStore()
 		emit('ryuchan:music:playchange')
+	})
+	// 真正出声后重申一遍：桌面 Chrome 会话激活时机晚于 play 事件
+	audio.addEventListener('playing', () => {
+		updateMediaSession(eng.playlist[eng.currentIndex])
+		syncMediaSessionState(audio)
 	})
 	audio.addEventListener('pause', () => {
 		eng.isPlaying = false
