@@ -410,11 +410,22 @@ export default function MusicPage() {
 										aria-pressed={!shuffle}
 										title={shuffle ? '点按切换到右侧模式' : repeat === 'all' ? '顺序播放（点按切换单曲循环）' : '单曲循环（点按切换顺序播放）'}>
 										<svg xmlns='http://www.w3.org/2000/svg' width={!shuffle ? 16 : 14} height={!shuffle ? 16 : 14} viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth={!shuffle ? 3 : 2} strokeLinecap='round' strokeLinejoin='round'>
-											<path d='m17 2 4 4-4 4' />
-											<path d='M3 11v-1a4 4 0 0 1 4-4h14' />
-											<path d='m7 22-4-4 4-4' />
-											<path d='M21 13v1a4 4 0 0 1-4 4H3' />
-											{repeat === 'one' && <path d='M11 10h1v4' />}
+											{repeat === 'one' ? (
+												<>
+													<path d='m15 2 4 4-4 4' />
+													<path d='M3 11v-1a4 4 0 0 1 4-4h12' />
+													<path d='m7 22-4-4 4-4' />
+													<path d='M21 13v1a4 4 0 0 1-4 4H3' />
+													<path d='M20.5 1.5h1v4' />
+												</>
+											) : (
+												<>
+													<path d='m17 2 4 4-4 4' />
+													<path d='M3 11v-1a4 4 0 0 1 4-4h14' />
+													<path d='m7 22-4-4 4-4' />
+													<path d='M21 13v1a4 4 0 0 1-4 4H3' />
+												</>
+											)}
 										</svg>
 									</button>
 								</div>
