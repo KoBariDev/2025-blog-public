@@ -58,6 +58,8 @@ export async function pushSiteContent(
 
 			if (removedArtImages?.length) {
 				for (const art of removedArtImages) {
+					// 外链图片只删配置引用，拼成仓库路径会是畸形路径，Trees API 直接 422
+					if (!art.url.startsWith('/images/art/')) continue
 					treeItems.push(fileTreeItem(toPublicRepoPath(art.url), null))
 				}
 			}

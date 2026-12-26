@@ -134,8 +134,7 @@ export async function createTree(token: string, owner: string, repo: string, tre
 		body: JSON.stringify({ tree, base_tree: baseTree })
 	})
 	if (res.status === 401) handle401Error()
-	if (res.status === 422) handle422Error()
-	if (!res.ok) throw new Error(`create tree failed: ${res.status}`)
+	if (!res.ok) throw new Error(`create tree failed: ${res.status} ${(await res.text()).slice(0, 200)}`)
 	const data = await res.json()
 	return { sha: data.sha }
 }
