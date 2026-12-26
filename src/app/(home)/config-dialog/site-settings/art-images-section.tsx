@@ -1,12 +1,13 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { Check, ImagePlus, Link2, Trash2 } from 'lucide-react'
+import { Check, ImagePlus, Link2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { hashFileSHA256 } from '@/lib/file-utils'
 import { Input } from '@/components/ui/input'
 import type { SiteContent } from '@/stores/config-store'
 import type { ArtImageUploads } from './types'
+import { ImageDeleteButton } from './image-delete-button'
 
 interface ArtImagesSectionProps {
 	formData: SiteContent
@@ -149,17 +150,13 @@ export function ArtImagesSection({ formData, setFormData, artImageUploads, setAr
 								</span>
 							)}
 
-							<button
-								type='button'
-								onClick={e => {
-									e.stopPropagation()
-									handleRemoveArtImage(item.id)
-								}}
-								title='删除图片'
-								aria-label='删除首图'
-								className='absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/55 text-white opacity-0 backdrop-blur-xs transition-all group-hover:opacity-100 hover:bg-red-500'>
-								<Trash2 className='h-3 w-3' />
-							</button>
+							<ImageDeleteButton
+								label='首图'
+								previewSrc={src}
+								isCurrent={isActive}
+								currentFallbackHint='删除后自动切换到剩余的第一张。'
+								onConfirm={() => handleRemoveArtImage(item.id)}
+							/>
 						</div>
 					)
 				})}

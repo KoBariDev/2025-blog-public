@@ -58,6 +58,8 @@ export async function pushSiteContent(
 
 			if (removedArtImages?.length) {
 				for (const art of removedArtImages) {
+					// 外链图片只移除配置引用，仓库里没有对应文件
+					if (!art.url.startsWith('/images/art/')) continue
 					treeItems.push(fileTreeItem(toPublicRepoPath(art.url), null))
 				}
 			}
