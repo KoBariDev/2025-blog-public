@@ -5,19 +5,19 @@
 		"username": "KoBari"
 	},
 	"theme": {
-		"colorBrand": "#285D49",
-		"colorBrandSecondary": "#6F9E86",
-		"colorPrimary": "#1E2722",
-		"colorSecondary": "#536359",
-		"colorBg": "#E7EFE8",
-		"colorBorder": "rgba(30, 39, 34, 0.2)",
-		"colorCard": "rgba(250, 251, 244, 0.9)",
-		"colorArticle": "rgba(251, 251, 246, 0.96)"
+		"colorBrand": "#9ce4cd",
+		"colorBrandSecondary": "#ffb9b6",
+		"colorPrimary": "#f5f4e7",
+		"colorSecondary": "#b1ccca",
+		"colorBg": "#0b2030",
+		"colorBorder": "rgba(165, 222, 207, 0.26)",
+		"colorCard": "rgba(12, 41, 51, 0.84)",
+		"colorArticle": "rgba(12, 33, 44, 0.97)"
 	},
 	"backgroundColors": [
-		"#E7EFE8",
-		"#C3D1C4",
-		"#FFFDF2"
+		"#0b2030",
+		"#23565c",
+		"#091923"
 	],
 	"artImages": [
 		{
@@ -119,7 +119,7 @@
 		"text": "",
 		"link": ""
 	},
-	"themeId": "bamboo-ink",
+	"themeId": "lotus-moonlight",
 	"music": {
 		"api": "https://music.kobari.de5.net/api",
 		"playlists": [
