@@ -10,6 +10,7 @@ export default function Head() {
 			<link rel='manifest' href='/manifest.json' />
 
 			<link rel='icon' href={faviconHref} />
+			<link rel='apple-touch-icon' href='/apple-icon.png' />
 
 			<link rel='preconnect' href='https://fonts.googleapis.cn' />
 			<link rel='preconnect' href='https://fonts.gstatic.cn' crossOrigin='anonymous' />
