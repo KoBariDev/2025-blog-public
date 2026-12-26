@@ -616,6 +616,9 @@ export function getMusicEngine(): MusicEngine | null {
 
 /** 系统媒体通知（锁屏/通知栏）：歌名、歌手、封面 + 播放控制 */
 let mediaSessionToken = 0
+// 已预加载成功的封面缓存：播放中每 5 秒重申 metadata 时直接带封面设，
+// 不再先降级成无封面版，避免系统媒体控件闪烁/反复抓图
+let loadedArtwork: { key: string; src: string; sizes: string } | null = null
 function updateMediaSession(song: AppleMusicSong | undefined) {
 	if (typeof navigator === 'undefined' || !('mediaSession' in navigator) || !song) return
 	const token = ++mediaSessionToken
@@ -624,28 +627,75 @@ function updateMediaSession(song: AppleMusicSong | undefined) {
 		artist: song.artist || '未知歌手',
 		album: 'Xiaozhang · 音乐'
 	}
+	const artworkKey = `${base.title}|${base.artist}|${song.cover || ''}`
 	try {
-		// 先只设最小 metadata：封面是跨域大图（网易 1400px），Windows GSMTC
-		// 抓图失败/尺寸对不上时会整组丢弃回退页面标题，iOS 宽容所以手机正常
-		navigator.mediaSession.metadata = new MediaMetadata(base)
-	} catch {
+		if (loadedArtwork?.key === artworkKey) {
+			navigator.mediaSession.metadata = new MediaMetadata({
+				...base,
+				artwork: [{ src: loadedArtwork.src, sizes: loadedArtwork.sizes, type: 'image/jpeg' }]
+			})
+		} else {
+			// 先只设最小 metadata：封面是跨域大图（网易 1400px），Windows GSMTC
+			// 抓图失败/尺寸对不上时会整组丢弃回退页面标题，iOS 宽容所以手机正常
+			navigator.mediaSession.metadata = new MediaMetadata(base)
+		}
+		console.debug('[music:media-session] metadata set', {
+			title: navigator.mediaSession.metadata?.title,
+			artist: navigator.mediaSession.metadata?.artist,
+			artwork: navigator.mediaSession.metadata?.artwork?.length ?? 0,
+			playbackState: navigator.mediaSession.playbackState,
+			documentTitle: document.title
+		})
+	} catch (err) {
+		console.debug('[music:media-session] metadata set failed', err)
 		return
 	}
-	if (!song.cover) return
+	if (!song.cover || loadedArtwork?.key === artworkKey) return
 	// 网易封面用 CDN 缩略参数拿 512 图，声明尺寸与实际一致；QQ 封面本身 300
 	const isNeteaseCover = song.cover.includes('music.126.net')
 	const src = isNeteaseCover ? `${song.cover.split('?')[0]}?param=512y512` : song.cover
+	const sizes = isNeteaseCover ? '512x512' : '300x300'
 	const img = new Image()
 	img.onload = () => {
-		if (token !== mediaSessionToken) return // 已切歌
+		loadedArtwork = { key: artworkKey, src, sizes }
+		if (token !== mediaSessionToken) return // 已切歌，只留缓存不覆盖新歌
 		try {
 			navigator.mediaSession.metadata = new MediaMetadata({
 				...base,
-				artwork: [{ src, sizes: isNeteaseCover ? '512x512' : '300x300', type: 'image/jpeg' }]
+				artwork: [{ src, sizes, type: 'image/jpeg' }]
 			})
-		} catch {}
+			console.debug('[music:media-session] metadata artwork upgraded', { title: base.title, src })
+		} catch (err) {
+			console.debug('[music:media-session] metadata artwork set failed', err)
+		}
 	}
+	img.onerror = () => console.debug('[music:media-session] artwork preload failed', { title: base.title, src })
 	img.src = src
+}
+
+/**
+ * 播放中把 document.title 同步为「歌名 - 歌手」：桌面 Chrome 媒体会话
+ * 没认 metadata 时回退显示页面标题，同步后回退值也是歌名。暂停/离页恢复原标题。
+ * 路由切换时框架会改标题：发现当前标题不是我们设的，就把它记为新的原标题再覆盖。
+ */
+let originalDocumentTitle: string | null = null
+let appliedDocumentTitle: string | null = null
+function syncDocumentTitle(song: AppleMusicSong | undefined) {
+	if (typeof document === 'undefined' || !song) return
+	if (document.title !== appliedDocumentTitle) originalDocumentTitle = document.title
+	appliedDocumentTitle = `${song.title || '未知歌曲'} - ${song.artist || '未知歌手'}`
+	if (document.title !== appliedDocumentTitle) {
+		document.title = appliedDocumentTitle
+		console.debug('[music:media-session] document.title synced', { title: appliedDocumentTitle, original: originalDocumentTitle })
+	}
+}
+function restoreDocumentTitle() {
+	if (typeof document === 'undefined' || appliedDocumentTitle === null) return
+	if (document.title === appliedDocumentTitle && originalDocumentTitle !== null) {
+		document.title = originalDocumentTitle
+		console.debug('[music:media-session] document.title restored', { title: originalDocumentTitle })
+	}
+	appliedDocumentTitle = null
 }
 
 /** 桌面 Chrome 靠 playbackState + positionState 维持系统媒体会话（MPRIS/GSMTC），缺了会回退页面标题 */
@@ -660,7 +710,16 @@ function syncMediaSessionState(audio: HTMLAudioElement) {
 				position: Math.min(audio.currentTime, audio.duration)
 			})
 		}
-	} catch {}
+		console.debug('[music:media-session] state synced', {
+			playbackState: navigator.mediaSession.playbackState,
+			metadataTitle: navigator.mediaSession.metadata?.title ?? null,
+			paused: audio.paused,
+			currentTime: Math.round(audio.currentTime),
+			duration: Number.isFinite(audio.duration) ? Math.round(audio.duration) : null
+		})
+	} catch (err) {
+		console.debug('[music:media-session] state sync failed', err)
+	}
 }
 
 function setupMediaSessionHandlers(eng: MusicEngine) {
@@ -707,6 +766,7 @@ export function initMusicEngine() {
 			if (!song) return
 			// 已在播同一首：不重置进度（QQ 歌曲 audio.src 是解析后的真实地址，按原始 url 判断）
 			if (eng.currentIndex === index && currentRawUrl === (song.url || song.songmid || '') && audio.src && !audio.paused) {
+				syncDocumentTitle(song)
 				syncStore()
 				return
 			}
@@ -718,6 +778,9 @@ export function initMusicEngine() {
 			eng.currentIndex = index
 			currentRawUrl = song.url || song.songmid || ''
 			updateMediaSession(song)
+			// 切歌即同步标题（桌面媒体控件回退页面标题时也显示歌名）；恢复定位不自动播放则不占用标题
+			if (autoPlay) syncDocumentTitle(song)
+			else restoreDocumentTitle()
 			syncStore()
 			emit('ryuchan:music:songchange')
 			persist(true)
@@ -728,7 +791,7 @@ export function initMusicEngine() {
 					consecutiveFailures = 0
 					if (audio.src !== url) audio.src = url
 					audioSongIndex = index
-					if (autoPlay) audio.play().catch(() => {})
+					if (autoPlay) audio.play().catch(() => { if (token === loadToken) restoreDocumentTitle() })
 					syncStore()
 				})
 				.catch(err => {
@@ -781,6 +844,7 @@ export function initMusicEngine() {
 			if (next >= eng.playlist.length) {
 				if (auto && eng.repeatMode === 'off') {
 					eng.isPlaying = false
+					restoreDocumentTitle()
 					syncStore()
 					emit('ryuchan:music:playchange')
 					return
@@ -850,10 +914,40 @@ export function initMusicEngine() {
 	})
 	;(window as unknown as { globalMusicPlayer?: MusicEngine }).globalMusicPlayer = eng
 
+	// 播放中每 5 秒重申 metadata + playbackState + 标题：桌面 Chrome 媒体会话
+	// 激活时机不稳定、路由切换也会改标题，周期重申保证系统控件最终拿到歌名
+	let mediaSessionTimer: ReturnType<typeof setInterval> | null = null
+	const stopMediaSessionTimer = () => {
+		if (mediaSessionTimer === null) return
+		clearInterval(mediaSessionTimer)
+		mediaSessionTimer = null
+		console.debug('[music:media-session] reassert timer stopped')
+	}
+	const startMediaSessionTimer = () => {
+		if (mediaSessionTimer !== null) return
+		mediaSessionTimer = setInterval(() => {
+			if (audio.paused || audio.ended) {
+				stopMediaSessionTimer()
+				restoreDocumentTitle()
+				return
+			}
+			console.debug('[music:media-session] reassert tick', {
+				metadataTitle: 'mediaSession' in navigator ? navigator.mediaSession.metadata?.title ?? null : null,
+				documentTitle: document.title
+			})
+			updateMediaSession(eng.playlist[eng.currentIndex])
+			syncMediaSessionState(audio)
+			syncDocumentTitle(eng.playlist[eng.currentIndex])
+		}, 5000)
+		console.debug('[music:media-session] reassert timer started')
+	}
+
 	audio.addEventListener('play', () => {
 		eng.isPlaying = true
 		updateMediaSession(eng.playlist[eng.currentIndex])
 		syncMediaSessionState(audio)
+		syncDocumentTitle(eng.playlist[eng.currentIndex])
+		startMediaSessionTimer()
 		syncStore()
 		emit('ryuchan:music:playchange')
 	})
@@ -861,10 +955,14 @@ export function initMusicEngine() {
 	audio.addEventListener('playing', () => {
 		updateMediaSession(eng.playlist[eng.currentIndex])
 		syncMediaSessionState(audio)
+		syncDocumentTitle(eng.playlist[eng.currentIndex])
+		startMediaSessionTimer()
 	})
 	audio.addEventListener('pause', () => {
 		eng.isPlaying = false
+		stopMediaSessionTimer()
 		syncMediaSessionState(audio)
+		restoreDocumentTitle()
 		syncStore()
 		emit('ryuchan:music:playchange')
 		persist(true)
@@ -892,9 +990,17 @@ export function initMusicEngine() {
 		syncStore()
 		persist(true)
 	})
-	window.addEventListener('beforeunload', () => persist(true))
+	window.addEventListener('beforeunload', () => {
+		stopMediaSessionTimer()
+		restoreDocumentTitle()
+		persist(true)
+	})
 	// iOS Safari 跳转外部登录时 beforeunload 不可靠，pagehide 才是必达的离页事件
-	window.addEventListener('pagehide', () => persist(true))
+	window.addEventListener('pagehide', () => {
+		stopMediaSessionTimer()
+		restoreDocumentTitle()
+		persist(true)
+	})
 	document.addEventListener('visibilitychange', () => {
 		if (document.visibilityState === 'hidden') persist(true)
 	})
