@@ -614,18 +614,26 @@ export function getMusicEngine(): MusicEngine | null {
 }
 
 
-/** 系统媒体通知（锁屏/通知栏）：歌名、歌手 + 播放控制。暂不带 artwork：
- * 桌面 Chrome 实测带封面时 metadata 整组被拒（只剩 document.title 回退的歌名，
- * 无歌手无封面），先只设 title/artist/album 隔离验证 artwork 是否元凶。 */
+/** 系统媒体通知（锁屏/通知栏）：歌名、歌手、封面 + 播放控制。
+ * 控制台已确认 metadata 正确设置但桌面仍无歌手/封面，怀疑每 5 秒反复赋值
+ * 重置 GSMTC 会话：同一首歌只设一次（切歌/play/playing 触发时去重）。
+ * artwork 用同源 512 站点图标（跨域封面大图此前疑似整组被拒）。 */
+let appliedMediaSessionKey: string | null = null
 function updateMediaSession(song: AppleMusicSong | undefined) {
 	if (typeof navigator === 'undefined' || !('mediaSession' in navigator) || !song) return
+	const title = song.title || '未知歌曲'
+	const artist = song.artist || '未知歌手'
+	const key = `${title}|${artist}`
+	if (key === appliedMediaSessionKey && navigator.mediaSession.metadata?.title === title) return
 	try {
 		navigator.mediaSession.metadata = new MediaMetadata({
-			title: song.title || '未知歌曲',
-			artist: song.artist || '未知歌手',
-			album: 'Xiaozhang · 音乐'
+			title,
+			artist,
+			album: 'Xiaozhang · 音乐',
+			artwork: [{ src: `${window.location.origin}/icon-512.jpg`, sizes: '512x512', type: 'image/jpeg' }]
 		})
-		console.debug('[music:media-session] metadata set (no artwork)', {
+		appliedMediaSessionKey = key
+		console.debug('[music:media-session] metadata set (once, same-origin artwork)', {
 			title: navigator.mediaSession.metadata?.title,
 			artist: navigator.mediaSession.metadata?.artist,
 			playbackState: navigator.mediaSession.playbackState,
@@ -877,40 +885,11 @@ export function initMusicEngine() {
 	})
 	;(window as unknown as { globalMusicPlayer?: MusicEngine }).globalMusicPlayer = eng
 
-	// 播放中每 5 秒重申 metadata + playbackState + 标题：桌面 Chrome 媒体会话
-	// 激活时机不稳定、路由切换也会改标题，周期重申保证系统控件最终拿到歌名
-	let mediaSessionTimer: ReturnType<typeof setInterval> | null = null
-	const stopMediaSessionTimer = () => {
-		if (mediaSessionTimer === null) return
-		clearInterval(mediaSessionTimer)
-		mediaSessionTimer = null
-		console.debug('[music:media-session] reassert timer stopped')
-	}
-	const startMediaSessionTimer = () => {
-		if (mediaSessionTimer !== null) return
-		mediaSessionTimer = setInterval(() => {
-			if (audio.paused || audio.ended) {
-				stopMediaSessionTimer()
-				restoreDocumentTitle()
-				return
-			}
-			console.debug('[music:media-session] reassert tick', {
-				metadataTitle: 'mediaSession' in navigator ? navigator.mediaSession.metadata?.title ?? null : null,
-				documentTitle: document.title
-			})
-			updateMediaSession(eng.playlist[eng.currentIndex])
-			syncMediaSessionState(audio)
-			syncDocumentTitle(eng.playlist[eng.currentIndex])
-		}, 5000)
-		console.debug('[music:media-session] reassert timer started')
-	}
-
 	audio.addEventListener('play', () => {
 		eng.isPlaying = true
 		updateMediaSession(eng.playlist[eng.currentIndex])
 		syncMediaSessionState(audio)
 		syncDocumentTitle(eng.playlist[eng.currentIndex])
-		startMediaSessionTimer()
 		syncStore()
 		emit('ryuchan:music:playchange')
 	})
@@ -919,11 +898,9 @@ export function initMusicEngine() {
 		updateMediaSession(eng.playlist[eng.currentIndex])
 		syncMediaSessionState(audio)
 		syncDocumentTitle(eng.playlist[eng.currentIndex])
-		startMediaSessionTimer()
 	})
 	audio.addEventListener('pause', () => {
 		eng.isPlaying = false
-		stopMediaSessionTimer()
 		syncMediaSessionState(audio)
 		restoreDocumentTitle()
 		syncStore()
@@ -954,13 +931,11 @@ export function initMusicEngine() {
 		persist(true)
 	})
 	window.addEventListener('beforeunload', () => {
-		stopMediaSessionTimer()
 		restoreDocumentTitle()
 		persist(true)
 	})
 	// iOS Safari 跳转外部登录时 beforeunload 不可靠，pagehide 才是必达的离页事件
 	window.addEventListener('pagehide', () => {
-		stopMediaSessionTimer()
 		restoreDocumentTitle()
 		persist(true)
 	})
