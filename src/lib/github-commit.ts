@@ -67,7 +67,10 @@ export async function commitFiles<T = void>(options: CommitFilesOptions<T>): Pro
 	}
 
 	toast.info('正在准备文件...')
-	const { treeItems, result } = await prepare(ctx)
+	const prepared = await prepare(ctx)
+	const result = prepared.result
+	// 同路径重复条目（上传+删除/重复删除）Trees API 会 422，按路径去重，后者覆盖前者
+	const treeItems = [...new Map(prepared.treeItems.map(item => [item.path, item])).values()]
 
 	toast.info('正在创建文件树...')
 	const treeData = await createTree(token, owner, repo, treeItems, latestCommitSha)
