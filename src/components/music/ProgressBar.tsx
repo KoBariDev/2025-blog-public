@@ -12,8 +12,8 @@ interface ProgressBarProps {
   onSeekStart?: () => void;
   /** 拖拽/点击调整进度 */
   onSeek?: (ratio: number) => void;
-  /** 拖拽结束 */
-  onSeekEnd?: () => void;
+  /** 拖拽结束（松手提交最终值） */
+  onSeekEnd?: (ratio: number) => void;
   /** 紧凑模式（音量条等） */
   compact?: boolean;
   /** 轨道内部的填充颜色，默认跟随当前文字颜色 */
@@ -38,6 +38,7 @@ export default function ProgressBar({
 }: ProgressBarProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const draggingRef = useRef(false);
+  const lastRatioRef = useRef(value);
   /* 拖拽中的即时值：直接驱动填充/滑块，不等父组件状态回流（音量 setState 会重渲染整个播放器） */
   const [dragValue, setDragValue] = useState<number | null>(null);
 
@@ -59,6 +60,7 @@ export default function ProgressBar({
     e.currentTarget.setPointerCapture(e.pointerId);
     onSeekStart?.();
     const ratio = ratioFromClientX(e.clientX);
+    lastRatioRef.current = ratio;
     setDragValue(ratio);
     onSeek?.(ratio);
   };
@@ -66,6 +68,7 @@ export default function ProgressBar({
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!draggingRef.current) return;
     const ratio = ratioFromClientX(e.clientX);
+    lastRatioRef.current = ratio;
     setDragValue(ratio);
     onSeek?.(ratio);
   };
@@ -79,7 +82,7 @@ export default function ProgressBar({
     } catch {
       /* noop */
     }
-    onSeekEnd?.();
+    onSeekEnd?.(lastRatioRef.current);
   };
 
   const height = compact ? "h-1.5" : "h-[5px]";
@@ -92,8 +95,18 @@ export default function ProgressBar({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(rounded * 100)}
+      tabIndex={disabled ? -1 : 0}
+      onKeyDown={(e) => {
+        if (disabled) return;
+        const step = e.key === "ArrowRight" || e.key === "ArrowUp" ? 0.05 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -0.05 : 0;
+        if (!step) return;
+        e.preventDefault();
+        const ratio = Math.min(1, Math.max(0, rounded + step));
+        onSeek?.(ratio);
+        onSeekEnd?.(ratio);
+      }}
       className={cn(
-        "group relative flex w-full cursor-pointer touch-none items-center select-none",
+        "group relative flex w-full cursor-pointer touch-none items-center py-2 -my-2 select-none outline-none",
         disabled && "cursor-default",
         className,
       )}
@@ -118,8 +131,9 @@ export default function ProgressBar({
       </div>
       <div
         className={cn(
-          "absolute top-1/2 -translate-y-1/2 -translate-x-1/2 rounded-full shadow-md transition-opacity duration-150",
-          compact ? "h-2.5 w-2.5" : "h-3 w-3",
+          "absolute top-1/2 -translate-y-1/2 -translate-x-1/2 rounded-full shadow-md transition-transform duration-150 group-hover:scale-125",
+          compact ? "h-3 w-3" : "h-3.5 w-3.5",
+          dragValue !== null && "scale-125",
           disabled && "hidden",
         )}
         style={{

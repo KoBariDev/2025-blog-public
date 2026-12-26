@@ -736,15 +736,17 @@ export default function AppleMusicPlayer({
               onSeek={(r) => {
                 const eng = getEngine();
                 const dur = Number(eng?.audio?.duration) || 0;
-                if (eng?.audio && dur > 0) {
+                if (dur > 0) {
                   const t = r * dur;
-                  eng.audio.currentTime = t;
                   setTime(t);
                   lyricPlayerRef.current?.lyricPlayer?.setCurrentTime(Math.max(0, Math.round(t * 1000)), true);
                 }
               }}
-              onSeekEnd={() => {
+              onSeekEnd={(r) => {
                 draggingRef.current = false;
+                const eng0 = getEngine();
+                const dur0 = Number(eng0?.audio?.duration) || 0;
+                if (eng0?.audio && dur0 > 0) eng0.audio.currentTime = r * dur0;
                 /* 拖完进度条直接定位歌词，不等弹簧长距离滚动 */
                 const eng = getEngine();
                 if (eng?.audio) snapLyricToTime(lyricPlayerRef.current?.lyricPlayer, eng.audio.currentTime * 1000);
@@ -770,8 +772,8 @@ export default function AppleMusicPlayer({
               className={cn(
                 "grid h-9 w-16 place-items-center rounded-full transition-[background-color,color,transform] duration-150 hover:scale-105 active:scale-95",
                 shuffle
-                  ? "text-white drop-shadow-[0_0_18px_rgba(255,255,255,1)]"
-                  : "text-white/35 hover:text-white/60",
+                  ? "bg-white text-black shadow-[0_0_24px_rgba(255,255,255,0.55)]"
+                  : "text-white/35 hover:bg-white/10 hover:text-white/70",
               )}
             >
               <ShuffleIcon className="h-[18px] w-[18px]" />
@@ -816,13 +818,13 @@ export default function AppleMusicPlayer({
               className={cn(
                 "relative grid h-9 w-16 place-items-center rounded-full transition-[background-color,color,transform] duration-150 hover:scale-105 active:scale-95",
                 repeat !== "off"
-                  ? "text-white drop-shadow-[0_0_18px_rgba(255,255,255,1)]"
-                  : "text-white/35 hover:text-white/60",
+                  ? "bg-white text-black shadow-[0_0_24px_rgba(255,255,255,0.55)]"
+                  : "text-white/35 hover:bg-white/10 hover:text-white/70",
               )}
             >
               <RepeatIcon className="h-[18px] w-[18px]" />
               {repeat === "one" && (
-                <span className="absolute right-0 top-0 grid h-4 w-4 place-items-center rounded-full bg-[var(--am-fg)] text-[9px] font-black leading-none text-[var(--am-fg-inv)]">
+                <span className="absolute right-0 top-0 grid h-4 w-4 place-items-center rounded-full bg-black text-[9px] font-black leading-none text-white ring-1 ring-white/60">
                   1
                 </span>
               )}
@@ -836,17 +838,13 @@ export default function AppleMusicPlayer({
               className="flex-1"
               value={volume}
               onSeek={(r) => {
-                const eng = getEngine();
-                if (eng?.audio) {
-                  eng.audio.volume = r;
-                  volumeDragRef.current = r;
-                }
+                volumeDragRef.current = r;
               }}
-              onSeekEnd={() => {
-                if (volumeDragRef.current !== null) {
-                  setVolume(volumeDragRef.current);
-                  volumeDragRef.current = null;
-                }
+              onSeekEnd={(r) => {
+                const eng = getEngine();
+                if (eng?.audio) eng.audio.volume = r;
+                setVolume(r);
+                volumeDragRef.current = null;
               }}
             />
           </div>
