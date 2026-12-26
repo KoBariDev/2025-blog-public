@@ -61,7 +61,8 @@ export interface MusicEngine {
 	isShuffle: boolean
 	repeatMode: RepeatMode
 	activePlaylistId?: string
-	audio: HTMLAudioElement
+	/** Windows 桌面为隐藏 <video>（GSMTC 实验），其余平台为 <audio>（iOS 后台播放） */
+	audio: HTMLMediaElement
 	loadSong: (index: number, autoPlay?: boolean) => void
 	togglePlay: () => void
 	prevSong: () => void
@@ -670,7 +671,7 @@ function restoreDocumentTitle() {
 }
 
 /** 桌面 Chrome 靠 playbackState + positionState 维持系统媒体会话（MPRIS/GSMTC），缺了会回退页面标题 */
-function syncMediaSessionState(audio: HTMLAudioElement) {
+function syncMediaSessionState(audio: HTMLMediaElement) {
 	if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return
 	try {
 		navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing'
@@ -716,10 +717,32 @@ function setupMediaSessionHandlers(eng: MusicEngine) {
 export function initMusicEngine() {
 	if (engine || typeof window === 'undefined') return
 
-	const audio = new Audio()
+	// Windows Chrome + GSMTC(Smooth) 实测：<audio> 的 MediaSession metadata
+	// 打点正确却不进系统媒体会话（只回退 document.title、Unknown artist），
+	// B 站 <video> 正常。故 Windows 桌面改用隐藏 <video> 播音频流实验；
+	// iOS/其他平台保留 <audio>，避免 video 后台/锁屏被系统暂停。
+	const useVideoElement = /Windows/i.test(navigator.userAgent)
+	const audio: HTMLMediaElement = useVideoElement ? document.createElement('video') : new Audio()
 	audio.preload = 'metadata'
-	audio.style.display = 'none'
+	if (audio instanceof HTMLVideoElement) {
+		audio.playsInline = true
+		audio.muted = false
+		audio.controls = false
+		audio.disablePictureInPicture = true
+		audio.setAttribute('playsinline', '')
+		audio.setAttribute('webkit-playsinline', '')
+		audio.setAttribute('aria-hidden', 'true')
+		audio.tabIndex = -1
+		// 不能 display:none：保持 1px 可渲染但不可见，避免被当作无画面会话丢弃
+		Object.assign(audio.style, {
+			position: 'fixed', left: '0', bottom: '0', width: '1px', height: '1px',
+			opacity: '0', pointerEvents: 'none', zIndex: '-1'
+		})
+	} else {
+		audio.style.display = 'none'
+	}
 	document.body.appendChild(audio)
+	console.debug('[music:media-session] playback element', { tag: audio.tagName, useVideoElement })
 	let loadToken = 0
 	let currentRawUrl = ''
 	let consecutiveFailures = 0
