@@ -30,7 +30,6 @@ import {
   PauseIcon,
   PlayIcon,
   RepeatIcon,
-  SequenceIcon,
   ShuffleIcon,
   SkipBackIcon,
   SkipForwardIcon,
@@ -825,7 +824,7 @@ export default function AppleMusicPlayer({
                   : "text-white/35 hover:bg-white/10 hover:text-white/70",
               )}
             >
-              {repeat === "all" ? <SequenceIcon className="h-[18px] w-[18px]" /> : <RepeatIcon className="h-[18px] w-[18px]" />}
+              <RepeatIcon className="h-[18px] w-[18px]" />
               {repeat === "one" && (
                 <span className="absolute right-0 top-0 grid h-4 w-4 place-items-center rounded-full bg-black text-[9px] font-black leading-none text-white ring-1 ring-white/60">
                   1
