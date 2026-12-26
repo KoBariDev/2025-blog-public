@@ -773,11 +773,11 @@ export default function AppleMusicPlayer({
               className={cn(
                 "grid h-9 w-16 place-items-center rounded-full transition-[background-color,color,transform] duration-150 hover:scale-105 active:scale-95",
                 shuffle
-                  ? "bg-white text-black shadow-[0_0_24px_rgba(255,255,255,0.55)]"
+                  ? "bg-white/15 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.35),0_0_18px_rgba(255,255,255,0.25)]"
                   : "text-white/35 hover:bg-white/10 hover:text-white/70",
               )}
             >
-              <ShuffleIcon className="h-[18px] w-[18px]" />
+              <ShuffleIcon className="h-[19px] w-[19px]" strokeWidth={shuffle ? 2.8 : 2} />
             </button>
 
             <button
@@ -820,13 +820,13 @@ export default function AppleMusicPlayer({
               className={cn(
                 "relative grid h-9 w-16 place-items-center rounded-full transition-[background-color,color,transform] duration-150 hover:scale-105 active:scale-95",
                 !shuffle
-                  ? "bg-white text-black shadow-[0_0_24px_rgba(255,255,255,0.55)]"
+                  ? "bg-white/15 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.35),0_0_18px_rgba(255,255,255,0.25)]"
                   : "text-white/35 hover:bg-white/10 hover:text-white/70",
               )}
             >
-              <RepeatIcon className="h-[18px] w-[18px]" />
+              <RepeatIcon className="h-[19px] w-[19px]" strokeWidth={!shuffle ? 2.8 : 2} />
               {repeat === "one" && (
-                <span className="absolute right-0 top-0 grid h-4 w-4 place-items-center rounded-full bg-black text-[9px] font-black leading-none text-white ring-1 ring-white/60">
+                <span className="absolute right-0 top-0 grid h-4 w-4 place-items-center rounded-full bg-white text-[9px] font-black leading-none text-black shadow">
                   1
                 </span>
               )}
