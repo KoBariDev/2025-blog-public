@@ -614,63 +614,26 @@ export function getMusicEngine(): MusicEngine | null {
 }
 
 
-/** 系统媒体通知（锁屏/通知栏）：歌名、歌手、封面 + 播放控制 */
-let mediaSessionToken = 0
-// 已预加载成功的封面缓存：播放中每 5 秒重申 metadata 时直接带封面设，
-// 不再先降级成无封面版，避免系统媒体控件闪烁/反复抓图
-let loadedArtwork: { key: string; src: string; sizes: string } | null = null
+/** 系统媒体通知（锁屏/通知栏）：歌名、歌手 + 播放控制。暂不带 artwork：
+ * 桌面 Chrome 实测带封面时 metadata 整组被拒（只剩 document.title 回退的歌名，
+ * 无歌手无封面），先只设 title/artist/album 隔离验证 artwork 是否元凶。 */
 function updateMediaSession(song: AppleMusicSong | undefined) {
 	if (typeof navigator === 'undefined' || !('mediaSession' in navigator) || !song) return
-	const token = ++mediaSessionToken
-	const base = {
-		title: song.title || '未知歌曲',
-		artist: song.artist || '未知歌手',
-		album: 'Xiaozhang · 音乐'
-	}
-	const artworkKey = `${base.title}|${base.artist}|${song.cover || ''}`
 	try {
-		if (loadedArtwork?.key === artworkKey) {
-			navigator.mediaSession.metadata = new MediaMetadata({
-				...base,
-				artwork: [{ src: loadedArtwork.src, sizes: loadedArtwork.sizes, type: 'image/jpeg' }]
-			})
-		} else {
-			// 先只设最小 metadata：封面是跨域大图（网易 1400px），Windows GSMTC
-			// 抓图失败/尺寸对不上时会整组丢弃回退页面标题，iOS 宽容所以手机正常
-			navigator.mediaSession.metadata = new MediaMetadata(base)
-		}
-		console.debug('[music:media-session] metadata set', {
+		navigator.mediaSession.metadata = new MediaMetadata({
+			title: song.title || '未知歌曲',
+			artist: song.artist || '未知歌手',
+			album: 'Xiaozhang · 音乐'
+		})
+		console.debug('[music:media-session] metadata set (no artwork)', {
 			title: navigator.mediaSession.metadata?.title,
 			artist: navigator.mediaSession.metadata?.artist,
-			artwork: navigator.mediaSession.metadata?.artwork?.length ?? 0,
 			playbackState: navigator.mediaSession.playbackState,
 			documentTitle: document.title
 		})
 	} catch (err) {
 		console.debug('[music:media-session] metadata set failed', err)
-		return
 	}
-	if (!song.cover || loadedArtwork?.key === artworkKey) return
-	// 网易封面用 CDN 缩略参数拿 512 图，声明尺寸与实际一致；QQ 封面本身 300
-	const isNeteaseCover = song.cover.includes('music.126.net')
-	const src = isNeteaseCover ? `${song.cover.split('?')[0]}?param=512y512` : song.cover
-	const sizes = isNeteaseCover ? '512x512' : '300x300'
-	const img = new Image()
-	img.onload = () => {
-		loadedArtwork = { key: artworkKey, src, sizes }
-		if (token !== mediaSessionToken) return // 已切歌，只留缓存不覆盖新歌
-		try {
-			navigator.mediaSession.metadata = new MediaMetadata({
-				...base,
-				artwork: [{ src, sizes, type: 'image/jpeg' }]
-			})
-			console.debug('[music:media-session] metadata artwork upgraded', { title: base.title, src })
-		} catch (err) {
-			console.debug('[music:media-session] metadata artwork set failed', err)
-		}
-	}
-	img.onerror = () => console.debug('[music:media-session] artwork preload failed', { title: base.title, src })
-	img.src = src
 }
 
 /**
