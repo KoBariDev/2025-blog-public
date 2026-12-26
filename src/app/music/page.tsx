@@ -414,8 +414,8 @@ export default function MusicPage() {
 											<path d='M3 11v-1a4 4 0 0 1 4-4h14' />
 											<path d='m7 22-4-4 4-4' />
 											<path d='M21 13v1a4 4 0 0 1-4 4H3' />
+											{repeat === 'one' && <path d='M11 10h1v4' />}
 										</svg>
-										{repeat === 'one' && <span className='absolute -top-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-white text-[9px] font-black shadow' style={{ color: 'var(--color-brand)' }}>1</span>}
 									</button>
 								</div>
 								<div className='flex items-center gap-1.5 pt-1'>
