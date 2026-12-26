@@ -540,7 +540,8 @@ export async function playAllShuffle() {
 		}
 		cache['all'] = songs
 		engine.isShuffle = true
-		engine.repeatMode = 'off'
+		// 随机与单曲互斥：单曲时回列表循环，顺序/列表循环保持
+		if (engine.repeatMode === 'one') engine.repeatMode = 'all'
 		const cur = engine.playlist[engine.currentIndex]
 		const curIdx = cur && engine.audio.src ? songs.findIndex(s => songKey(s) === songKey(cur)) : -1
 		if (curIdx >= 0) {
@@ -745,26 +746,22 @@ export function initMusicEngine() {
 			} else eng.loadSong(next, true)
 		},
 		toggleShuffle() {
-			// 互斥模式：随机开则关循环；随机关则回到顺序（列表循环）
-			if (eng.isShuffle) {
-				eng.isShuffle = false
-				eng.repeatMode = 'all'
-			} else {
-				eng.isShuffle = true
-				eng.repeatMode = 'off'
-			}
+			// 随机独立开关，只与单曲互斥：开随机时单曲回列表循环，顺序/列表循环保持
+			eng.isShuffle = !eng.isShuffle
+			if (eng.isShuffle && eng.repeatMode === 'one') eng.repeatMode = 'all'
 			syncStore()
 			emit('ryuchan:music:controlchange')
 			persist(true)
 		},
 		toggleRepeat() {
-			// 互斥模式：单曲循环开则关随机；再点回到顺序（列表循环）
-			if (eng.repeatMode === 'one') {
-				eng.isShuffle = false
+			// 右侧三态共用：顺序(off) → 列表循环(all) → 单曲(one) → 顺序
+			if (eng.repeatMode === 'off') {
 				eng.repeatMode = 'all'
-			} else {
-				eng.isShuffle = false
+			} else if (eng.repeatMode === 'all') {
+				eng.isShuffle = false // 单曲与随机互斥
 				eng.repeatMode = 'one'
+			} else {
+				eng.repeatMode = 'off'
 			}
 			syncStore()
 			emit('ryuchan:music:controlchange')
@@ -861,16 +858,10 @@ export function initMusicEngine() {
 	// 恢复上次状态：歌单/歌曲/进度/音量/随机/循环，恢复为暂停待播
 	const saved = readPersisted()
 	if (saved) {
-		if (saved.shuffle) {
-			eng.isShuffle = true
-			eng.repeatMode = 'off'
-		} else if (saved.repeat === 'one') {
-			eng.isShuffle = false
-			eng.repeatMode = 'one'
-		} else {
-			eng.isShuffle = false
-			eng.repeatMode = 'all'
-		}
+		eng.isShuffle = !!saved.shuffle
+		eng.repeatMode = saved.repeat === 'one' || saved.repeat === 'off' ? saved.repeat : 'all'
+		// 旧存档可能随机+单曲同时开，归一化为列表循环
+		if (eng.isShuffle && eng.repeatMode === 'one') eng.repeatMode = 'all'
 		if (typeof saved.volume === 'number') audio.volume = Math.min(1, Math.max(0, saved.volume))
 		if (saved.time > 0) {
 			pendingSeek = saved.time

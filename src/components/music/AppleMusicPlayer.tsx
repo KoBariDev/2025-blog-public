@@ -30,6 +30,7 @@ import {
   PauseIcon,
   PlayIcon,
   RepeatIcon,
+  SequenceIcon,
   ShuffleIcon,
   SkipBackIcon,
   SkipForwardIcon,
@@ -769,6 +770,7 @@ export default function AppleMusicPlayer({
               onClick={toggleShuffle}
               aria-label="随机播放"
               aria-pressed={shuffle}
+              title={shuffle ? "随机播放：开" : "随机播放"}
               className={cn(
                 "grid h-9 w-16 place-items-center rounded-full transition-[background-color,color,transform] duration-150 hover:scale-105 active:scale-95",
                 shuffle
@@ -813,16 +815,17 @@ export default function AppleMusicPlayer({
             <button
               type="button"
               onClick={toggleRepeat}
-              aria-label="循环模式"
-              aria-pressed={repeat === "one"}
+              aria-label={repeat === "off" ? "顺序播放" : repeat === "all" ? "列表循环" : "单曲循环"}
+              aria-pressed={repeat !== "off"}
+              title={repeat === "off" ? "顺序播放（点按切换列表循环）" : repeat === "all" ? "列表循环（点按切换单曲循环）" : "单曲循环（点按切换顺序播放）"}
               className={cn(
                 "relative grid h-9 w-16 place-items-center rounded-full transition-[background-color,color,transform] duration-150 hover:scale-105 active:scale-95",
-                repeat === "one"
+                repeat !== "off"
                   ? "bg-white text-black shadow-[0_0_24px_rgba(255,255,255,0.55)]"
                   : "text-white/35 hover:bg-white/10 hover:text-white/70",
               )}
             >
-              <RepeatIcon className="h-[18px] w-[18px]" />
+              {repeat === "off" ? <SequenceIcon className="h-[18px] w-[18px]" /> : <RepeatIcon className="h-[18px] w-[18px]" />}
               {repeat === "one" && (
                 <span className="absolute right-0 top-0 grid h-4 w-4 place-items-center rounded-full bg-black text-[9px] font-black leading-none text-white ring-1 ring-white/60">
                   1

@@ -35,6 +35,18 @@ export function RepeatIcon(props: IconProps) {
   );
 }
 
+export function SequenceIcon(props: IconProps) {
+  return (
+    <svg {...base} width={24} height={24} {...props}>
+      <path d="M3 5h12" />
+      <path d="M3 12h9" />
+      <path d="M3 19h6" />
+      <path d="M19 4v13" />
+      <path d="m15 13 4 4 4-4" />
+    </svg>
+  );
+}
+
 export function SkipBackIcon(props: IconProps) {
   return (
     <svg

@@ -404,17 +404,27 @@ export default function MusicPage() {
 									</button>
 									<button
 										onClick={() => eng()?.toggleRepeat()}
-										className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-all active:scale-95 ${repeat === 'one' ? 'shadow-lg' : 'text-neu-text-muted hover:bg-black/5 hover:text-neu-text'}`}
-										style={repeat === 'one' ? { backgroundColor: 'var(--color-brand)', color: 'var(--color-bg)', boxShadow: '0 4px 16px color-mix(in srgb, var(--color-brand) 55%, transparent)' } : undefined}
-										aria-label='循环模式'
-										aria-pressed={repeat === 'one'}
-										title={repeat === 'one' ? '单曲循环：开' : '单曲循环：关（顺序播放）'}>
-										<svg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
-											<path d='m17 2 4 4-4 4' />
-											<path d='M3 11v-1a4 4 0 0 1 4-4h14' />
-											<path d='m7 22-4-4 4-4' />
-											<path d='M21 13v1a4 4 0 0 1-4 4H3' />
-										</svg>
+										className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-all active:scale-95 ${repeat !== 'off' ? 'shadow-lg' : 'text-neu-text-muted hover:bg-black/5 hover:text-neu-text'}`}
+										style={repeat !== 'off' ? { backgroundColor: 'var(--color-brand)', color: 'var(--color-bg)', boxShadow: '0 4px 16px color-mix(in srgb, var(--color-brand) 55%, transparent)' } : undefined}
+										aria-label={repeat === 'off' ? '顺序播放' : repeat === 'all' ? '列表循环' : '单曲循环'}
+										aria-pressed={repeat !== 'off'}
+										title={repeat === 'off' ? '顺序播放（点按切换列表循环）' : repeat === 'all' ? '列表循环（点按切换单曲循环）' : '单曲循环（点按切换顺序播放）'}>
+										{repeat === 'off' ? (
+											<svg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+												<path d='M3 5h12' />
+												<path d='M3 12h9' />
+												<path d='M3 19h6' />
+												<path d='M19 4v13' />
+												<path d='m15 13 4 4 4-4' />
+											</svg>
+										) : (
+											<svg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+												<path d='m17 2 4 4-4 4' />
+												<path d='M3 11v-1a4 4 0 0 1 4-4h14' />
+												<path d='m7 22-4-4 4-4' />
+												<path d='M21 13v1a4 4 0 0 1-4 4H3' />
+											</svg>
+										)}
 										{repeat === 'one' && <span className='absolute -top-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-white text-[9px] font-black shadow' style={{ color: 'var(--color-brand)' }}>1</span>}
 									</button>
 								</div>
