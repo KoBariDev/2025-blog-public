@@ -366,7 +366,7 @@ export default function MusicPage() {
 										aria-label='随机播放'
 										aria-pressed={shuffle}
 										title={shuffle ? '随机播放：开' : '随机播放'}>
-										<svg xmlns='http://www.w3.org/2000/svg' width={shuffle ? 16 : 14} height={shuffle ? 16 : 14} viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth={shuffle ? 3 : 2} strokeLinecap='round' strokeLinejoin='round'>
+										<svg xmlns='http://www.w3.org/2000/svg' width={shuffle ? 20 : 18} height={shuffle ? 20 : 18} viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth={shuffle ? 3 : 2} strokeLinecap='round' strokeLinejoin='round'>
 											<path d='M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22' />
 											<path d='m18 2 4 4-4 4' />
 											<path d='M2 6h1.9c1.5 0 2.9.9 3.6 2.2' />
@@ -409,7 +409,7 @@ export default function MusicPage() {
 										aria-label={repeat === 'all' ? '顺序播放' : '单曲循环'}
 										aria-pressed={!shuffle}
 										title={shuffle ? '点按切换到右侧模式' : repeat === 'all' ? '顺序播放（点按切换单曲循环）' : '单曲循环（点按切换顺序播放）'}>
-										<svg xmlns='http://www.w3.org/2000/svg' width={!shuffle ? 16 : 14} height={!shuffle ? 16 : 14} viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth={!shuffle ? 3 : 2} strokeLinecap='round' strokeLinejoin='round'>
+										<svg xmlns='http://www.w3.org/2000/svg' width={!shuffle ? 20 : 18} height={!shuffle ? 20 : 18} viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth={!shuffle ? 3 : 2} strokeLinecap='round' strokeLinejoin='round'>
 											{repeat === 'one' ? (
 												<>
 													<path d='m15 2 4 4-4 4' />
