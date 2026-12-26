@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useCallback, useState } from "react";
+import { useRef, useCallback, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
 interface ProgressBarProps {
@@ -41,10 +41,23 @@ export default function ProgressBar({
   const lastRatioRef = useRef(value);
   /* 拖拽中的即时值：直接驱动填充/滑块，不等父组件状态回流（音量 setState 会重渲染整个播放器） */
   const [dragValue, setDragValue] = useState<number | null>(null);
+  /* 松手后短暂保留最终值，等父组件的播放时间/音量追上，避免滑块先弹回旧位置再跳回来 */
+  const [heldValue, setHeldValue] = useState<number | null>(null);
 
+  useEffect(() => {
+    if (heldValue === null) return;
+    if (Math.abs(value - heldValue) < 0.01) {
+      setHeldValue(null);
+      return;
+    }
+    const timer = window.setTimeout(() => setHeldValue(null), 800);
+    return () => window.clearTimeout(timer);
+  }, [heldValue, value]);
+
+  const displayValue = dragValue ?? heldValue ?? value;
   const rounded = Math.min(
     1,
-    Math.max(0, Number.isFinite(dragValue ?? value) ? (dragValue ?? value) : 0),
+    Math.max(0, Number.isFinite(displayValue) ? displayValue : 0),
   );
 
   const ratioFromClientX = useCallback((clientX: number) => {
@@ -57,6 +70,7 @@ export default function ProgressBar({
     if (disabled) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
     draggingRef.current = true;
+    setHeldValue(null);
     e.currentTarget.setPointerCapture(e.pointerId);
     onSeekStart?.();
     const ratio = ratioFromClientX(e.clientX);
@@ -76,6 +90,7 @@ export default function ProgressBar({
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!draggingRef.current) return;
     draggingRef.current = false;
+    setHeldValue(lastRatioRef.current);
     setDragValue(null);
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
@@ -102,6 +117,8 @@ export default function ProgressBar({
         if (!step) return;
         e.preventDefault();
         const ratio = Math.min(1, Math.max(0, rounded + step));
+        lastRatioRef.current = ratio;
+        setHeldValue(ratio);
         onSeek?.(ratio);
         onSeekEnd?.(ratio);
       }}
@@ -117,12 +134,7 @@ export default function ProgressBar({
     >
       <div className={cn("w-full rounded-full overflow-hidden", height, "bg-[rgba(128,128,128,0.35)]")}>
         <div
-          className={cn(
-            "h-full rounded-full",
-            /* 拖拽时无过渡即时跟手；非拖拽（播放推进）保留 100ms 平滑。
-             * 之前拖拽也走 transition，每次 pointermove 重启动画，填充明显追不上滑块 */
-            dragValue === null && "transition-[width] duration-100 ease-linear",
-          )}
+          className="h-full rounded-full"
           style={{
             width: `${rounded * 100}%`,
             backgroundColor: accent ?? "currentColor",
@@ -131,7 +143,7 @@ export default function ProgressBar({
       </div>
       <div
         className={cn(
-          "absolute top-1/2 -translate-y-1/2 -translate-x-1/2 rounded-full shadow-md transition-transform duration-150 group-hover:scale-125",
+          "absolute top-1/2 -translate-y-1/2 -translate-x-1/2 rounded-full shadow-md group-hover:scale-125",
           compact ? "h-3 w-3" : "h-3.5 w-3.5",
           dragValue !== null && "scale-125",
           disabled && "hidden",

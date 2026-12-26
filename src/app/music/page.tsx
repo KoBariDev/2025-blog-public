@@ -46,6 +46,7 @@ export default function MusicPage() {
 	const [lyrics, setLyrics] = useState<LyricLine[]>([])
 	const [fullscreen, setFullscreen] = useState(false)
 	const [dragTime, setDragTime] = useState<number | null>(null)
+	const [seeking, setSeeking] = useState(false)
 	const [dragVolume, setDragVolume] = useState<number | null>(null)
 	const listBoxRef = useRef<HTMLDivElement | null>(null)
 
@@ -118,6 +119,16 @@ export default function MusicPage() {
 		const audio = getMusicEngine()?.audio
 		if (audio) audio.currentTime = ms / 1000
 	}, [])
+	// 松手后保留目标时间，等播放器 time 追上再交还，避免进度数字弹回旧位置
+	useEffect(() => {
+		if (seeking || dragTime === null) return
+		if (Math.abs(time - dragTime) < 0.5) {
+			setDragTime(null)
+			return
+		}
+		const timer = window.setTimeout(() => setDragTime(null), 800)
+		return () => window.clearTimeout(timer)
+	}, [seeking, dragTime, time])
 	const progress = duration > 0 ? (dragTime ?? time) / duration : 0
 
 	return (
@@ -173,11 +184,13 @@ export default function MusicPage() {
 									accent='var(--color-brand)'
 									ariaLabel='播放进度'
 									disabled={duration <= 0}
+									onSeekStart={() => setSeeking(true)}
 									onSeek={r => setDragTime(r * duration)}
 									onSeekEnd={r => {
 										const audio = eng()?.audio
 										if (audio && duration > 0) audio.currentTime = r * duration
-										setDragTime(null)
+										setDragTime(r * duration)
+										setSeeking(false)
 									}}
 								/>
 								<span className='w-10 font-mono text-xs font-bold text-gray-500'>{fmt(duration)}</span>
@@ -425,7 +438,6 @@ export default function MusicPage() {
 										}}
 									/>
 								</div>
-								<span className='w-8 font-mono text-[10px] font-bold text-gray-500'>{Math.round((dragVolume ?? volume) * 100)}%</span>
 								</div>
 							</div>
 						</div>
