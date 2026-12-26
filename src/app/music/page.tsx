@@ -7,6 +7,7 @@ import type { LyricLine } from '@applemusic-like-lyrics/core'
 import { getPlaylists, apiSearch, browsePlaylist, playBrowseSong, reorderBrowseList, getMusicEngine, initMusicEngine, refreshMusicLibrary, useMusicStore } from '@/stores/music-store'
 import { usePointerReorder } from '@/components/music/use-pointer-reorder'
 import { useVirtualList } from '@/components/music/use-virtual-list'
+import ProgressBar from '@/components/music/ProgressBar'
 
 /** 行占高：行高 74 + 间距 12，虚拟列表与拖拽共用 */
 const ROW_PITCH = 86
@@ -44,6 +45,9 @@ export default function MusicPage() {
 	const [search, setSearch] = useState('')
 	const [lyrics, setLyrics] = useState<LyricLine[]>([])
 	const [fullscreen, setFullscreen] = useState(false)
+	const [dragTime, setDragTime] = useState<number | null>(null)
+	const [seeking, setSeeking] = useState(false)
+	const [dragVolume, setDragVolume] = useState<number | null>(null)
 	const listBoxRef = useRef<HTMLDivElement | null>(null)
 
 	useEffect(() => {
@@ -115,7 +119,17 @@ export default function MusicPage() {
 		const audio = getMusicEngine()?.audio
 		if (audio) audio.currentTime = ms / 1000
 	}, [])
-	const progress = duration > 0 ? (time / duration) * 100 : 0
+	// 松手后保留目标时间，等播放器 time 追上再交还，避免进度数字弹回旧位置
+	useEffect(() => {
+		if (seeking || dragTime === null) return
+		if (Math.abs(time - dragTime) < 0.5) {
+			setDragTime(null)
+			return
+		}
+		const timer = window.setTimeout(() => setDragTime(null), 800)
+		return () => window.clearTimeout(timer)
+	}, [seeking, dragTime, time])
+	const progress = duration > 0 ? (dragTime ?? time) / duration : 0
 
 	return (
 		<div className='relative mx-auto w-full max-w-6xl px-4 pt-24 pb-16 sm:px-6'>
@@ -163,17 +177,22 @@ export default function MusicPage() {
 							</div>
 
 							<div className='flex items-center gap-3 px-4'>
-								<span className='w-10 text-right font-mono text-xs font-bold text-gray-500'>{fmt(time)}</span>
-								<div
-									className='relative h-1.5 flex-1 cursor-pointer overflow-hidden rounded-full bg-gray-300 shadow-inner'
-									onClick={e => {
-										const rect = e.currentTarget.getBoundingClientRect()
-										const ratio = (e.clientX - rect.left) / rect.width
+								<span className='w-10 text-right font-mono text-xs font-bold text-gray-500'>{fmt(dragTime ?? time)}</span>
+								<ProgressBar
+									className='flex-1'
+									value={progress}
+									accent='var(--color-brand)'
+									ariaLabel='播放进度'
+									disabled={duration <= 0}
+									onSeekStart={() => setSeeking(true)}
+									onSeek={r => setDragTime(r * duration)}
+									onSeekEnd={r => {
 										const audio = eng()?.audio
-										if (audio && duration > 0) audio.currentTime = ratio * duration
-									}}>
-									<div className='absolute top-0 left-0 h-full transition-all duration-100 ease-linear' style={{ width: `${progress}%`, backgroundColor: 'var(--color-brand)' }} />
-								</div>
+										if (audio && duration > 0) audio.currentTime = r * duration
+										setDragTime(r * duration)
+										setSeeking(false)
+									}}
+								/>
 								<span className='w-10 font-mono text-xs font-bold text-gray-500'>{fmt(duration)}</span>
 							</div>
 
@@ -342,10 +361,12 @@ export default function MusicPage() {
 								<div className='flex items-center justify-center gap-3'>
 									<button
 										onClick={() => eng()?.toggleShuffle()}
-										className={`flex h-8 w-8 items-center justify-center rounded-full transition-all ${shuffle ? '' : 'text-neu-text-muted hover:text-neu-text'}`}
+										className={`relative flex h-9 w-9 items-center justify-center transition-all active:scale-95 ${shuffle ? '' : 'text-neu-text-muted hover:text-neu-text'}`}
 										style={shuffle ? { color: 'var(--color-brand)' } : undefined}
-										aria-label='随机播放'>
-										<svg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+										aria-label='随机播放'
+										aria-pressed={shuffle}
+										title={shuffle ? '随机播放：开' : '随机播放'}>
+										<svg xmlns='http://www.w3.org/2000/svg' width={shuffle ? 16 : 14} height={shuffle ? 16 : 14} viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth={shuffle ? 3 : 2} strokeLinecap='round' strokeLinejoin='round'>
 											<path d='M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22' />
 											<path d='m18 2 4 4-4 4' />
 											<path d='M2 6h1.9c1.5 0 2.9.9 3.6 2.2' />
@@ -383,16 +404,29 @@ export default function MusicPage() {
 									</button>
 									<button
 										onClick={() => eng()?.toggleRepeat()}
-										className={`relative flex h-8 w-8 items-center justify-center rounded-full transition-all ${repeat !== 'off' ? '' : 'text-neu-text-muted hover:text-neu-text'}`}
-										style={repeat !== 'off' ? { color: 'var(--color-brand)' } : undefined}
-										aria-label='循环模式'>
-										<svg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
-											<path d='m17 2 4 4-4 4' />
-											<path d='M3 11v-1a4 4 0 0 1 4-4h14' />
-											<path d='m7 22-4-4 4-4' />
-											<path d='M21 13v1a4 4 0 0 1-4 4H3' />
+										className={`relative flex h-9 w-9 items-center justify-center transition-all active:scale-95 ${!shuffle ? '' : 'text-neu-text-muted hover:text-neu-text'}`}
+										style={!shuffle ? { color: 'var(--color-brand)' } : undefined}
+										aria-label={repeat === 'all' ? '顺序播放' : '单曲循环'}
+										aria-pressed={!shuffle}
+										title={shuffle ? '点按切换到右侧模式' : repeat === 'all' ? '顺序播放（点按切换单曲循环）' : '单曲循环（点按切换顺序播放）'}>
+										<svg xmlns='http://www.w3.org/2000/svg' width={!shuffle ? 16 : 14} height={!shuffle ? 16 : 14} viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth={!shuffle ? 3 : 2} strokeLinecap='round' strokeLinejoin='round'>
+											{repeat === 'one' ? (
+												<>
+													<path d='m15 2 4 4-4 4' />
+													<path d='M3 11v-1a4 4 0 0 1 4-4h12' />
+													<path d='m7 22-4-4 4-4' />
+													<path d='M21 13v1a4 4 0 0 1-4 4H3' />
+													<path d='M20.5 1.5h1v4' />
+												</>
+											) : (
+												<>
+													<path d='m15 2 4 4-4 4' />
+													<path d='M3 11v-1a4 4 0 0 1 4-4h12' />
+													<path d='m7 22-4-4 4-4' />
+													<path d='M21 13v1a4 4 0 0 1-4 4H3' />
+												</>
+											)}
 										</svg>
-										{repeat === 'one' && <span className='absolute top-0 right-0 text-[8px] font-black'>1</span>}
 									</button>
 								</div>
 								<div className='flex items-center gap-1.5 pt-1'>
@@ -401,16 +435,20 @@ export default function MusicPage() {
 										<path d='M16 9a5 5 0 0 1 0 6' />
 										<path d='M19.364 18.364a9 9 0 0 0 0-12.728' />
 									</svg>
-									<div
-										className='relative h-1.5 w-28 cursor-pointer overflow-hidden rounded-full bg-gray-300'
-										onClick={e => {
-											const rect = e.currentTarget.getBoundingClientRect()
-											const v = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width))
+								<div className='w-28'>
+									<ProgressBar
+										compact
+										value={dragVolume ?? volume}
+										accent='var(--color-brand)'
+										ariaLabel='音量'
+										onSeek={setDragVolume}
+										onSeekEnd={v => {
 											const audio = eng()?.audio
 											if (audio) audio.volume = v
-										}}>
-										<div className='absolute top-0 left-0 h-full' style={{ width: `${volume * 100}%`, backgroundColor: 'var(--color-brand)' }} />
-									</div>
+											setDragVolume(null)
+										}}
+									/>
+								</div>
 								</div>
 							</div>
 						</div>

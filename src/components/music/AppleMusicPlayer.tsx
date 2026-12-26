@@ -29,6 +29,7 @@ import {
   CloseIcon,
   PauseIcon,
   PlayIcon,
+  Repeat1Icon,
   RepeatIcon,
   ShuffleIcon,
   SkipBackIcon,
@@ -44,7 +45,7 @@ interface MusicEngine {
   currentIndex: number;
   isPlaying: boolean;
   isShuffle: boolean;
-  repeatMode: "all" | "one" | "off";
+  repeatMode: "all" | "one";
   activePlaylistId?: string;
   audio: HTMLAudioElement;
   loadSong: (index: number, autoPlay?: boolean) => void;
@@ -138,7 +139,7 @@ export default function AppleMusicPlayer({
   useEffect(() => { setSongs(list); }, [list]);
   const [playing, setPlaying] = useState(false);
   const [shuffle, setShuffle] = useState(false);
-  const [repeat, setRepeat] = useState<"all" | "one" | "off">("all");
+  const [repeat, setRepeat] = useState<"all" | "one">("all");
   const [volume, setVolume] = useState(1);
   /* 音量拖拽中的最新值：拖动时只写 audio.volume，松手才 setVolume，
    * 避免每次 pointermove 重渲染整个播放器（歌词/列表）拖慢滑块 */
@@ -736,15 +737,17 @@ export default function AppleMusicPlayer({
               onSeek={(r) => {
                 const eng = getEngine();
                 const dur = Number(eng?.audio?.duration) || 0;
-                if (eng?.audio && dur > 0) {
+                if (dur > 0) {
                   const t = r * dur;
-                  eng.audio.currentTime = t;
                   setTime(t);
                   lyricPlayerRef.current?.lyricPlayer?.setCurrentTime(Math.max(0, Math.round(t * 1000)), true);
                 }
               }}
-              onSeekEnd={() => {
+              onSeekEnd={(r) => {
                 draggingRef.current = false;
+                const eng0 = getEngine();
+                const dur0 = Number(eng0?.audio?.duration) || 0;
+                if (eng0?.audio && dur0 > 0) eng0.audio.currentTime = r * dur0;
                 /* 拖完进度条直接定位歌词，不等弹簧长距离滚动 */
                 const eng = getEngine();
                 if (eng?.audio) snapLyricToTime(lyricPlayerRef.current?.lyricPlayer, eng.audio.currentTime * 1000);
@@ -767,14 +770,13 @@ export default function AppleMusicPlayer({
               onClick={toggleShuffle}
               aria-label="随机播放"
               aria-pressed={shuffle}
+              title={shuffle ? "随机播放：开" : "随机播放"}
               className={cn(
-                "grid h-9 w-16 place-items-center rounded-full transition-[background-color,color,transform] duration-150 hover:scale-105 active:scale-95",
-                shuffle
-                  ? "text-white drop-shadow-[0_0_18px_rgba(255,255,255,1)]"
-                  : "text-white/35 hover:text-white/60",
+                "relative grid h-9 w-16 place-items-center transition-[color,transform] duration-150 hover:scale-105 active:scale-95",
+                shuffle ? "text-white" : "text-white/35 hover:text-white/70",
               )}
             >
-              <ShuffleIcon className="h-[18px] w-[18px]" />
+              <ShuffleIcon className={shuffle ? "h-[21px] w-[21px]" : "h-[19px] w-[19px]"} strokeWidth={shuffle ? 3 : 2} />
             </button>
 
             <button
@@ -811,20 +813,18 @@ export default function AppleMusicPlayer({
             <button
               type="button"
               onClick={toggleRepeat}
-              aria-label="循环模式"
-              aria-pressed={repeat !== "off"}
+              aria-label={repeat === "all" ? "顺序播放" : "单曲循环"}
+              aria-pressed={!shuffle}
+              title={shuffle ? "点按切换到右侧模式" : repeat === "all" ? "顺序播放（点按切换单曲循环）" : "单曲循环（点按切换顺序播放）"}
               className={cn(
-                "relative grid h-9 w-16 place-items-center rounded-full transition-[background-color,color,transform] duration-150 hover:scale-105 active:scale-95",
-                repeat !== "off"
-                  ? "text-white drop-shadow-[0_0_18px_rgba(255,255,255,1)]"
-                  : "text-white/35 hover:text-white/60",
+                "relative grid h-9 w-16 place-items-center transition-[color,transform] duration-150 hover:scale-105 active:scale-95",
+                !shuffle ? "text-white" : "text-white/35 hover:text-white/70",
               )}
             >
-              <RepeatIcon className="h-[18px] w-[18px]" />
-              {repeat === "one" && (
-                <span className="absolute right-0 top-0 grid h-4 w-4 place-items-center rounded-full bg-[var(--am-fg)] text-[9px] font-black leading-none text-[var(--am-fg-inv)]">
-                  1
-                </span>
+              {repeat === "one" ? (
+                <Repeat1Icon className={!shuffle ? "h-[21px] w-[21px]" : "h-[19px] w-[19px]"} strokeWidth={!shuffle ? 3 : 2} />
+              ) : (
+                <RepeatIcon className={!shuffle ? "h-[21px] w-[21px]" : "h-[19px] w-[19px]"} strokeWidth={!shuffle ? 3 : 2} />
               )}
             </button>
           </div>
@@ -836,17 +836,13 @@ export default function AppleMusicPlayer({
               className="flex-1"
               value={volume}
               onSeek={(r) => {
-                const eng = getEngine();
-                if (eng?.audio) {
-                  eng.audio.volume = r;
-                  volumeDragRef.current = r;
-                }
+                volumeDragRef.current = r;
               }}
-              onSeekEnd={() => {
-                if (volumeDragRef.current !== null) {
-                  setVolume(volumeDragRef.current);
-                  volumeDragRef.current = null;
-                }
+              onSeekEnd={(r) => {
+                const eng = getEngine();
+                if (eng?.audio) eng.audio.volume = r;
+                setVolume(r);
+                volumeDragRef.current = null;
               }}
             />
           </div>
