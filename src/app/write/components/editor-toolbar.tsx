@@ -21,6 +21,8 @@ import {
 	LeftToRightListNumberIcon,
 	MinusSignIcon,
 	Link01Icon,
+	EyeIcon,
+	CodeXmlIcon,
 	RowInsertIcon,
 	ColumnInsertIcon,
 	RowDeleteIcon,
@@ -64,15 +66,23 @@ function ToolbarButton({ item }: { item: ToolbarItem }) {
 			onMouseDown={e => e.preventDefault()}
 			onClick={item.run}
 			className={cn(
-				'flex size-8 items-center justify-center rounded-lg transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-30',
+				'flex size-[30px] shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-30',
 				item.active && 'bg-brand/10 text-brand'
 			)}>
-			{item.customIcon ? item.customIcon : item.icon ? <HugeiconsIcon icon={item.icon} size={18} strokeWidth={1.8} /> : null}
+			{item.customIcon ? item.customIcon : item.icon ? <HugeiconsIcon icon={item.icon} size={17} strokeWidth={1.8} /> : null}
 		</button>
 	)
 }
 
-export function EditorToolbar({ editor }: { editor: Editor | null }) {
+export type EditorMode = 'rich' | 'source'
+
+type EditorToolbarProps = {
+	editor: Editor | null
+	mode: EditorMode
+	onModeChange: (mode: EditorMode) => void
+}
+
+export function EditorToolbar({ editor, mode, onModeChange }: EditorToolbarProps) {
 	const state = useEditorState({
 		editor,
 		selector: ({ editor: e }) => ({
@@ -144,16 +154,48 @@ export function EditorToolbar({ editor }: { editor: Editor | null }) {
 		]
 	]
 
+	const modeOptions: { key: EditorMode; label: string; icon: IconSvgElement }[] = [
+		{ key: 'rich', label: '实时', icon: EyeIcon },
+		{ key: 'source', label: '源码', icon: CodeXmlIcon }
+	]
+
 	return (
-		<div className='mb-3 flex flex-wrap items-center gap-y-1 pb-3'>
-			{groups.map((group, i) => (
-				<Fragment key={i}>
-					{i > 0 && <div className='mx-1.5 h-5 w-px bg-black/10' />}
-					{group.map(item => (
-						<ToolbarButton key={item.key} item={item} />
+		<div className='mb-3 flex flex-nowrap items-center gap-2 pb-3'>
+			{/* Buttons scroll horizontally if space runs out (e.g. table tools
+			    appear) so the mode switch never wraps to a second row */}
+			<div className='scrollbar-none flex min-w-0 flex-1 flex-nowrap items-center overflow-x-auto'>
+				{mode === 'rich' &&
+					groups.map((group, i) => (
+						<Fragment key={i}>
+							{i > 0 && <div className='mx-1 h-5 w-px shrink-0 bg-black/10' />}
+							{group.map(item => (
+								<ToolbarButton key={item.key} item={item} />
+							))}
+						</Fragment>
 					))}
-				</Fragment>
-			))}
+				{mode === 'source' && <span className='text-secondary truncate text-xs'>Markdown 源码，直接修改后切回实时即可</span>}
+			</div>
+			<div
+				className='ml-auto flex shrink-0 rounded-lg p-0.5'
+				style={{ background: 'color-mix(in srgb, var(--color-primary) 8%, transparent)' }}
+				role='tablist'
+				aria-label='编辑模式'>
+				{modeOptions.map(option => (
+					<button
+						key={option.key}
+						type='button'
+						role='tab'
+						aria-selected={mode === option.key}
+						onClick={() => onModeChange(option.key)}
+						className={cn(
+							'flex h-7 items-center gap-1 rounded-md px-2 text-[11px] whitespace-nowrap transition-colors',
+							mode === option.key ? 'bg-article text-primary shadow-sm' : 'text-secondary hover:text-primary'
+						)}>
+						<HugeiconsIcon icon={option.icon} size={14} strokeWidth={1.8} />
+						{option.label}
+					</button>
+				))}
+			</div>
 		</div>
 	)
 }
