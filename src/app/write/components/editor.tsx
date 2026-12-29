@@ -123,7 +123,7 @@ export function WriteEditor() {
 				const next: FenceSuggest = {
 					query,
 					items,
-					left: Math.max(8, Math.min(coords.left, window.innerWidth - 192)),
+					left: Math.max(8, Math.min(coords.left, window.innerWidth - 216)),
 					top: coords.bottom + 6 + dropdownHeight > window.innerHeight ? Math.max(8, coords.top - dropdownHeight - 2) : coords.bottom + 6
 				}
 				if (fenceSuggestRef.current?.query !== query) {
@@ -428,7 +428,7 @@ export function WriteEditor() {
 							fenceActiveIndexRef.current = index
 							setFenceActiveIndex(index)
 						}}
-						className='fixed z-50 w-[176px]'
+						className='fixed z-50'
 						style={{ left: fenceSuggest.left, top: fenceSuggest.top }}
 					/>,
 					document.body

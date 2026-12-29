@@ -41,7 +41,7 @@ export function LanguageSuggestionList({ items, activeIndex, onPick, onHover, cl
 			ref={listRef}
 			role='listbox'
 			aria-label='代码语言'
-			className={cn('scrollbar-none max-h-[176px] w-[176px] overflow-y-auto rounded-xl p-1 shadow-xl', className)}
+			className={cn('scrollbar-none max-h-[176px] w-fit max-w-[200px] min-w-[112px] overflow-y-auto rounded-xl p-1 shadow-xl', className)}
 			style={{
 				...style,
 				// Layer the translucent article colour over the solid page
@@ -64,7 +64,7 @@ export function LanguageSuggestionList({ items, activeIndex, onPick, onHover, cl
 					}}
 					onMouseEnter={() => onHover(index)}
 					className={cn(
-						'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition-colors',
+						'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm whitespace-nowrap transition-colors',
 						index === activeIndex && 'bg-brand/15'
 					)}>
 					<span

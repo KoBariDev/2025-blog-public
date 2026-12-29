@@ -246,7 +246,7 @@ function CodeBlockView({ node, updateAttributes }: NodeViewProps) {
 						activeIndex={activeIndex}
 						onPick={pick}
 						onHover={setActiveIndex}
-						className='absolute right-0 bottom-full z-30 mb-1 w-44'
+						className='absolute right-0 bottom-full z-30 mb-1'
 					/>
 				)}
 			</div>
