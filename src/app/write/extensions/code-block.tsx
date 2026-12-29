@@ -13,6 +13,116 @@ import { LanguageSuggestionList, POPULAR_CODE_LANGUAGES } from '../components/la
 // render as plain text here and get Shiki highlighting in preview/article.
 const lowlight = createLowlight(common)
 
+// highlight.js's bash grammar only knows shell built-ins, so everyday
+// commands (docker stop, git status, …) render as plain text while the
+// Shiki preview colours them. Extend it Typora/Shiki-style: command name,
+// subcommand, flags and bare arguments each get a token.
+const SUBCOMMAND_TOOLS = [
+	'docker',
+	'podman',
+	'kubectl',
+	'helm',
+	'git',
+	'gh',
+	'npm',
+	'pnpm',
+	'yarn',
+	'bun',
+	'deno',
+	'cargo',
+	'go',
+	'pip',
+	'pip3',
+	'uv',
+	'poetry',
+	'systemctl',
+	'journalctl',
+	'apt',
+	'apt-get',
+	'dnf',
+	'yum',
+	'pacman',
+	'brew',
+	'snap',
+	'flatpak',
+	'psql',
+	'mysql',
+	'redis-cli',
+	'mongosh',
+	'sqlite3',
+	'aws',
+	'gcloud',
+	'az',
+	'terraform',
+	'ansible',
+	'vagrant',
+	'vercel',
+	'netlify',
+	'wrangler',
+	'supabase',
+	'prisma',
+	'pm2',
+	'certbot',
+	'adb',
+	'flutter',
+	'dart',
+	'dotnet',
+	'mvn',
+	'gradle',
+	'make',
+	'cmake',
+	'composer',
+	'bundle',
+	'rails',
+	'heroku',
+	'flyctl'
+]
+
+const bashWithCommands: typeof common.bash = hljs => {
+	const base = common.bash(hljs)
+	const keywords = typeof base.keywords === 'object' && !Array.isArray(base.keywords) ? (base.keywords as Record<string, string | string[] | RegExp>) : {}
+	const wordList = (value: string | string[] | RegExp | undefined) => (Array.isArray(value) ? value : typeof value === 'string' ? value.split(/\s+/) : [])
+	// Words that already get their own colour after a space (subcommand
+	// tools, built-ins, keywords) must not be swallowed as bare arguments,
+	// or the subcommand rule below would never start early enough to match
+	const notArgument = [...new Set([...SUBCOMMAND_TOOLS, ...wordList(keywords.built_in), ...wordList(keywords.keyword), ...wordList(keywords.literal)])]
+		.sort((a, b) => b.length - a.length)
+		.map(word => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+		.join('|')
+
+	type Mode = ReturnType<typeof common.bash>['contains'][number]
+	const extraModes: Mode[] = [
+		// VAR=value assignment (also after export, which stays built_in)
+		{ match: [/(^|\s)/, /[A-Za-z_][A-Za-z0-9_]*/, /=/, /[A-Za-z0-9_./:@+-]*/], scope: { 2: 'variable', 4: 'string' } },
+		// tool + subcommand: docker stop / git status / kubectl get
+		{
+			match: [new RegExp(`\\b(${SUBCOMMAND_TOOLS.join('|')})\\b`), /\s+/, /[a-zA-Z][\w-]*/],
+			scope: { 1: 'attr', 3: 'string' }
+		},
+		// command position: line start, after pipe/;/&&, or after sudo/then/…
+		{
+			match: [
+				/(^|[|&;]\s*|\b(?:sudo|xargs|nohup|time|command|then|do|else)\s+)/,
+				/(?!(?:if|then|else|elif|fi|for|while|until|do|done|case|esac|in|function|select|coproc)\b)[a-zA-Z][\w.+-]*/
+			],
+			scope: { 2: 'attr' }
+		},
+		// paths: /var/lib/postgresql, ./script.sh, ~/notes.txt
+		{ match: [/(^|\s)/, /(?:~|\.{1,2})?\/(?:[\w.-]+\/)*[\w.-]*/], scope: { 2: 'string' } },
+		// flags: -d, --name, --rm
+		{ match: [/\s/, /--?[a-zA-Z][\w-]*/], scope: { 2: 'built_in' } },
+		// bare arguments: postgres, postgres:latest, file.txt, user@host
+		{ match: [/\s/, new RegExp(`(?!(?:${notArgument})\\b)[A-Za-z0-9_][\\w.:/@+-]*`)], scope: { 2: 'string' } },
+		{ className: 'number', begin: /\b\d+(?::\d+)?\b/ }
+	]
+
+	return { ...base, contains: [...base.contains, ...extraModes] }
+}
+
+lowlight.register('bash', bashWithCommands)
+lowlight.register('shell', bashWithCommands)
+lowlight.registerAlias('bash', ['sh', 'zsh'])
+
 // Shiki calls it objective-c, highlight.js objectivec
 lowlight.register('objective-c', common.objectivec)
 
@@ -120,7 +230,7 @@ function CodeBlockView({ node, updateAttributes }: NodeViewProps) {
 							inputRef.current?.blur()
 						}
 					}}
-					className='h-7 w-32 rounded-lg px-2.5 text-right font-mono text-xs opacity-70 transition-opacity outline-none placeholder:font-sans hover:opacity-100 focus:opacity-100'
+					className='h-7 w-[120px] rounded-lg px-2.5 text-left font-mono text-xs opacity-70 transition-opacity outline-none placeholder:font-sans hover:opacity-100 focus:opacity-100'
 					style={{
 						background: 'var(--color-article)',
 						color: 'var(--color-primary)',
@@ -133,7 +243,7 @@ function CodeBlockView({ node, updateAttributes }: NodeViewProps) {
 						activeIndex={activeIndex}
 						onPick={pick}
 						onHover={setActiveIndex}
-						className='absolute top-full right-0 z-30 mt-1'
+						className='absolute right-0 bottom-full z-30 mb-1 w-44'
 					/>
 				)}
 			</div>

@@ -41,10 +41,12 @@ export function LanguageSuggestionList({ items, activeIndex, onPick, onHover, cl
 			ref={listRef}
 			role='listbox'
 			aria-label='代码语言'
-			className={cn('max-h-64 w-52 overflow-y-auto rounded-xl p-1 shadow-xl', className)}
+			className={cn('max-h-[176px] w-[220px] overflow-y-auto rounded-xl p-1 shadow-xl', className)}
 			style={{
 				...style,
-				background: 'var(--color-article)',
+				// Layer the translucent article colour over the solid page
+				// background so text underneath never shows through
+				background: 'linear-gradient(var(--color-article), var(--color-article)), var(--color-bg)',
 				color: 'var(--color-primary)',
 				border: '1px solid color-mix(in srgb, var(--color-primary) 18%, transparent)'
 			}}>

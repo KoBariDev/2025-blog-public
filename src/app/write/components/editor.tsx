@@ -2,6 +2,7 @@
 
 import { motion } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useEditor, EditorContent, type Editor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { Markdown } from '@tiptap/markdown'
@@ -116,11 +117,14 @@ export function WriteEditor() {
 			requestAnimationFrame(() => {
 				if (editor.isDestroyed || modeRef.current !== 'rich') return
 				const coords = editor.view.coordsAtPos(editor.state.selection.from)
+				// Dropdown is portalled to <body> (see render), so these are
+				// plain viewport coords; flip above the cursor near the bottom
+				const dropdownHeight = 184
 				const next: FenceSuggest = {
 					query,
 					items,
-					left: Math.max(8, Math.min(coords.left, window.innerWidth - 224)),
-					top: coords.bottom + 6
+					left: Math.max(8, Math.min(coords.left, window.innerWidth - 236)),
+					top: coords.bottom + 6 + dropdownHeight > window.innerHeight ? Math.max(8, coords.top - dropdownHeight - 2) : coords.bottom + 6
 				}
 				if (fenceSuggestRef.current?.query !== query) {
 					fenceActiveIndexRef.current = 0
@@ -409,19 +413,26 @@ export function WriteEditor() {
 					/>
 				)}
 			</div>
-			{mode === 'rich' && fenceSuggest && (
-				<LanguageSuggestionList
-					items={fenceSuggest.items}
-					activeIndex={fenceActiveIndex}
-					onPick={confirmFenceSuggest}
-					onHover={index => {
-						fenceActiveIndexRef.current = index
-						setFenceActiveIndex(index)
-					}}
-					className='fixed z-50'
-					style={{ left: fenceSuggest.left, top: fenceSuggest.top }}
-				/>
-			)}
+			{mode === 'rich' &&
+				fenceSuggest &&
+				// Portal to <body>: the editor card has backdrop-filter (and a
+				// motion transform), which makes it the containing block for
+				// fixed descendants — viewport coords from coordsAtPos would
+				// be offset by the card's position and land away from the cursor
+				createPortal(
+					<LanguageSuggestionList
+						items={fenceSuggest.items}
+						activeIndex={fenceActiveIndex}
+						onPick={confirmFenceSuggest}
+						onHover={index => {
+							fenceActiveIndexRef.current = index
+							setFenceActiveIndex(index)
+						}}
+						className='fixed z-50 w-[220px]'
+						style={{ left: fenceSuggest.left, top: fenceSuggest.top }}
+					/>,
+					document.body
+				)}
 		</motion.div>
 	)
 }
