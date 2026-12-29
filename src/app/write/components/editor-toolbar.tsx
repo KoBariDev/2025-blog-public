@@ -155,7 +155,7 @@ export function EditorToolbar({ editor, mode, onModeChange }: EditorToolbarProps
 	]
 
 	const modeOptions: { key: EditorMode; label: string; icon: IconSvgElement }[] = [
-		{ key: 'rich', label: '所见即所得', icon: EyeIcon },
+		{ key: 'rich', label: '实时', icon: EyeIcon },
 		{ key: 'source', label: '源码', icon: CodeXmlIcon }
 	]
 
@@ -173,7 +173,7 @@ export function EditorToolbar({ editor, mode, onModeChange }: EditorToolbarProps
 							))}
 						</Fragment>
 					))}
-				{mode === 'source' && <span className='text-secondary truncate text-xs'>Markdown 源码，直接修改后切回所见即所得即可</span>}
+				{mode === 'source' && <span className='text-secondary truncate text-xs'>Markdown 源码，直接修改后切回实时即可</span>}
 			</div>
 			<div
 				className='ml-auto flex shrink-0 rounded-lg p-0.5'

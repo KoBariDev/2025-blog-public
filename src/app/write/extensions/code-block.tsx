@@ -230,8 +230,11 @@ function CodeBlockView({ node, updateAttributes }: NodeViewProps) {
 							inputRef.current?.blur()
 						}
 					}}
-					className='h-7 w-[120px] rounded-lg px-2.5 text-left font-mono text-xs opacity-70 transition-opacity outline-none placeholder:font-sans hover:opacity-100 focus:opacity-100'
+					className='h-7 rounded-lg px-2.5 text-left font-mono text-xs opacity-70 transition-[width,opacity] outline-none placeholder:font-sans hover:opacity-100 focus:opacity-100'
 					style={{
+						// Hug the language name instead of a fixed wide box:
+						// ~7.5px per mono char at text-xs + padding/border
+						width: Math.min(140, Math.max(56, (value || '添加语言').length * 7.5 + 24)),
 						background: 'var(--color-article)',
 						color: 'var(--color-primary)',
 						border: '1px solid color-mix(in srgb, var(--color-primary) 18%, transparent)'

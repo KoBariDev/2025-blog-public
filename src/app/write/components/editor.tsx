@@ -123,7 +123,7 @@ export function WriteEditor() {
 				const next: FenceSuggest = {
 					query,
 					items,
-					left: Math.max(8, Math.min(coords.left, window.innerWidth - 236)),
+					left: Math.max(8, Math.min(coords.left, window.innerWidth - 192)),
 					top: coords.bottom + 6 + dropdownHeight > window.innerHeight ? Math.max(8, coords.top - dropdownHeight - 2) : coords.bottom + 6
 				}
 				if (fenceSuggestRef.current?.query !== query) {
@@ -388,7 +388,7 @@ export function WriteEditor() {
 			className='card static flex min-h-[800px] w-[800px] flex-col'>
 			<EditorToolbar editor={editor} mode={mode} onModeChange={handleModeChange} />
 			<div className='relative h-[650px] w-full flex-1 text-sm'>
-				<div ref={scrollRef} className={mode === 'rich' ? 'h-full overflow-y-auto rounded-xl' : 'hidden'}>
+				<div ref={scrollRef} className={mode === 'rich' ? 'scrollbar-none h-full overflow-y-auto rounded-xl' : 'hidden'}>
 					<EditorContent editor={editor} />
 				</div>
 				{mode === 'source' && (
@@ -408,7 +408,7 @@ export function WriteEditor() {
 						autoCapitalize='off'
 						autoCorrect='off'
 						spellCheck={false}
-						className='text-primary h-full w-full resize-none overflow-y-auto rounded-xl bg-transparent p-4 font-mono text-sm leading-6 outline-none'
+						className='text-primary scrollbar-none h-full w-full resize-none overflow-y-auto rounded-xl bg-transparent p-4 font-mono text-sm leading-6 outline-none'
 						style={{ caretColor: 'var(--color-brand)' }}
 					/>
 				)}
@@ -428,7 +428,7 @@ export function WriteEditor() {
 							fenceActiveIndexRef.current = index
 							setFenceActiveIndex(index)
 						}}
-						className='fixed z-50 w-[220px]'
+						className='fixed z-50 w-[176px]'
 						style={{ left: fenceSuggest.left, top: fenceSuggest.top }}
 					/>,
 					document.body
