@@ -195,7 +195,7 @@ export const CODE_LANGUAGES: CodeLanguage[] = [
 	{ name: 'soy', aliases: ['closure-templates'] },
 	{ name: 'sparql' },
 	{ name: 'splunk', aliases: ['spl'] },
-	{ name: 'sql' },
+	{ name: 'sql', aliases: ['mysql', 'pgsql', 'postgres', 'postgresql', 'sqlite'] },
 	{ name: 'ssh-config' },
 	{ name: 'stata' },
 	{ name: 'stylus', aliases: ['styl'] },

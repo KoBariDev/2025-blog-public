@@ -33,6 +33,17 @@ for (const info of bundledLanguagesInfo) {
 	entries.set(name, { name, aliases: [...aliases].sort() })
 }
 
+// Dialect names people search for that Shiki has no separate grammar for;
+// they resolve to the generic grammar that highlights them.
+const EXTRA_ALIASES = {
+	sql: ['mysql', 'postgres', 'postgresql', 'pgsql', 'sqlite']
+}
+
+for (const [name, aliases] of Object.entries(EXTRA_ALIASES)) {
+	const entry = entries.get(name)
+	if (entry) entry.aliases = [...new Set([...entry.aliases, ...aliases])].sort()
+}
+
 for (const extra of EXTRA) {
 	if (!entries.has(extra.name)) entries.set(extra.name, extra)
 	// perl6 is an alias of raku in Shiki; it gets its own entry above, so
